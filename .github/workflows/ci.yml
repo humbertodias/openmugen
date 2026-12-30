@@ -11,10 +11,10 @@ on:
     branches: [ main ]
 
 jobs:
-  ci:
+  linux:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Install dependencies
         run: sudo apt update -y && sudo apt install -y cmake g++ libsdl2-dev
@@ -36,7 +36,7 @@ jobs:
       run:
         shell: msys2 {0}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Install MSYS2 and SDL2
         uses: msys2/setup-msys2@v2
