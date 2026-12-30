@@ -10,6 +10,7 @@
 
 #include "debug.hpp"
 #include "input.hpp"
+#include "random.hpp"
 #include "text.hpp"
 
 namespace om {
@@ -55,6 +56,7 @@ Options parseOptions(int argc, char** argv) {
         else if (a == "--data") o.settings.engineData = value();
         else if (a == "--mugen") o.settings.mugen = value();
         else if (a == "--frames") o.frames = std::stoi(value());
+        else if (a == "--seed") o.seed = static_cast<uint32_t>(std::stoul(value()));
         else if (a == "--screenshot") o.screenshot = value();
         else if (a == "--script") o.script = value();
         else if (a == "--motif") o.settings.motif = value();
@@ -166,6 +168,7 @@ void App::finish() {
 }
 
 std::unique_ptr<App> startApp(const Options& options) {
+    if (options.seed) seedRandom(*options.seed);
     auto game = std::make_unique<Game>(options.settings);
     if (!options.p1.empty()) game->fightNow(options.p1, options.p2, options.stage);
 

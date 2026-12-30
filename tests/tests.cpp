@@ -7,6 +7,7 @@
 
 #include "character.hpp"
 #include "match.hpp"
+#include "random.hpp"
 #include "screenpack.hpp"
 #include "stage.hpp"
 
@@ -49,6 +50,19 @@ void idle(om::Match& match, int ticks, uint16_t first = 0, uint16_t second = 0) 
 }
 
 int main() {
+    om::seedRandom(1);  // the match tests below must not depend on luck
+
+    om::seedRandom(42);
+    int first[3] = {om::randomBelow(1000), om::randomBelow(1000), om::randomBelow(1000)};
+    om::seedRandom(42);
+    bool same = true;
+    for (int n : first) same = same && om::randomBelow(1000) == n;
+    check(same, "same seed repeats the random sequence");
+    bool inRange = true;
+    for (int i = 0; i < 1000; ++i) inRange = inRange && om::randomBelow(4) >= 0 && om::randomBelow(4) < 4;
+    check(inRange, "random numbers stay in range");
+    om::seedRandom(1);
+
     check(eval("1 + 2 * 3") == 7, "operator precedence");
     check(eval("7 / 2") == 3, "integer division");
     check(eval("7 / 2.0") == 3.5, "float division");

@@ -6,6 +6,7 @@
 
 #include <cmath>
 
+#include "random.hpp"
 #include "text.hpp"
 
 namespace om {
@@ -286,7 +287,7 @@ Value Fighter::trigger(const std::string& name, const std::vector<Value>& args) 
     if (name == "moveguarded") return Value::of(moveGuarded);
     if (name == "inguarddist") return Value::of(inGuardDistance());
     if (name == "roundstate") return Value::of(2);
-    if (name == "random") return Value::of(std::rand() % 1000);
+    if (name == "random") return Value::of(randomBelow(1000));
     if (name == "hitshakeover") return Value::of(hitShake <= 0);
     if (name == "hitover") return Value::of(getHit.elapsed >= getHit.hitTime);
     if (name == "hitfall") return Value::of(getHit.fall);

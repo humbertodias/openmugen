@@ -6,7 +6,9 @@
 
 #include <SDL.h>
 
+#include <cstdint>
 #include <memory>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -25,6 +27,7 @@ struct Options {
     std::string screenshot;
     std::string script;
     int frames = 0;
+    std::optional<uint32_t> seed;
     bool headless = false;
     bool fullscreen = false;
     bool boxes = false;
