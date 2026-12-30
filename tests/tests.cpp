@@ -541,8 +541,10 @@ int main() {
 
     // Saved options: read back as written, the rest of openmugen.cfg kept, bad values clamped.
     {
-        std::filesystem::path config = sample("options.cfg", "; my install\nmugen = \"/games/mugen\"\n"
-                                                             "[Options]\nvolume = 10\n[Other]\nkeep = 1\n");
+        // Written with \r\n line ends, as on Windows, which saving turns into \n.
+        std::filesystem::path config = std::filesystem::temp_directory_path() / "options.cfg";
+        std::ofstream(config, std::ios::binary) << "; my install\r\nmugen = \"/games/mugen\"\r\n"
+                                                   "[Options]\r\nvolume = 10\r\n[Other]\r\nkeep = 1\r\n";
         om::Settings saved;
         om::loadOptions(saved, config);
         check(saved.volume == 10 && saved.rounds == 2, "options load, missing ones keep their default");
