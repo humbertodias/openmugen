@@ -44,3 +44,6 @@ spriteno = 0, 3
 start = 0, 186
 delta = 1, 1
 tile = 1, 0
+
+[Music]
+bgmusic = sound/bouncy_menu_loop.ogg
