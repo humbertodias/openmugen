@@ -75,13 +75,62 @@ void Match::reset() {
     events.common = common_;
     events.commonAnimations = commonAnimations_;
     events.entities = &entities_;
-    entities_.resize(2);
+    entities_.resize(players_);
     entities_[0]->reset(bounds.startLeft, 1);
     entities_[1]->reset(bounds.startRight, -1);
     entities_[0]->playerId = 1;
     entities_[1]->playerId = 2;
-    nextPlayerId_ = 3;
+    for (int side = 0; side < 2; ++side) {
+        Fighter* p = partner(side);
+        if (!p) continue;
+        double start = side == 0 ? bounds.partnerLeft : bounds.partnerRight;
+        if (std::isnan(start)) start = side == 0 ? bounds.startLeft - 30 : bounds.startRight + 30;
+        p->reset(start, side == 0 ? 1 : -1);
+        p->playerId = 3 + side;
+    }
+    nextPlayerId_ = 5;
+    chooseOpponents();
     constrain();
+}
+
+void Match::addPartner(const Character& character, int side) {
+    if (partner_[side] >= 0) return;
+    entities_.resize(players_);
+    auto f = std::make_unique<Fighter>(character, events);
+    f->side = side;
+    partner_[side] = players_++;
+    entities_.push_back(std::move(f));
+    reset();
+}
+
+bool Match::teamDown(int side) const {
+    for (int i = 0; i < players_; ++i)
+        if (entities_[i]->side == side && entities_[i]->life > 0) return false;
+    return true;
+}
+
+int Match::teamLife(int side) const {
+    int total = 0;
+    for (int i = 0; i < players_; ++i)
+        if (entities_[i]->side == side) total += std::max(0, entities_[i]->life);
+    return total;
+}
+
+// Each player faces the nearest standing player of the other team (any one when all are down);
+// helpers follow their player.
+void Match::chooseOpponents() {
+    for (int i = 0; i < players_; ++i) {
+        Fighter& me = *entities_[i];
+        Fighter* best = nullptr;
+        for (int j = 0; j < players_; ++j) {
+            Fighter& other = *entities_[j];
+            if (other.side == me.side) continue;
+            auto rank = [&](const Fighter& f) { return std::pair(f.life <= 0, std::fabs(f.x - me.x)); };
+            if (!best || rank(other) < rank(*best)) best = &other;
+        }
+        me.opponent = best;
+    }
+    for (size_t i = players_; i < entities_.size(); ++i) entities_[i]->opponent = entities_[i]->player().opponent;
 }
 
 void Match::step(uint16_t firstKeys, uint16_t secondKeys) {
@@ -97,7 +146,10 @@ void Match::step(uint16_t firstKeys, uint16_t secondKeys) {
     bool over = winner >= 0;
     entities_[0]->readInput(over ? 0 : firstKeys);
     entities_[1]->readInput(over ? 0 : secondKeys);
-    for (size_t i = 2; i < entities_.size(); ++i) {
+    for (int side = 0; side < 2; ++side)
+        if (Fighter* p = partner(side)) p->readInput(over ? 0 : partnerKeys[side]);
+    chooseOpponents();
+    for (size_t i = players_; i < entities_.size(); ++i) {
         Fighter& h = *entities_[i];
         h.readInput(over || !h.keyCtrl ? 0 : h.side == 0 ? firstKeys : secondKeys);
     }
@@ -132,13 +184,17 @@ void Match::step(uint16_t firstKeys, uint16_t secondKeys) {
     }
     if (winner < 0) {
         if (timer > 0 && timeLimit > 0) --timer;
-        bool first = entities_[0]->life <= 0;
-        bool second = entities_[1]->life <= 0;
-        for (int i = 0; i < 2; ++i)
-            if (entities_[i]->life <= 0) events.sounds.push_back({&entities_[i]->character.sounds, 11, 0});
+        for (int i = 0; i < players_; ++i) {
+            Fighter& f = *entities_[i];
+            if (f.life <= 0 && !f.knockedOut) events.sounds.push_back({&f.character.sounds, 11, 0});
+            f.knockedOut = f.life <= 0;
+        }
+        bool first = teamDown(0);
+        bool second = teamDown(1);
+        int left = teamLife(0);
+        int right = teamLife(1);
         if (first || second) winner = first && second ? 2 : first ? 1 : 0;
-        else if (timer == 0 && timeLimit > 0)
-            winner = entities_[0]->life == entities_[1]->life ? 2 : entities_[0]->life > entities_[1]->life ? 0 : 1;
+        else if (timer == 0 && timeLimit > 0) winner = left == right ? 2 : left > right ? 0 : 1;
     } else {
         ++koTime;
     }
@@ -160,7 +216,7 @@ void Match::spawnHelpers() {
     std::vector<HelperSpawn> requests;
     requests.swap(events.helpers);
     for (const HelperSpawn& h : requests) {
-        if (entities_.size() >= 2 + 56) break;
+        if (entities_.size() >= static_cast<size_t>(players_) + 56) break;
         Fighter& player = h.parent->player();
         auto f = std::make_unique<Fighter>(player.character, events);
         f->reset(h.x, h.facing);
@@ -405,9 +461,14 @@ void Match::hurt(Fighter& a, const HitDef& h, double fromX, double fromY, int fr
     }
 }
 
+// Players of opposite teams push each other apart; knocked out ones still take room.
 void Match::separate() {
-    Fighter& a = *entities_[0];
-    Fighter& b = *entities_[1];
+    for (int i = 0; i < players_; ++i)
+        for (int j = i + 1; j < players_; ++j)
+            if (entities_[i]->side != entities_[j]->side) push(*entities_[i], *entities_[j]);
+}
+
+void Match::push(Fighter& a, Fighter& b) {
     if (a.noPush || b.noPush) return;
     if (a.y > b.y + 60 || b.y > a.y + 60) return;
     double direction = a.x <= b.x ? 1 : -1;
@@ -420,10 +481,13 @@ void Match::separate() {
 }
 
 void Match::constrain() {
-    Fighter& a = *entities_[0];
-    Fighter& b = *entities_[1];
+    double low = entities_[0]->x, high = low;
+    for (int i = 0; i < players_; ++i) {
+        low = std::min(low, entities_[i]->x);
+        high = std::max(high, entities_[i]->x);
+    }
     double half = bounds.halfScreen;
-    double middle = (a.x + b.x) / 2;
+    double middle = (low + high) / 2;
     camera = std::max(bounds.left, std::min(bounds.right, middle));
     double left = camera - half;
     double right = camera + half;

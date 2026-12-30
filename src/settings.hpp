@@ -1,0 +1,36 @@
+// OpenMugen: created in 2004 by Sahin Vardar, revived in 2025 by Humberto Dias.
+// C++20 engine, 2026, by TheVixcho.
+// SPDX-License-Identifier: MIT
+
+#pragma once
+
+#include <array>
+#include <filesystem>
+#include <string>
+
+namespace om {
+
+// The keys a player binds, in the order the key configuration screen lists them.
+constexpr std::array<const char*, 11> keyActions = {"Up", "Down", "Left", "Right", "A", "B",
+                                                    "C",  "X",    "Y",    "Z",     "Start"};
+using KeyNames = std::array<std::string, keyActions.size()>;  // SDL scancode names; empty: the default
+
+struct Settings {
+    std::filesystem::path mugen;
+    std::filesystem::path motif;
+    std::filesystem::path engineData = "data";
+    std::filesystem::path games = "data";
+    std::filesystem::path config;  // openmugen.cfg, where the options are saved; empty: not saved
+    int roundSeconds = 99;
+    int rounds = 2;
+    int difficulty = 4;
+    int volume = 80;
+    std::array<KeyNames, 2> keys;
+};
+
+// Reads the [Options] and [Keys] sections of a config file into settings.
+void loadOptions(Settings& settings, const std::filesystem::path& config);
+// Writes them back, keeping the rest of the file as it was.
+void saveOptions(const Settings& settings, const std::filesystem::path& config);
+
+}

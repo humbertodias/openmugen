@@ -26,6 +26,7 @@ void Fighter::reset(double startX, int startFacing) {
     palFx = {};
     afterImage = {};
     explods.clear();
+    knockedOut = false;
     projectiles.clear();
     reversalActive = false;
     for (HitOverrideSlot& slot : hitOverrides) slot = {};
@@ -326,12 +327,35 @@ void Fighter::applyBind() {
     if (bindToTime > 0) --bindToTime;
 }
 
+// The players (no helpers) of the other team, or this player's teammates, in player order.
+std::vector<Fighter*> Fighter::teamPlayers(bool enemies) const {
+    std::vector<Fighter*> out;
+    const Fighter& me = player();
+    if (!events.entities) {
+        if (enemies && me.opponent) out.push_back(me.opponent);
+        return out;
+    }
+    for (const auto& e : *events.entities)
+        if (!e->helper && &*e != &me && (e->side != me.side) == enemies) out.push_back(e.get());
+    return out;
+}
+
 Context* Fighter::redirect(const std::string& name, const Value* argument) {
     int wanted = argument ? argument->toInt() : -1;
     if (name == "parent") return parent;
     if (name == "root") return root;
     if (name == "target") return target;
-    if (name == "enemy" || name == "enemynear") return wanted <= 0 ? player().opponent : nullptr;
+    if (name == "enemynear" && wanted <= 0) return player().opponent;
+    if (name == "enemy" || name == "enemynear" || name == "partner") {
+        // enemy(n) counts the other team's players in order, enemynear(n) from the nearest one.
+        std::vector<Fighter*> list = teamPlayers(name != "partner");
+        if (name == "enemynear")
+            std::stable_sort(list.begin(), list.end(), [&](const Fighter* a, const Fighter* b) {
+                return std::fabs(a->x - x) < std::fabs(b->x - x);
+            });
+        size_t index = std::max(0, wanted);
+        return index < list.size() ? list[index] : nullptr;
+    }
     if (!events.entities) return nullptr;
     for (const auto& e : *events.entities) {
         if (e->destroyed) continue;
@@ -512,8 +536,9 @@ Value Fighter::trigger(const std::string& name, const std::vector<Value>& args) 
         if (name == "p2movetype") return Value::of(static_cast<int>(opponent->moveType));
         if (name == "p2stateno") return Value::of(opponent->stateNo);
         if (name == "p2life") return Value::of(opponent->life);
-        if (name == "numenemy") return Value::of(1);
     }
+    if (name == "numenemy") return Value::of(static_cast<int>(teamPlayers(true).size()));
+    if (name == "numpartner") return Value::of(static_cast<int>(teamPlayers(false).size()));
     if (name.rfind("gethitvar.", 0) == 0) {
         std::string key = name.substr(10);
         if (key == "xvel") return Value::real(getHit.xvel);

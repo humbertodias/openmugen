@@ -28,6 +28,7 @@ private:
     void element(Video& video, const std::string& prefix, double x, double y, int ticks);
     int value(const std::string& key, int fallback) const;
     void combo(Video& video, int side);
+    void lifebar(Video& video, const std::string& section, const std::string& side, double life, double drain);
     void animation(Video& video, int number, double x, double y, int ticks, bool flip, double scaleX = 1,
                    double scaleY = 1);
     void message(Video& video, const std::string& prefix, int animTicks, const std::string& fallback, int fontSlot);

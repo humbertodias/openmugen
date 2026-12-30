@@ -10,6 +10,8 @@
 #include <string>
 #include <vector>
 
+#include "settings.hpp"
+
 namespace om {
 
 struct Keys {
@@ -17,7 +19,9 @@ struct Keys {
     uint16_t second = 0;
 };
 
-uint16_t readKeyboard(int player);
+uint16_t readKeyboard(int player, const KeyNames& names);
+// The key bound to an action: the configured name, or the default one.
+std::string keyLabel(int player, size_t action, const KeyNames& names);
 uint16_t readPad(SDL_GameController* pad);
 std::vector<uint16_t> parseScript(const std::string& script);
 

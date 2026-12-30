@@ -264,13 +264,16 @@ public:
     int helperId = 0;
     int playerId = 0;        // unique in the match (ID, PlayerID)
     bool keyCtrl = false;    // a helper reading its player's input and running state -1
-    bool destroyed = false;  // DestroySelf: removed at the end of the tick
+    bool destroyed = false;
+    bool knockedOut = false;  // the match has announced this player's K.O.
+    std::vector<Fighter*> teamPlayers(bool enemies) const;  // DestroySelf: removed at the end of the tick
     Fighter* bindTo = nullptr;  // BindToParent, BindToRoot
     int bindToTime = 0;
     double bindToX = 0, bindToY = 0;
     int bindToFacing = 0;
     void applyBind();
     Fighter& player() { return root ? *root : *this; }
+    const Fighter& player() const { return root ? *root : *this; }
     Context* redirect(const std::string& name, const Value* argument) override;
     InputHistory input;
     std::set<std::string> active;

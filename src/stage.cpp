@@ -73,6 +73,8 @@ void Stage::load(const std::filesystem::path& def) {
         if (s.title == "playerinfo") {
             bounds.startLeft = number(s, "p1startx", 0, bounds.startLeft);
             bounds.startRight = number(s, "p2startx", 0, bounds.startRight);
+            bounds.partnerLeft = number(s, "p3startx", 0, bounds.partnerLeft);
+            bounds.partnerRight = number(s, "p4startx", 0, bounds.partnerRight);
         }
         if (s.title == "stageinfo") ground = number(s, "zoffset", 0, ground);
         if (s.title == "bgdef" && !s.get("spr").empty()) {
