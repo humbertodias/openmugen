@@ -275,6 +275,18 @@ expect.p2state = 5020 5030 5050 5100 5101 5110 5120
 expect.p2top = 48..56
 expect.p2end = 5120
 
+[case kung fu knee light, juggled by the second knee]
+input = 2, 3, 6+a, 5 x25, a
+ticks = 150
+expect.state = 1050 1051 1055 1056
+expect.damage = 115
+expect.dx = 82..90
+expect.top = 39..47
+expect.len = 63..71
+expect.end = 0
+expect.p2state = 5020 5030
+expect.p2top = 72..80
+
 [case kung fu knee light, air recovery]
 input = 2, 3, 6+a
 input2 = 5 x45, x+y

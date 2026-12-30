@@ -10,7 +10,7 @@
 | Sprites    | SFF v1, SFF v2 (raw, RLE8, RLE5, LZ5), ACT palettes        | PNG sprites in SFF v2 |
 | Animation  | AIR with Clsn1/Clsn2, flips, scale, angle, additive and subtractive blend | |
 | Characters | DEF, CNS, CMD, common triggers and state controllers       | Helpers, projectiles, explods, afterimage, palfx, redirects |
-| Combat     | HitDef, hits, guarding, simple throws, falls, trips, ground bounce, air recovery, K.O., time over | Hit priority, juggling, teams |
+| Combat     | HitDef, hits, guarding, simple throws, falls, trips, ground bounce, air recovery, juggle points, K.O., time over | Hit priority, teams |
 | Stages     | Normal, parallax and animated BGs, shadows, reflections, vertical follow | Zoom |
 | Sound      | SND effects, announcer and K.O. sounds                     | Music |
 | Interface  | Title, select, VS, options, rounds, lifebars, combo counter, FNT v1/v2 fonts | Team and survival modes, key configuration |

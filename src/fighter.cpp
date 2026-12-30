@@ -114,6 +114,9 @@ void Fighter::changeState(int number, int newCtrl) {
     stateType = letter("type", stateType);
     moveType = def.params.count("movetype") ? letter("movetype", moveType) : 'I';
     physics = def.params.count("physics") ? letter("physics", physics) : 'N';
+    // Characters give juggle in a move's first state only; the move's later states keep it.
+    if (def.params.count("juggle")) juggle = static_cast<int>(defNumber(def, "juggle", 0, 0));
+    else if (moveType != 'A') juggle = 0;
     if (def.params.count("velset")) {
         vx = defNumber(def, "velset", 0, vx);
         vy = defNumber(def, "velset", 1, vy);
@@ -419,6 +422,7 @@ void Fighter::startHitDef(const Controller& c) {
     };
     d.spark = spark("sparkno", "data.sparkno", 2);
     d.guardSpark = spark("guard.sparkno", "data.guard.sparkno", 40);
+    d.juggle = juggle;
     hitDef = d;
     hitDefActive = true;
     hitDefUsed = false;

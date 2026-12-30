@@ -113,7 +113,9 @@ void Match::resolveHits() {
         auto has = [&](char c) { return flag.find(c) != std::string::npos; };
         if (d.stateType == 'S' && !has('H') && !has('M')) continue;
         if (d.stateType == 'C' && !has('L') && !has('M')) continue;
-        if (d.stateType == 'A' && !has('A') && !has('F')) continue;
+        bool falling = d.stateType == 'A' && d.moveType == 'H' && d.getHit.fall;
+        if (d.stateType == 'A' && !has(falling ? 'F' : 'A')) continue;
+        if (falling && a.hitDef.juggle > d.jugglePoints) continue;
         if (d.stateType == 'L' && !has('D')) continue;
         hits[i] = overlaps(a, d);
     }
@@ -132,6 +134,10 @@ void Match::applyHit(Fighter& a, Fighter& d, bool guarded) {
     a.hitPause = h.pauseSelf;
 
     bool air = d.stateType == 'A' || d.stateType == 'L';
+    // A fighter hit while falling pays the move's juggle points; any other hit starts a new juggle.
+    bool juggled = d.stateType == 'A' && d.moveType == 'H' && d.getHit.fall;
+    if (juggled && !guarded) d.jugglePoints -= h.juggle;
+    else d.jugglePoints = static_cast<int>(d.character.constant("data.airjuggle", 15));
     int damage = static_cast<int>((guarded ? h.guardDamage : h.damage) * d.defence);
     d.life = std::max(noKnockout ? 1 : 0, d.life - damage);
     d.power = std::min(3000, d.power + damage / 2);

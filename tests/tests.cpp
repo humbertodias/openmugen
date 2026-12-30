@@ -6,6 +6,7 @@
 #include <fstream>
 
 #include "character.hpp"
+#include "fighter_test.hpp"
 #include "match.hpp"
 #include "random.hpp"
 #include "screenpack.hpp"
@@ -184,6 +185,25 @@ int main() {
     for (int i = 0; i < 2; ++i)
         for (const std::string& u : match.fighter(i).unsupported) std::printf("unsupported %s\n", u.c_str());
     for (const std::string& p : kfm.problems) std::printf("problem %s\n", p.c_str());
+    // Kung Fu Knee's second hit (state 1056) catches the opponent while it falls from the first, and only
+    // while it has juggle points left.
+    om::TestFile juggle = om::loadTestFile(
+        sample("juggle.test", "[setup]\np1 = kfm\np2 = kfm\n[case knee twice]\ninput = 2, 3, 6+a, 5 x25, a\nticks = 120\n"));
+    auto knee = [&](bool spent) {
+        om::Match fight(kfm, kfm);
+        om::CaseRun run(fight, juggle.cases.at(0));
+        bool launched = false;
+        while (run.step()) {
+            om::Fighter& victim = fight.fighter(1);
+            if (spent && !launched && victim.stateNo == 5030) victim.jugglePoints = 0;
+            launched = launched || victim.stateNo == 5030;
+        }
+        return 1000 - fight.fighter(1).life;
+    };
+    int twoHits = knee(false);
+    int oneHit = knee(true);
+    check(twoHits > oneHit && oneHit > 0, "a falling fighter is juggled only while it has juggle points");
+
     std::printf("%d failure(s)\n", failures);
     return failures ? 1 : 0;
 }

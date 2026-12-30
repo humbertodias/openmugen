@@ -55,6 +55,7 @@ struct HitDef {
     double yaccel = -1;        // negative: not given, P2 falls with its own movement.yaccel
     bool fallRecover = true;   // fall.recover: P2 may recover from the fall
     int fallRecoverTime = -1;  // fall.recovertime; negative: not given
+    int juggle = 0;            // juggle points of the state the HitDef started in
 };
 
 struct GetHit {
@@ -148,6 +149,8 @@ public:
     GetHit getHit;
     Fighter* target = nullptr;
     int notHitTime = 0;
+    int juggle = 0;        // the current state's juggle parameter
+    int jugglePoints = 0;  // points left for the opponent to juggle this fighter (data.airjuggle at the start)
     int boundTime = 0;  // ticks left bound by the opponent's TargetBind (GetHitVar(isbound))
     bool posFrozen = false;
     bool noAutoTurn = false;
