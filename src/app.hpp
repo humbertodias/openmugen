@@ -1,0 +1,76 @@
+// OpenMugen: created in 2004 by Sahin Vardar, revived in 2025 by Humberto Dias.
+// C++20 engine, 2026, by TheVixcho.
+// SPDX-License-Identifier: MIT
+
+#pragma once
+
+#include <SDL.h>
+
+#include <memory>
+#include <string>
+#include <vector>
+
+#include "audio.hpp"
+#include "menu.hpp"
+#include "video.hpp"
+
+namespace om {
+
+// Command line options shared by the desktop and web builds.
+struct Options {
+    Settings settings;
+    std::string p1;
+    std::string p2;
+    std::string stage = "dojo";
+    std::string screenshot;
+    std::string script;
+    int frames = 0;
+    bool headless = false;
+    bool fullscreen = false;
+    bool boxes = false;
+    bool debug = false;
+};
+
+Options parseOptions(int argc, char** argv);
+
+// The game and its window, audio and input: one frame() call runs one frame.
+// Each platform's main decides how frames are scheduled.
+class App {
+public:
+    App(const Options& options, std::unique_ptr<Game> game);
+    ~App();
+
+    // Runs one frame: events, game step, drawing. Returns false once the game should end.
+    bool frame();
+    // True when the next 60 Hz frame is due; schedules the one after it.
+    bool due();
+    // Sleeps until the next 60 Hz frame.
+    void wait();
+    // Screenshot and headless report, once the game has ended.
+    void finish();
+
+private:
+    Options options_;
+    std::unique_ptr<Game> game_;
+    Video video_;
+    Audio audio_;
+    std::vector<SDL_GameController*> pads_;
+    std::vector<uint16_t> script_;
+    bool running_ = true;
+    bool paused_ = false;
+    bool boxes_;
+    bool single_ = false;
+    bool debug_;
+    double fps_ = 0;
+    double workTime_ = 0;
+    int drawn_ = 0;
+    int frame_ = 0;
+    Uint64 frequency_;
+    Uint64 next_;
+    Uint64 measured_;
+};
+
+// Loads the game, starts SDL and opens the window and audio.
+std::unique_ptr<App> startApp(const Options& options);
+
+}
