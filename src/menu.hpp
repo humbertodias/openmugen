@@ -22,7 +22,7 @@
 
 namespace om {
 
-enum class Mode { Arcade, Versus, Training, Watch };
+enum class Mode { Arcade, Versus, Training, Watch, Survival };
 
 class Game {
 public:
@@ -108,7 +108,11 @@ private:
     int pick_[2] = {0, 0};
     bool chosen_[2] = {false, false};
     int stageIndex_ = 0;
-    int opponent_ = 0;
+    int opponent_ = 0;              // matches won in a row in Arcade and Survival
+    std::vector<int> order_;        // Survival's opponents, the roster shuffled
+    int survivorLife_ = 0;          // player 1's life carried from one Survival match to the next
+    bool solo() const { return mode_ == Mode::Arcade || mode_ == Mode::Survival; }
+    void nextOpponent();
     uint16_t previous_[2] = {0, 0};
     int thinkTime_[2] = {0, 0};
     uint16_t thought_[2] = {0, 0};
