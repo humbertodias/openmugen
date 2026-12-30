@@ -1,6 +1,6 @@
 # Changelog
 
-## 2026, C++20 engine (TheVixcho)
+## 2026, C++20 engine (TheVixcho, Humberto Dias)
 
 - New engine in `src/`, written from scratch in C++20 and SDL2.
 - Readers for SFF v1 and v2, AIR, SND, FNT, DEF, CNS and CMD.
@@ -11,6 +11,19 @@
 - Continuous integration builds and tests the new engine.
 - In-game debug panel on the `F` key.
 - Web build of the new engine with Emscripten, published to GitHub Pages by the `web` workflow.
+- Release workflow; Windows builds with MSYS2 UCRT64, and CI builds and tests on Linux, Windows and macOS.
+- Scripted move tests for each fighter, which can be watched on screen with `--test`.
+- KFM specials, audio volume and random sounds.
+- Combat common states, visual effects (afterimages, PalFX), simple controllers and sound channels.
+- Explods, helpers, projectiles, trigger redirects and target controllers.
+- Saved options, key configuration and Survival mode.
+- Team Arcade, Team VS and Team Co-op.
+- CPU opponents driven by the character's CNS AI through AILevel.
+- Camera zooms out as the players part and back in as they meet.
+- PNG sprites in SFF v2, and HD characters and stages scaled by their localcoord.
+- Intro and ending storyboards in Arcade.
+- MP3, Ogg and WAV music in menus, stages and storyboards, with CC0 tracks for the menus and the dojo.
+- Run forward and hop back on double taps.
 
 ## 2025, revival (Humberto Dias)
 
