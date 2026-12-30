@@ -1,0 +1,560 @@
+// OpenMugen: created in 2004 by Sahin Vardar, revived in 2025 by Humberto Dias.
+// C++20 engine, 2026, by TheVixcho.
+// SPDX-License-Identifier: MIT
+
+#include "fighter.hpp"
+
+#include <cmath>
+
+#include "text.hpp"
+
+namespace om {
+
+Fighter::Fighter(const Character& c, Events& e) : character(c), events(e) { reset(0, 1); }
+
+void Fighter::reset(double startX, int startFacing) {
+    x = startX;
+    y = vx = vy = 0;
+    facing = startFacing;
+    life = static_cast<int>(character.constant("data.life", 1000));
+    power = 0;
+    hitPause = hitShake = notHitTime = 0;
+    defence = 1;
+    target = nullptr;
+    getHit = {};
+    vars.clear();
+    fvars.clear();
+    sysvars.clear();
+    input.clear();
+    active.clear();
+    stateNo = 0;
+    anim = -1;
+    changeState(0, 1);
+    changeAnim(0);
+}
+
+void Fighter::readInput(uint16_t keys) {
+    input.push(keys, facing);
+    active.clear();
+    for (const Command& c : character.commands)
+        if (input.matches(c)) active.insert(c.name);
+}
+
+bool Fighter::command(const std::string& name) { return active.count(name) != 0; }
+
+Value Fighter::constant(const std::string& name) { return Value::real(character.constant(name)); }
+
+bool Fighter::hitAttr(const std::string& list) {
+    if (!hitDefActive) return false;
+    auto mine = splitList(lower(hitDef.attr));
+    auto wanted = splitList(lower(list));
+    if (mine.size() < 2 || wanted.size() < 2 || wanted[0].find(mine[0]) == std::string::npos) return false;
+    return std::find(wanted.begin() + 1, wanted.end(), mine[1]) != wanted.end();
+}
+
+double Fighter::widthFront() const {
+    return character.constant(stateType == 'A' ? "size.air.front" : "size.ground.front", 16) + extraFront;
+}
+
+double Fighter::widthBack() const {
+    return character.constant(stateType == 'A' ? "size.air.back" : "size.ground.back", 15) + extraBack;
+}
+
+double Fighter::edgeDistance(bool front) const {
+    bool right = (facing > 0) == front;
+    return right ? boundRight - x : x - boundLeft;
+}
+
+const Frame* Fighter::frame() const {
+    auto it = character.animations.find(anim);
+    if (it == character.animations.end()) return nullptr;
+    return &it->second.frames[it->second.elementAt(animTick)];
+}
+
+void Fighter::changeAnim(int number, int element) {
+    auto it = character.animations.find(number);
+    if (it == character.animations.end()) return;
+    anim = number;
+    animTick = it->second.startOf(element - 1);
+}
+
+double Fighter::defNumber(const StateDef& def, const std::string& key, size_t index, double fallback) {
+    auto it = def.params.find(key);
+    if (it == def.params.end() || index >= it->second.values.size() || !it->second.values[index]) return fallback;
+    return it->second.values[index]->eval(*this).v;
+}
+
+void Fighter::changeState(int number, int newCtrl) {
+    if (++changes_ > 32) return;
+    auto it = character.states.find(number);
+    if (it == character.states.end()) {
+        unsupported.insert("missing state " + std::to_string(number));
+        if (number == 0) return;
+        number = 0;
+        newCtrl = 1;
+        it = character.states.find(0);
+        if (it == character.states.end()) return;
+    }
+    const StateDef& def = it->second;
+    prevStateNo = stateNo;
+    stateNo = number;
+    time = 0;
+    stateChanged_ = true;
+    fired_.clear();
+    moveContact = moveHit = moveGuarded = false;
+    hitDefActive = hitDefUsed = false;
+
+    auto letter = [&](const char* key, char current) {
+        auto p = def.params.find(key);
+        if (p == def.params.end() || p->second.raw.empty()) return current;
+        char c = static_cast<char>(std::toupper(static_cast<unsigned char>(p->second.raw[0])));
+        return c == 'U' ? current : c;
+    };
+    stateType = letter("type", stateType);
+    moveType = def.params.count("movetype") ? letter("movetype", moveType) : 'I';
+    physics = def.params.count("physics") ? letter("physics", physics) : 'N';
+    if (def.params.count("velset")) {
+        vx = defNumber(def, "velset", 0, vx);
+        vy = defNumber(def, "velset", 1, vy);
+    }
+    if (def.params.count("ctrl")) ctrl = defNumber(def, "ctrl", 0, ctrl) != 0;
+    if (def.params.count("anim")) changeAnim(static_cast<int>(defNumber(def, "anim", 0, anim)));
+    if (def.params.count("poweradd")) {
+        power += static_cast<int>(defNumber(def, "poweradd", 0, 0));
+        power = std::max(0, std::min(power, 3000));
+    }
+    sprPriority = static_cast<int>(defNumber(def, "sprpriority", 0, sprPriority));
+    if (def.params.count("facep2") && defNumber(def, "facep2", 0, 0) != 0 && opponent)
+        facing = opponent->x >= x ? 1 : -1;
+    if (newCtrl >= 0) ctrl = newCtrl != 0;
+}
+
+bool Fighter::inGuardDistance() const {
+    return opponent && opponent->moveType == 'A' &&
+           std::fabs(opponent->x - x) <= character.constant("size.attack.dist", 160);
+}
+
+void Fighter::builtinTransitions() {
+    uint16_t keys = input.current();
+    bool up = keys & KeyUp;
+    bool down = keys & KeyDown;
+    bool forward = keys & KeyForward;
+    bool back = keys & KeyBack;
+
+    if (y >= 0 && stateType != 'A') airJumps = 0;
+    if (stateNo == 5110 && life > 0 && time >= character.constant("data.liedown.time", 60)) {
+        changeState(5120);
+        return;
+    }
+    if (!ctrl) return;
+
+    if (back && inGuardDistance() && (stateNo < 120 || stateNo > 155)) {
+        changeState(120);
+        return;
+    }
+
+    if (stateType == 'A') {
+        bool fresh = up && !(input.current() == 0) && command("holdup");
+        int allowed = static_cast<int>(character.constant("movement.airjump.num", 0));
+        double height = character.constant("movement.airjump.height", 35);
+        if (stateNo == 50 && fresh && sysvars[9].truth() && airJumps < allowed && -y >= height) {
+            ++airJumps;
+            changeState(45);
+        }
+        sysvars[9] = Value::of(!up);
+        return;
+    }
+    sysvars[9] = Value::of(false);
+
+    bool grounded = stateNo == 0 || stateNo == 20 || (stateNo >= 10 && stateNo <= 12);
+    if (!grounded) return;
+    if (opponent && !noAutoTurn && std::fabs(opponent->x - x) > 1) {
+        int wanted = opponent->x > x ? 1 : -1;
+        if (wanted != facing) {
+            facing = wanted;
+            changeAnim(stateType == 'C' ? 6 : 5);
+        }
+    }
+    if (up) {
+        changeState(40);
+    } else if (down) {
+        if (stateType == 'S') changeState(10);
+    } else if (stateType == 'C') {
+        if (stateNo != 12) changeState(12);
+    } else if (forward != back) {
+        if (stateNo != 20) changeState(20);
+    } else if (stateNo == 20) {
+        changeState(0);
+    }
+}
+
+bool Fighter::triggered(const Controller& c) {
+    for (const ExprPtr& e : c.all)
+        if (!e || !e->eval(*this).truth()) return false;
+    for (int i = 1;; ++i) {
+        auto it = c.groups.find(i);
+        if (it == c.groups.end()) return false;
+        bool all = true;
+        for (const ExprPtr& e : it->second)
+            if (!e || !e->eval(*this).truth()) {
+                all = false;
+                break;
+            }
+        if (all) return true;
+    }
+}
+
+void Fighter::runState(int number, bool frozen) {
+    auto it = character.states.find(number);
+    if (it == character.states.end()) return;
+    stateChanged_ = false;
+    for (const Controller& c : it->second.controllers) {
+        if (frozen && !c.ignoreHitPause) continue;
+        if (c.persistent == 0 && fired_.count(&c)) continue;
+        if (c.persistent > 1 && time % c.persistent != 0) continue;
+        if (!triggered(c)) continue;
+        if (c.persistent == 0) fired_.insert(&c);
+        execute(c);
+        if (stateChanged_ && number >= 0) return;
+    }
+}
+
+void Fighter::update(bool frozen) {
+    changes_ = 0;
+    posFrozen = noAutoTurn = noScreenBound = noPush = false;
+    extraFront = extraBack = 0;
+    frozen = frozen || hitPause > 0;
+    if (!frozen) builtinTransitions();
+    runState(-3, frozen);
+    runState(-2, frozen);
+    runState(-1, frozen);
+    for (int i = 0; i < 4; ++i) {
+        int before = stateNo;
+        stateChanged_ = false;
+        runState(stateNo, frozen);
+        if (!stateChanged_ || stateNo == before) break;
+    }
+}
+
+void Fighter::advance() {
+    if (hitPause > 0) {
+        --hitPause;
+        return;
+    }
+    if (hitShake > 0) {
+        --hitShake;
+        return;
+    }
+    if (notHitTime > 0) --notHitTime;
+    if (!posFrozen) {
+        x += vx * facing;
+        y += vy;
+    }
+    if (physics == 'S') vx *= character.constant("movement.stand.friction", 0.85);
+    if (physics == 'C') vx *= character.constant("movement.crouch.friction", 0.82);
+    if (physics == 'A') vy += character.constant("movement.yaccel", 0.44);
+    if ((physics == 'S' || physics == 'C') && std::fabs(vx) < 0.05) vx = 0;
+    if (physics == 'A' && y >= 0 && vy > 0 && moveType != 'H') {
+        y = vy = vx = 0;
+        changeState(stateNo == 132 || stateNo == 154 || stateNo == 155 ? 130 : 52);
+    }
+    auto it = character.animations.find(anim);
+    if (it != character.animations.end()) animTick = it->second.wrap(animTick + 1);
+    ++time;
+    if (moveType == 'H') ++getHit.elapsed;
+}
+
+Value Fighter::trigger(const std::string& name, const std::vector<Value>& args) {
+    int first = args.empty() ? 0 : args[0].toInt();
+    if (name == "time" || name == "statetime") return Value::of(time);
+    if (name == "stateno") return Value::of(stateNo);
+    if (name == "prevstateno") return Value::of(prevStateNo);
+    if (name == "anim") return Value::of(anim);
+    if (name == "ctrl") return Value::of(ctrl);
+    if (name == "statetype") return Value::of(static_cast<int>(stateType));
+    if (name == "movetype") return Value::of(static_cast<int>(moveType));
+    if (name == "vel.x") return Value::real(vx);
+    if (name == "vel.y") return Value::real(vy);
+    if (name == "pos.x") return Value::real(x);
+    if (name == "pos.y") return Value::real(y);
+    if (name == "life") return Value::of(life);
+    if (name == "power") return Value::of(power);
+    if (name == "alive") return Value::of(life > 0);
+    if (name == "facing") return Value::of(facing);
+    if (name == "movecontact") return Value::of(moveContact);
+    if (name == "movehit") return Value::of(moveHit);
+    if (name == "moveguarded") return Value::of(moveGuarded);
+    if (name == "inguarddist") return Value::of(inGuardDistance());
+    if (name == "roundstate") return Value::of(2);
+    if (name == "random") return Value::of(std::rand() % 1000);
+    if (name == "hitshakeover") return Value::of(hitShake <= 0);
+    if (name == "hitover") return Value::of(getHit.elapsed >= getHit.hitTime);
+    if (name == "hitfall") return Value::of(getHit.fall);
+    if (name == "canrecover") return Value::of(getHit.fall && getHit.elapsed > 20);
+    if (name == "var") return vars[first];
+    if (name == "fvar") return fvars[first];
+    if (name == "sysvar") return sysvars[first];
+    if (name == "selfanimexist" || name == "animexist") return Value::of(character.animations.count(first) != 0);
+    if (name == "animtime" || name == "animelemtime" || name == "animelemno") {
+        auto it = character.animations.find(anim);
+        if (it == character.animations.end()) return Value::of(0);
+        const Animation& a = it->second;
+        if (name == "animtime") return Value::of(animTick - (a.totalTime() - 1));
+        if (name == "animelemno") return Value::of(a.elementAt(animTick + first) + 1);
+        if (first < 1 || first > static_cast<int>(a.frames.size())) return Value::of(-1000000);
+        return Value::of(animTick - a.startOf(first - 1));
+    }
+    if (name == "backedgedist") return Value::real(edgeDistance(false));
+    if (name == "frontedgedist") return Value::real(edgeDistance(true));
+    if (name == "backedgebodydist") return Value::real(edgeDistance(false) - widthBack());
+    if (name == "frontedgebodydist") return Value::real(edgeDistance(true) - widthFront());
+    if (opponent) {
+        double forward = (opponent->x - x) * facing;
+        if (name == "p2dist.x") return Value::real(forward);
+        if (name == "p2dist.y" || name == "p2bodydist.y") return Value::real(opponent->y - y);
+        if (name == "p2bodydist.x") return Value::real(forward - widthFront() - opponent->widthFront());
+        if (name == "p2statetype") return Value::of(static_cast<int>(opponent->stateType));
+        if (name == "p2movetype") return Value::of(static_cast<int>(opponent->moveType));
+        if (name == "p2stateno") return Value::of(opponent->stateNo);
+        if (name == "p2life") return Value::of(opponent->life);
+        if (name == "numenemy") return Value::of(1);
+    }
+    if (name.rfind("gethitvar.", 0) == 0) {
+        std::string key = name.substr(10);
+        if (key == "xvel") return Value::real(getHit.xvel);
+        if (key == "yvel") return Value::real(getHit.yvel);
+        if (key == "hittime") return Value::of(getHit.hitTime);
+        if (key == "ctrltime") return Value::of(getHit.ctrlTime);
+        if (key == "slidetime") return Value::of(getHit.slideTime);
+        if (key == "animtype") return Value::of(getHit.animType);
+        if (key == "groundtype" || key == "airtype") return Value::of(getHit.groundType);
+        if (key == "damage") return Value::of(getHit.damage);
+        if (key == "isbound") return Value::of(false);
+        if (key == "fall.xvel") return Value::real(getHit.fallVelX);
+        if (key == "fall.yvel") return Value::real(getHit.fallVelY);
+        if (key == "fall.damage") return Value::of(getHit.fallDamage);
+        if (key == "fall") return Value::of(getHit.fall);
+        if (key == "yaccel") return Value::real(character.constant("movement.yaccel", 0.44));
+    }
+    unsupported.insert("trigger " + name);
+    return Value::of(0);
+}
+
+double Fighter::number(const Controller& c, const std::string& key, size_t index, double fallback) {
+    auto it = c.params.find(key);
+    if (it == c.params.end() || index >= it->second.values.size() || !it->second.values[index]) return fallback;
+    return it->second.values[index]->eval(*this).v;
+}
+
+std::string Fighter::text(const Controller& c, const std::string& key) const {
+    auto it = c.params.find(key);
+    return it == c.params.end() ? "" : it->second.raw;
+}
+
+void Fighter::startHitDef(const Controller& c) {
+    HitDef d;
+    d.attr = text(c, "attr");
+    d.guardFlag = text(c, "guardflag");
+    if (c.params.count("hitflag")) d.hitFlag = text(c, "hitflag");
+    d.damage = static_cast<int>(number(c, "damage", 0, 0));
+    d.guardDamage = static_cast<int>(number(c, "damage", 1, 0));
+    d.pauseSelf = static_cast<int>(number(c, "pausetime", 0, 0));
+    d.pauseOther = static_cast<int>(number(c, "pausetime", 1, 0));
+    d.groundHitTime = static_cast<int>(number(c, "ground.hittime", 0, 0));
+    d.slideTime = static_cast<int>(number(c, "ground.slidetime", 0, 0));
+    d.airHitTime = static_cast<int>(number(c, "air.hittime", 0, 20));
+    d.groundVelX = number(c, "ground.velocity", 0, 0);
+    d.groundVelY = number(c, "ground.velocity", 1, 0);
+    d.airVelX = number(c, "air.velocity", 0, 0);
+    d.airVelY = number(c, "air.velocity", 1, 0);
+    d.guardVelX = number(c, "guard.velocity", 0, d.groundVelX);
+    d.guardHitTime = static_cast<int>(number(c, "guard.hittime", 0, d.groundHitTime));
+    d.guardSlideTime = static_cast<int>(number(c, "guard.slidetime", 0, d.guardHitTime));
+    d.guardCtrlTime = static_cast<int>(number(c, "guard.ctrltime", 0, d.guardSlideTime));
+    d.airGuardCtrlTime = static_cast<int>(number(c, "airguard.ctrltime", 0, d.guardCtrlTime));
+    std::string anim = lower(text(c, "animtype"));
+    d.animType = anim.empty() ? 0 : anim[0] == 'm' ? 1 : anim[0] == 'l' ? 0 : 2;
+    std::string ground = lower(text(c, "ground.type"));
+    d.groundType = !ground.empty() && ground[0] == 'l' ? 2 : 1;
+    d.fall = number(c, "fall", 0, 0) != 0;
+    d.hitSoundGroup = static_cast<int>(number(c, "hitsound", 0, -1));
+    d.hitSoundNumber = static_cast<int>(number(c, "hitsound", 1, 0));
+    d.guardSoundGroup = static_cast<int>(number(c, "guardsound", 0, -1));
+    d.guardSoundNumber = static_cast<int>(number(c, "guardsound", 1, 0));
+    d.sparkX = number(c, "sparkxy", 0, 0);
+    d.sparkY = number(c, "sparkxy", 1, 0);
+    d.p1State = static_cast<int>(number(c, "p1stateno", 0, -1));
+    d.p2State = static_cast<int>(number(c, "p2stateno", 0, -1));
+    d.fallVelY = number(c, "fall.yvelocity", 0, -4.5);
+    d.fallKeepX = !c.params.count("fall.xvelocity");
+    d.fallVelX = number(c, "fall.xvelocity", 0, 0);
+    d.fallDamage = static_cast<int>(number(c, "fall.damage", 0, 0));
+    auto resource = [&](const char* key, int& group, int& sample, bool& own) {
+        std::string raw = trim(text(c, key));
+        if (raw.empty()) return;
+        own = raw[0] == 'S' || raw[0] == 's';
+        if (own || raw[0] == 'F' || raw[0] == 'f') raw = raw.substr(1);
+        auto list = splitList(raw);
+        group = static_cast<int>(numberAt(list, 0, -1));
+        sample = static_cast<int>(numberAt(list, 1, 0));
+    };
+    resource("hitsound", d.hitSoundGroup, d.hitSoundNumber, d.hitSoundOwn);
+    resource("guardsound", d.guardSoundGroup, d.guardSoundNumber, d.guardSoundOwn);
+    auto spark = [&](const char* key, const char* fallback, int standard) {
+        std::string raw = trim(text(c, key));
+        if (raw.empty()) return static_cast<int>(character.constant(fallback, standard));
+        if (raw[0] == 'S' || raw[0] == 's') return -1;
+        return std::atoi(raw.c_str());
+    };
+    d.spark = spark("sparkno", "data.sparkno", 2);
+    d.guardSpark = spark("guard.sparkno", "data.guard.sparkno", 40);
+    hitDef = d;
+    hitDefActive = true;
+    hitDefUsed = false;
+}
+
+void Fighter::execute(const Controller& c) {
+    const std::string& type = c.type;
+    auto has = [&](const char* key) { return c.params.count(key) != 0; };
+    auto integer = [&](const char* key, int fallback) { return static_cast<int>(number(c, key, 0, fallback)); };
+
+    if (type == "changestate" || type == "selfstate") {
+        int wanted = integer("value", stateNo);
+        changeState(wanted, has("ctrl") ? integer("ctrl", 0) : -1);
+        if (has("anim")) changeAnim(integer("anim", anim));
+    } else if (type == "changeanim" || type == "changeanim2") {
+        changeAnim(integer("value", anim), integer("elem", 1));
+    } else if (type == "velset") {
+        if (has("x")) vx = number(c, "x", 0, vx);
+        if (has("y")) vy = number(c, "y", 0, vy);
+    } else if (type == "veladd") {
+        vx += number(c, "x", 0, 0);
+        vy += number(c, "y", 0, 0);
+    } else if (type == "velmul") {
+        vx *= number(c, "x", 0, 1);
+        vy *= number(c, "y", 0, 1);
+    } else if (type == "posset") {
+        if (has("x")) x = number(c, "x", 0, x);
+        if (has("y")) y = number(c, "y", 0, y);
+    } else if (type == "posadd") {
+        x += number(c, "x", 0, 0) * facing;
+        y += number(c, "y", 0, 0);
+    } else if (type == "ctrlset") {
+        ctrl = integer("value", 0) != 0;
+    } else if (type == "turn") {
+        facing = -facing;
+    } else if (type == "hitdef") {
+        if (!hitDefActive) startHitDef(c);
+    } else if (type == "playsnd") {
+        auto it = c.params.find("value");
+        if (it == c.params.end()) return;
+        std::string raw = trim(it->second.raw);
+        if (raw.empty()) return;
+        if (raw[0] == 'F' || raw[0] == 'f') {
+            auto list = splitList(raw.substr(1));
+            if (events.common)
+                events.sounds.push_back({events.common, static_cast<int>(numberAt(list, 0, 0)),
+                                         static_cast<int>(numberAt(list, 1, 0))});
+        } else if (raw[0] == 'S' || raw[0] == 's') {
+            auto list = splitList(raw.substr(1));
+            events.sounds.push_back({&character.sounds, static_cast<int>(numberAt(list, 0, 0)),
+                                     static_cast<int>(numberAt(list, 1, 0))});
+        } else {
+            events.sounds.push_back({&character.sounds, static_cast<int>(number(c, "value", 0, 0)),
+                                     static_cast<int>(number(c, "value", 1, 0))});
+        }
+    } else if (type == "statetypeset") {
+        auto apply = [&](const char* key, char& out) {
+            std::string v = text(c, key);
+            if (!v.empty()) out = static_cast<char>(std::toupper(static_cast<unsigned char>(v[0])));
+        };
+        apply("statetype", stateType);
+        apply("movetype", moveType);
+        apply("physics", physics);
+    } else if (type == "width") {
+        const char* key = has("value") ? "value" : "player";
+        extraFront = number(c, key, 0, 0);
+        extraBack = number(c, key, 1, 0);
+    } else if (type == "sprpriority") {
+        sprPriority = integer("value", 0);
+    } else if (type == "lifeadd") {
+        life = std::max(0, life + integer("value", 0));
+    } else if (type == "poweradd") {
+        power = std::max(0, std::min(3000, power + integer("value", 0)));
+    } else if (type == "varset" || type == "varadd") {
+        bool add = type == "varadd";
+        auto store = [&](std::map<int, Value>& map, int index, const Value& v) {
+            if (add) map[index] = {map[index].v + v.v, map[index].integer && v.integer};
+            else map[index] = v;
+        };
+        for (const auto& p : c.params) {
+            if (p.second.values.empty() || !p.second.values[0]) continue;
+            const std::string& key = p.first;
+            size_t open = key.find('(');
+            if (open != std::string::npos) {
+                std::string kind = trim(key.substr(0, open));
+                auto& map = kind == "fvar" ? fvars : kind == "sysvar" ? sysvars : vars;
+                store(map, std::atoi(key.c_str() + open + 1), p.second.values[0]->eval(*this));
+            } else if (key == "v" || key == "fv" || key == "sysvar") {
+                auto& map = key == "fv" ? fvars : key == "sysvar" ? sysvars : vars;
+                store(map, p.second.values[0]->eval(*this).toInt(),
+                      {number(c, "value", 0, 0), key != "fv"});
+            }
+        }
+    } else if (type == "nothitby" || type == "hitby") {
+        if (type == "nothitby") notHitTime = integer("time", 1);
+    } else if (type == "posfreeze") {
+        posFrozen = integer("value", 1) != 0;
+    } else if (type == "screenbound") {
+        noScreenBound = integer("value", 0) == 0;
+    } else if (type == "playerpush") {
+        noPush = integer("value", 1) == 0;
+    } else if (type == "assertspecial") {
+        for (const char* key : {"flag", "flag2", "flag3"})
+            if (lower(text(c, key)) == "noautoturn") noAutoTurn = true;
+    } else if (type == "hitvelset") {
+        if (!has("x") || integer("x", 0)) vx = getHit.xvel;
+        if (!has("y") || integer("y", 0)) vy = getHit.yvel;
+    } else if (type == "envshake") {
+        events.shakeTime = integer("time", 0);
+        events.shakeAmplitude = std::abs(integer("ampl", 4));
+    } else if (type == "superpause" || type == "pause") {
+        events.superPause = integer("time", 30);
+        if (has("poweradd")) power = std::max(0, std::min(3000, power + integer("poweradd", 0)));
+    } else if (type == "targetstate") {
+        if (target) target->changeState(integer("value", 0), 0);
+    } else if (type == "targetlifeadd") {
+        if (target) target->life = std::max(0, target->life + integer("value", 0));
+    } else if (type == "targetfacing") {
+        if (target) target->facing = integer("value", 1) > 0 ? facing : -facing;
+    } else if (type == "targetbind") {
+        if (target) {
+            target->x = x + number(c, "pos", 0, 0) * facing;
+            target->y = y + number(c, "pos", 1, 0);
+            target->vx = target->vy = 0;
+        }
+    } else if (type == "fallenvshake") {
+        if (getHit.fall) {
+            events.shakeTime = 12;
+            events.shakeAmplitude = 3;
+        }
+    } else if (type == "hitfallvel") {
+        if (getHit.fall) {
+            vx = getHit.fallVelX;
+            vy = getHit.fallVelY;
+        }
+    } else if (type == "hitfalldamage") {
+        if (getHit.fall) {
+            life = std::max(0, life - getHit.fallDamage);
+            getHit.fallDamage = 0;
+        }
+    } else if (type == "hitfallset") {
+        if (has("value") && integer("value", -1) >= 0) getHit.fall = integer("value", 0) != 0;
+    } else if (type == "defencemulset") {
+        defence = number(c, "value", 0, 1);
+    } else if (type != "null" && type != "forcefeedback") {
+        unsupported.insert("controller " + type);
+    }
+}
+
+}

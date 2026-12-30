@@ -1,0 +1,86 @@
+// OpenMugen: created in 2004 by Sahin Vardar, revived in 2025 by Humberto Dias.
+// C++20 engine, 2026, by TheVixcho.
+// SPDX-License-Identifier: MIT
+
+#pragma once
+
+#include <SDL.h>
+
+#include <cstdint>
+#include <map>
+#include <string>
+#include <vector>
+
+#include "screenpack.hpp"
+
+namespace om {
+
+enum class Blend { Normal, Add, Subtract };
+
+struct Look {
+    bool flipH = false;
+    bool flipV = false;
+    Blend blend = Blend::Normal;
+    bool opaque = false;
+    int bank = 0;
+    int colors = 0;
+    double scaleX = 1;
+    double scaleY = 1;
+    double angle = 0;
+    int alpha = 255;
+    SDL_Color tint{255, 255, 255, 255};
+    const Palette* palette = nullptr;
+};
+
+inline SDL_Color tintOf(const Screenpack& pack, const std::string& key) {
+    return {static_cast<Uint8>(pack.number(key, 3, 255)), static_cast<Uint8>(pack.number(key, 4, 255)),
+            static_cast<Uint8>(pack.number(key, 5, 255)), 255};
+}
+
+class Video {
+public:
+    int width = 320;
+    int height = 240;
+
+    Video(bool headless, bool fullscreen);
+    ~Video();
+    Video(const Video&) = delete;
+    Video& operator=(const Video&) = delete;
+
+    void resize(int w, int h);
+    void begin();
+    void present();
+    void beginScene();
+    void endScene();
+    void screenshot(const std::string& path);
+    void toggleFullscreen();
+
+    void draw(const Sprite& sprite, double x, double y, const Look& look);
+    void sprite(const Sprite& sprite, double x, double y, bool flipH = false, bool flipV = false,
+                Blend blend = Blend::Normal, bool opaque = false, int bank = 0, int colors = 0);
+    void layers(const SpriteFile& sprites, const std::vector<Layer>& layers, double camera, int ticks,
+                double cameraY = 0, const std::map<int, Animation>* animations = nullptr, bool front = false);
+    void text(const Font* font, const std::string& text, int x, int y, int align = 0, int bank = 0,
+              SDL_Color color = {255, 255, 255, 255}, int scale = 1, SDL_Color tint = {255, 255, 255, 255});
+    void fill(int x, int y, int w, int h, SDL_Color color, Blend blend = Blend::Normal);
+    void outline(int x, int y, int w, int h, SDL_Color color);
+    void line(int x1, int y1, int x2, int y2, SDL_Color color, bool additive = false);
+    void clip(const SDL_Rect* area);
+    void fade(double amount);
+
+private:
+    void plot(int x, int y, uint32_t color, int alpha, Blend blend);
+    void parallax(const Sprite& sprite, const Layer& layer, double x, double y, double cameraY, double camera,
+                  int ticks);
+
+    SDL_Window* window_ = nullptr;
+    SDL_Renderer* renderer_ = nullptr;
+    SDL_Texture* screen_ = nullptr;
+    std::vector<uint32_t> pixels_;
+    std::vector<uint32_t> saved_;
+    int savedWidth_ = 320;
+    int savedHeight_ = 240;
+    SDL_Rect clip_{0, 0, 320, 240};
+};
+
+}

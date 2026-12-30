@@ -1,0 +1,173 @@
+// OpenMugen: created in 2004 by Sahin Vardar, revived in 2025 by Humberto Dias.
+// C++20 engine, 2026, by TheVixcho.
+// SPDX-License-Identifier: MIT
+
+#pragma once
+
+#include <map>
+#include <set>
+#include <string>
+#include <vector>
+
+#include "character.hpp"
+
+namespace om {
+
+struct HitDef {
+    std::string attr;
+    std::string guardFlag;
+    std::string hitFlag = "MAF";
+    int damage = 0;
+    int guardDamage = 0;
+    int pauseSelf = 0;
+    int pauseOther = 0;
+    int groundHitTime = 0;
+    int slideTime = 0;
+    int airHitTime = 20;
+    double groundVelX = 0;
+    double groundVelY = 0;
+    double airVelX = 0;
+    double airVelY = 0;
+    double guardVelX = 0;
+    int guardHitTime = 0;
+    int guardSlideTime = 0;
+    int guardCtrlTime = 0;
+    int airGuardCtrlTime = 0;
+    int animType = 0;
+    int groundType = 1;
+    bool fall = false;
+    int hitSoundGroup = -1;
+    int hitSoundNumber = 0;
+    int guardSoundGroup = -1;
+    int guardSoundNumber = 0;
+    double sparkX = 0;
+    double sparkY = 0;
+    int p1State = -1;
+    int p2State = -1;
+    bool hitSoundOwn = false;
+    bool guardSoundOwn = false;
+    int spark = -1;
+    int guardSpark = -1;
+    double fallVelY = -4.5;
+    double fallVelX = 0;
+    bool fallKeepX = true;
+    int fallDamage = 0;
+};
+
+struct GetHit {
+    double xvel = 0;
+    double yvel = 0;
+    int hitTime = 0;
+    int slideTime = 0;
+    int animType = 0;
+    int groundType = 1;
+    int damage = 0;
+    bool fall = false;
+    bool guarded = false;
+    int ctrlTime = 0;
+    int elapsed = 0;
+    double fallVelX = 0;
+    double fallVelY = 0;
+    int fallDamage = 0;
+};
+
+struct Sound {
+    const SoundFile* owner;
+    int group;
+    int number;
+};
+
+struct Events {
+    std::vector<Sound> sounds;
+    int shakeTime = 0;
+    int shakeAmplitude = 0;
+    int superPause = 0;
+    const SoundFile* common = nullptr;
+};
+
+class Fighter : public Context {
+public:
+    Fighter(const Character& character, Events& events);
+
+    void reset(double startX, int startFacing);
+    void readInput(uint16_t keys);
+    void update(bool frozen);
+    void advance();
+    void changeState(int number, int ctrl = -1);
+    void changeAnim(int number, int element = 1);
+    const Frame* frame() const;
+    double edgeDistance(bool front) const;
+    double widthFront() const;
+    double widthBack() const;
+
+    Value trigger(const std::string& name, const std::vector<Value>& args) override;
+    bool command(const std::string& name) override;
+    Value constant(const std::string& name) override;
+    bool hitAttr(const std::string& list) override;
+
+    const Character& character;
+    Events& events;
+    Fighter* opponent = nullptr;
+    InputHistory input;
+    std::set<std::string> active;
+    std::set<std::string> unsupported;
+
+    double x = 0;
+    double y = 0;
+    double vx = 0;
+    double vy = 0;
+    int facing = 1;
+    int stateNo = 0;
+    int prevStateNo = 0;
+    int time = 0;
+    int anim = 0;
+    int animTick = 0;
+    bool ctrl = true;
+    char stateType = 'S';
+    char moveType = 'I';
+    char physics = 'S';
+    int life = 1000;
+    double defence = 1;
+    int power = 0;
+    int sprPriority = 0;
+    int hitPause = 0;
+    int hitShake = 0;
+    int airJumps = 0;
+    bool moveContact = false;
+    bool moveHit = false;
+    bool moveGuarded = false;
+    HitDef hitDef;
+    bool hitDefActive = false;
+    bool hitDefUsed = false;
+    GetHit getHit;
+    Fighter* target = nullptr;
+    int notHitTime = 0;
+    bool posFrozen = false;
+    bool noAutoTurn = false;
+    bool noScreenBound = false;
+    bool noPush = false;
+    double extraFront = 0;
+    double extraBack = 0;
+    double boundLeft = -1000;
+    double boundRight = 1000;
+    std::map<int, Value> vars;
+    std::map<int, Value> fvars;
+    std::map<int, Value> sysvars;
+
+private:
+    void builtinTransitions();
+    bool inGuardDistance() const;
+    void runState(int number, bool frozen);
+    bool triggered(const Controller& controller);
+    void execute(const Controller& controller);
+    void startHitDef(const Controller& controller);
+    double number(const Controller& controller, const std::string& key, size_t index, double fallback);
+    std::string text(const Controller& controller, const std::string& key) const;
+    double defNumber(const StateDef& def, const std::string& key, size_t index, double fallback);
+
+    std::set<const Controller*> fired_;
+    bool stateChanged_ = false;
+    int changes_ = 0;
+};
+
+}

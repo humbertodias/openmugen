@@ -1,0 +1,66 @@
+// OpenMugen: created in 2004 by Sahin Vardar, revived in 2025 by Humberto Dias.
+// C++20 engine, 2026, by TheVixcho.
+// SPDX-License-Identifier: MIT
+
+#pragma once
+
+#include <filesystem>
+#include <map>
+#include <string>
+#include <vector>
+
+#include "formats.hpp"
+#include "match.hpp"
+
+namespace om {
+
+struct Layer {
+    int group = 0;
+    int number = 0;
+    double startX = 0;
+    double startY = 0;
+    double deltaX = 1;
+    double deltaY = 1;
+    int tileX = 0;
+    int tileY = 0;
+    bool masked = false;
+    double velocityX = 0;
+    double velocityY = 0;
+    int blend = 0;
+    bool windowed = false;
+    double window[4] = {0, 0, 319, 239};
+    bool parallax = false;
+    double scaleTop = 1;
+    double scaleBottom = 1;
+    double yScaleStart = 100;
+    double yScaleDelta = 0;
+    double spacingX = 0;
+    double spacingY = 0;
+    int alpha = 255;
+    int anim = -1;
+    bool front = false;
+    double widthTop = 0;
+    double widthBottom = 0;
+};
+
+struct Section;
+Layer parseLayer(const Section& section);
+
+struct Stage {
+    std::string name = "Training";
+    SpriteFile sprites;
+    std::vector<Layer> layers;
+    Bounds bounds;
+    double ground = 200;
+    std::map<int, Animation> animations;
+    double verticalFollow = 0;
+    double boundHigh = 0;
+    double floorTension = 0;
+    double shadowScale = 0.4;
+    int shadowAlpha = 96;
+    int reflection = 0;
+
+    void load(const std::filesystem::path& def);
+};
+
+}

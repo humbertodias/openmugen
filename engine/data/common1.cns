@@ -1,0 +1,588 @@
+; OpenMugen: created in 2004 by Sahin Vardar, revived in 2025 by Humberto Dias.
+; C++20 engine, 2026, by TheVixcho.
+; SPDX-License-Identifier: MIT
+
+[Statedef 0]
+type = S
+physics = S
+anim = 0
+ctrl = 1
+sprpriority = 0
+
+[State 0, anim]
+type = ChangeAnim
+trigger1 = Anim != 0 && Anim != 5
+trigger2 = Anim = 5 && AnimTime = 0
+value = 0
+
+[State 0, stop]
+type = VelSet
+trigger1 = Time = 0
+y = 0
+
+[State 0, ground]
+type = PosSet
+trigger1 = Time = 0
+y = 0
+
+[Statedef 10]
+type = C
+physics = C
+anim = 10
+
+[State 10, slow]
+type = VelMul
+trigger1 = Time = 0
+x = .75
+
+[State 10, done]
+type = ChangeState
+trigger1 = AnimTime = 0
+value = 11
+
+[Statedef 11]
+type = C
+physics = C
+anim = 11
+
+[State 11, turned]
+type = ChangeAnim
+trigger1 = Anim = 6 && AnimTime = 0
+value = 11
+
+[Statedef 12]
+type = S
+physics = S
+anim = 12
+
+[State 12, done]
+type = ChangeState
+trigger1 = AnimTime = 0
+value = 0
+
+[Statedef 20]
+type = S
+physics = S
+
+[State 20, forward]
+type = VelSet
+trigger1 = command = "holdfwd"
+x = const(velocity.walk.fwd.x)
+
+[State 20, back]
+type = VelSet
+trigger1 = command = "holdback"
+x = const(velocity.walk.back.x)
+
+[State 20, animforward]
+type = ChangeAnim
+triggerall = vel x > 0
+trigger1 = Anim != 20 && Anim != 5
+trigger2 = Anim = 5 && AnimTime = 0
+value = 20
+
+[State 20, animback]
+type = ChangeAnim
+triggerall = vel x < 0
+trigger1 = Anim != 21 && Anim != 5
+trigger2 = Anim = 5 && AnimTime = 0
+value = 21
+
+[Statedef 40]
+type = S
+physics = S
+anim = 40
+ctrl = 0
+
+[State 40, neutral]
+type = VarSet
+trigger1 = Time = 0
+sysvar(1) = 0
+
+[State 40, forward]
+type = VarSet
+trigger1 = command = "holdfwd"
+sysvar(1) = 1
+
+[State 40, back]
+type = VarSet
+trigger1 = command = "holdback"
+sysvar(1) = -1
+
+[State 40, launch]
+type = VelSet
+trigger1 = AnimTime = 0
+x = ifelse(sysvar(1) = 0, const(velocity.jump.neu.x), ifelse(sysvar(1) = 1, const(velocity.jump.fwd.x), const(velocity.jump.back.x)))
+y = const(velocity.jump.y)
+
+[State 40, running]
+type = VelSet
+trigger1 = AnimTime = 0
+trigger1 = prevstateno = 100
+trigger1 = sysvar(1) = 1
+x = const(velocity.runjump.fwd.x)
+
+[State 40, air]
+type = ChangeState
+trigger1 = AnimTime = 0
+value = 50
+ctrl = 1
+
+[Statedef 45]
+type = A
+physics = N
+ctrl = 0
+velset = 0,0
+
+[State 45, anim]
+type = ChangeAnim
+trigger1 = Time = 0
+value = ifelse(SelfAnimExist(44), 44, 41)
+
+[State 45, neutral]
+type = VarSet
+trigger1 = Time = 0
+sysvar(1) = 0
+
+[State 45, forward]
+type = VarSet
+trigger1 = command = "holdfwd"
+sysvar(1) = 1
+
+[State 45, back]
+type = VarSet
+trigger1 = command = "holdback"
+sysvar(1) = -1
+
+[State 45, launch]
+type = VelSet
+trigger1 = Time = 2
+x = ifelse(sysvar(1) = 0, const(velocity.airjump.neu.x), ifelse(sysvar(1) = 1, const(velocity.airjump.fwd.x), const(velocity.airjump.back)))
+y = const(velocity.airjump.neu.y)
+
+[State 45, air]
+type = ChangeState
+trigger1 = Time = 2
+value = 50
+ctrl = 1
+
+[Statedef 50]
+type = A
+physics = A
+
+[State 50, anim]
+type = ChangeAnim
+trigger1 = Time = 0
+value = ifelse((vel x) = 0, 41, ifelse((vel x) > 0, 42, 43))
+
+[State 50, fall]
+type = ChangeAnim
+trigger1 = Vel y > -2
+trigger1 = SelfAnimExist(anim + 3)
+trigger1 = anim >= 41 && anim <= 43
+persistent = 0
+value = Anim + 3
+
+[Statedef 52]
+type = S
+physics = S
+ctrl = 0
+anim = 47
+
+[State 52, stop]
+type = VelSet
+trigger1 = Time = 0
+y = 0
+
+[State 52, ground]
+type = PosSet
+trigger1 = Time = 0
+y = 0
+
+[State 52, control]
+type = CtrlSet
+trigger1 = Time = 3
+value = 1
+
+[State 52, done]
+type = ChangeState
+trigger1 = AnimTime = 0
+value = 0
+ctrl = 1
+
+[Statedef 120]
+type = U
+physics = U
+
+[State 120, anim]
+type = ChangeAnim
+trigger1 = Time = 0
+value = ifelse(statetype = A, 122, ifelse(statetype = C, 121, 120))
+
+[State 120, hold]
+type = ChangeState
+trigger1 = AnimTime >= 0
+value = ifelse(statetype = A, 132, ifelse(statetype = C, 131, 130))
+
+[State 120, release]
+type = ChangeState
+trigger1 = command != "holdback"
+value = 140
+
+[Statedef 130]
+type = S
+physics = S
+
+[State 130, anim]
+type = ChangeAnim
+trigger1 = Anim != 130
+value = 130
+
+[State 130, crouch]
+type = ChangeState
+trigger1 = command = "holddown"
+value = 131
+
+[State 130, release]
+type = ChangeState
+trigger1 = command != "holdback"
+value = 140
+
+[Statedef 131]
+type = C
+physics = C
+
+[State 131, anim]
+type = ChangeAnim
+trigger1 = Anim != 131
+value = 131
+
+[State 131, stand]
+type = ChangeState
+trigger1 = command != "holddown"
+value = 130
+
+[State 131, release]
+type = ChangeState
+trigger1 = command != "holdback"
+value = 140
+
+[Statedef 132]
+type = A
+physics = A
+
+[State 132, anim]
+type = ChangeAnim
+trigger1 = Anim != 132
+value = 132
+
+[State 132, release]
+type = ChangeState
+trigger1 = command != "holdback"
+value = 140
+
+[Statedef 140]
+type = U
+physics = U
+ctrl = 1
+
+[State 140, anim]
+type = ChangeAnim
+trigger1 = Time = 0
+value = ifelse(statetype = A, 142, ifelse(statetype = C, 141, 140))
+
+[State 140, done]
+type = ChangeState
+trigger1 = AnimTime >= 0
+value = ifelse(statetype = A, 50, ifelse(statetype = C, 11, 0))
+
+[Statedef 150]
+type = S
+movetype = H
+physics = N
+velset = 0,0
+
+[State 150, anim]
+type = ChangeAnim
+trigger1 = Time = 0
+value = 150
+
+[State 150, slide]
+type = ChangeState
+trigger1 = HitShakeOver
+value = 151
+
+[Statedef 151]
+type = S
+movetype = H
+physics = S
+anim = 130
+
+[State 151, push]
+type = HitVelSet
+trigger1 = Time = 0
+x = 1
+y = 0
+
+[State 151, done]
+type = ChangeState
+trigger1 = HitOver
+value = 130
+ctrl = 1
+
+[Statedef 152]
+type = C
+movetype = H
+physics = N
+velset = 0,0
+
+[State 152, anim]
+type = ChangeAnim
+trigger1 = Time = 0
+value = 151
+
+[State 152, slide]
+type = ChangeState
+trigger1 = HitShakeOver
+value = 153
+
+[Statedef 153]
+type = C
+movetype = H
+physics = C
+anim = 131
+
+[State 153, push]
+type = HitVelSet
+trigger1 = Time = 0
+x = 1
+y = 0
+
+[State 153, done]
+type = ChangeState
+trigger1 = HitOver
+value = 131
+ctrl = 1
+
+[Statedef 154]
+type = A
+movetype = H
+physics = N
+velset = 0,0
+
+[State 154, anim]
+type = ChangeAnim
+trigger1 = Time = 0
+value = 152
+
+[State 154, drift]
+type = ChangeState
+trigger1 = HitShakeOver
+value = 155
+
+[Statedef 155]
+type = A
+movetype = I
+physics = A
+anim = 132
+
+[State 155, push]
+type = HitVelSet
+trigger1 = Time = 0
+
+[State 155, done]
+type = ChangeState
+trigger1 = Time = 12
+value = 50
+ctrl = 1
+
+[Statedef 5000]
+type = S
+movetype = H
+physics = N
+velset = 0,0
+
+[State 5000, anim]
+type = ChangeAnim
+trigger1 = Time = 0
+value = ifelse(GetHitVar(groundtype) = 2, 5010, 5000) + GetHitVar(animtype)
+
+[State 5000, slide]
+type = ChangeState
+trigger1 = HitShakeOver
+value = 5001
+
+[Statedef 5001]
+type = S
+movetype = H
+physics = S
+
+[State 5001, push]
+type = HitVelSet
+trigger1 = Time = 0
+x = 1
+y = 0
+
+[State 5001, recover]
+type = ChangeAnim
+trigger1 = HitOver
+trigger1 = SelfAnimExist(anim + 5)
+trigger1 = anim >= 5000 && anim <= 5012
+persistent = 0
+value = anim + 5
+
+[State 5001, done]
+type = ChangeState
+trigger1 = HitOver
+value = 0
+ctrl = 1
+
+[Statedef 5010]
+type = C
+movetype = H
+physics = N
+velset = 0,0
+
+[State 5010, anim]
+type = ChangeAnim
+trigger1 = Time = 0
+value = 5020 + GetHitVar(animtype)
+
+[State 5010, slide]
+type = ChangeState
+trigger1 = HitShakeOver
+value = 5011
+
+[Statedef 5011]
+type = C
+movetype = H
+physics = C
+
+[State 5011, push]
+type = HitVelSet
+trigger1 = Time = 0
+x = 1
+y = 0
+
+[State 5011, done]
+type = ChangeState
+trigger1 = HitOver
+value = 11
+ctrl = 1
+
+[Statedef 5020]
+type = A
+movetype = H
+physics = N
+velset = 0,0
+
+[State 5020, anim]
+type = ChangeAnim
+trigger1 = Time = 0
+value = 5030
+
+[State 5020, fly]
+type = ChangeState
+trigger1 = HitShakeOver
+value = 5030
+
+[Statedef 5030]
+type = A
+movetype = H
+physics = N
+
+[State 5030, push]
+type = HitVelSet
+trigger1 = Time = 0
+
+[State 5030, gravity]
+type = VelAdd
+trigger1 = 1
+y = GetHitVar(yaccel)
+
+[State 5030, anim]
+type = ChangeAnim
+trigger1 = vel y > 0
+trigger1 = SelfAnimExist(5050)
+trigger1 = anim != 5050
+value = 5050
+
+[State 5030, recover]
+type = ChangeState
+trigger1 = !GetHitVar(fall)
+trigger1 = HitOver
+trigger1 = Pos y < 0
+value = 50
+ctrl = 1
+
+[State 5030, landsoft]
+type = ChangeState
+trigger1 = !GetHitVar(fall)
+trigger1 = Pos y >= 0 && Vel y > 0
+value = 52
+
+[State 5030, land]
+type = ChangeState
+trigger1 = Pos y >= 0 && Vel y > 0
+value = 5100
+
+[Statedef 5100]
+type = L
+movetype = H
+physics = N
+velset = 0,0
+
+[State 5100, ground]
+type = PosSet
+trigger1 = Time = 0
+y = 0
+
+[State 5100, anim]
+type = ChangeAnim
+trigger1 = Time = 0
+value = ifelse(SelfAnimExist(5100), 5100, 5110)
+
+[State 5100, done]
+type = ChangeState
+trigger1 = AnimTime >= 0
+value = 5110
+
+[Statedef 5110]
+type = L
+movetype = H
+physics = N
+
+[State 5110, anim]
+type = ChangeAnim
+trigger1 = Time = 0
+value = 5110
+
+[State 5110, safe]
+type = NotHitBy
+trigger1 = 1
+value = SCA
+time = 1
+
+[State 5110, getup]
+type = ChangeState
+trigger1 = alive
+trigger1 = Time >= const(data.liedown.time)
+value = 5120
+
+[Statedef 5120]
+type = L
+movetype = I
+physics = N
+anim = 5120
+
+[State 5120, safe]
+type = NotHitBy
+trigger1 = 1
+value = SCA
+time = 1
+
+[State 5120, done]
+type = ChangeState
+trigger1 = AnimTime >= 0
+value = 0
+ctrl = 1

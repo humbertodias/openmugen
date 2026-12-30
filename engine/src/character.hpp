@@ -1,0 +1,56 @@
+// OpenMugen: created in 2004 by Sahin Vardar, revived in 2025 by Humberto Dias.
+// C++20 engine, 2026, by TheVixcho.
+// SPDX-License-Identifier: MIT
+
+#pragma once
+
+#include <filesystem>
+#include <map>
+#include <set>
+#include <string>
+#include <vector>
+
+#include "command.hpp"
+#include "expr.hpp"
+#include "formats.hpp"
+
+namespace om {
+
+struct Param {
+    std::string raw;
+    std::vector<ExprPtr> values;
+};
+
+struct Controller {
+    std::string type;
+    std::vector<ExprPtr> all;
+    std::map<int, std::vector<ExprPtr>> groups;
+    std::map<std::string, Param> params;
+    int persistent = 1;
+    bool ignoreHitPause = false;
+};
+
+struct StateDef {
+    int number = 0;
+    std::map<std::string, Param> params;
+    std::vector<Controller> controllers;
+};
+
+struct Character {
+    std::string name;
+    std::map<int, Animation> animations;
+    std::map<int, StateDef> states;
+    std::map<std::string, std::string> constants;
+    std::vector<Command> commands;
+    SpriteFile sprites;
+    SoundFile sounds;
+    std::set<std::string> problems;
+
+    void load(const std::filesystem::path& def, const std::vector<std::filesystem::path>& data, int palette);
+    double constant(const std::string& key, double fallback = 0) const;
+
+private:
+    void loadStates(const std::filesystem::path& path);
+};
+
+}

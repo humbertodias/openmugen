@@ -1,0 +1,127 @@
+// OpenMugen: created in 2004 by Sahin Vardar, revived in 2025 by Humberto Dias.
+// C++20 engine, 2026, by TheVixcho.
+// SPDX-License-Identifier: MIT
+
+#include "render.hpp"
+#include "screenpack.hpp"
+
+#include <algorithm>
+#include <cmath>
+
+namespace om {
+
+namespace {
+
+void backdrop(Video& video, const Stage& stage, double camera) {
+    for (int i = 0; i < 24; ++i)
+        video.fill(0, i * 10, video.width, 10,
+                   {static_cast<Uint8>(24 + i), static_cast<Uint8>(28 + i * 2), static_cast<Uint8>(52 + i * 3), 255});
+    int ground = static_cast<int>(stage.ground);
+    video.fill(0, ground - 8, video.width, video.height - ground + 8, {46, 50, 62, 255});
+    for (int i = -20; i <= 20; ++i) {
+        int x = static_cast<int>(video.width / 2 + i * 40 - camera);
+        video.line(x, ground - 8, video.width / 2 + (x - video.width / 2) * 2, video.height, {86, 94, 116, 255});
+    }
+}
+
+void drawFighter(Video& video, const Fighter& f, double originX, double originY) {
+    const Frame* frame = f.frame();
+    if (!frame || frame->group < 0) return;
+    const Sprite* s = f.character.sprites.find(frame->group, frame->number);
+    if (!s) return;
+    double shake = f.hitShake > 0 && f.moveType == 'H' ? ((f.hitShake & 1) ? 1 : -1) : 0;
+    video.sprite(*s, originX + f.x + frame->x * f.facing + shake, originY + f.y + frame->y,
+                 (f.facing < 0) != frame->flipH, frame->flipV, frame->additive ? Blend::Add : Blend::Normal);
+}
+
+void drawCast(Video& video, const Fighter& f, double originX, double originY, double scale, int alpha, bool dark) {
+    const Frame* frame = f.frame();
+    if (!frame || frame->group < 0 || scale == 0 || alpha <= 0) return;
+    const Sprite* s = f.character.sprites.find(frame->group, frame->number);
+    if (!s) return;
+    Look look;
+    look.flipH = (f.facing < 0) != frame->flipH;
+    look.flipV = (scale > 0) != frame->flipV;
+    look.scaleY = std::fabs(scale);
+    look.alpha = alpha;
+    if (dark) look.tint = {0, 0, 0, 255};
+    video.draw(*s, originX + f.x + frame->x * f.facing, originY - (f.y + frame->y) * scale, look);
+}
+
+void drawBoxes(Video& video, const Fighter& f, double originX, double originY) {
+    const Frame* frame = f.frame();
+    if (!frame) return;
+    auto outline = [&](const Box& b, SDL_Color color) {
+        double flip = (frame->flipH ? -1 : 1) * f.facing;
+        double a = originX + f.x + b.x1 * flip;
+        double c = originX + f.x + b.x2 * flip;
+        video.outline(static_cast<int>(std::min(a, c)), static_cast<int>(originY + f.y + b.y1),
+                      static_cast<int>(std::fabs(c - a)), static_cast<int>(b.y2 - b.y1), color);
+    };
+    for (const Box& b : frame->body) outline(b, {80, 140, 255, 255});
+    for (const Box& b : frame->attack) outline(b, {255, 60, 60, 255});
+}
+
+}
+
+void drawScene(Video& video, Match& match, const Stage& stage, const Screenpack* effects, int ticks, bool boxes) {
+    double shake = 0;
+    if (match.events.shakeTime > 0)
+        shake = (match.events.shakeTime & 1) ? match.events.shakeAmplitude : -match.events.shakeAmplitude;
+    double highest = std::min(match.fighter(0).y, match.fighter(1).y);
+    double cameraY = std::max(stage.boundHigh, std::min(0.0, (highest + stage.floorTension) * stage.verticalFollow));
+    if (stage.layers.empty()) backdrop(video, stage, match.camera);
+    else video.layers(stage.sprites, stage.layers, match.camera, ticks, cameraY, &stage.animations);
+    double originX = video.width / 2.0 - match.camera;
+    double originY = stage.ground - cameraY + shake;
+    for (int i = 0; i < 2; ++i) {
+        const Fighter& f = match.fighter(i);
+        drawCast(video, f, originX, originY, 1.0, stage.reflection * 255 / 256, false);
+        drawCast(video, f, originX, originY, stage.shadowScale, stage.shadowAlpha, true);
+    }
+    int back = match.fighter(0).sprPriority > match.fighter(1).sprPriority ? 1 : 0;
+    drawFighter(video, match.fighter(back), originX, originY);
+    drawFighter(video, match.fighter(1 - back), originX, originY);
+    for (const Spark& s : match.sparks) {
+        int x = static_cast<int>(originX + s.x);
+        int y = static_cast<int>(originY + s.y);
+        if (effects) {
+            auto it = effects->fxAnimations.find(s.anim);
+            if (it != effects->fxAnimations.end()) {
+                if (s.age >= it->second.totalTime()) continue;
+                Frame frame = it->second.sample(s.age);
+                const Sprite* sprite = effects->fxSprites.find(frame.group, frame.number);
+                if (!sprite) continue;
+                Look look;
+                look.flipH = (s.facing < 0) != frame.flipH;
+                look.flipV = frame.flipV;
+                look.blend = frame.additive ? Blend::Add : Blend::Normal;
+                look.alpha = frame.alpha;
+                video.draw(*sprite, x + frame.x * s.facing, y + frame.y, look);
+                continue;
+            }
+        }
+        if (s.age > 12) continue;
+        int reach = 4 + s.age;
+        SDL_Color color{static_cast<Uint8>(s.guarded ? 90 : 255), static_cast<Uint8>(s.guarded ? 180 : 200),
+                        static_cast<Uint8>(s.guarded ? 255 : 60), static_cast<Uint8>(255 - s.age * 18)};
+        for (int i = 0; i < 8; ++i) {
+            double angle = i * 0.785398;
+            video.line(x + static_cast<int>(std::cos(angle) * reach / 2),
+                       y + static_cast<int>(std::sin(angle) * reach / 2),
+                       x + static_cast<int>(std::cos(angle) * reach), y + static_cast<int>(std::sin(angle) * reach),
+                       color, true);
+        }
+    }
+    if (!stage.layers.empty())
+        video.layers(stage.sprites, stage.layers, match.camera, ticks, cameraY, &stage.animations, true);
+    if (boxes)
+        for (int i = 0; i < 2; ++i) {
+            const Fighter& f = match.fighter(i);
+            drawBoxes(video, f, originX, originY);
+            video.text(nullptr, "S " + std::to_string(f.stateNo) + " A " + std::to_string(f.anim),
+                       i == 0 ? 6 : video.width - 6, 46, i == 0 ? 1 : -1, 0, {180, 255, 180, 255});
+        }
+}
+
+}

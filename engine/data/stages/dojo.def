@@ -1,0 +1,46 @@
+[Info]
+name = "Sunset Dojo"
+
+[Camera]
+boundleft = -160
+boundright = 160
+
+[PlayerInfo]
+p1startx = -70
+p2startx = 70
+
+[StageInfo]
+zoffset = 204
+
+[BGdef]
+spr = dojo.sff
+
+[BG Sky]
+type = normal
+spriteno = 0, 0
+start = 0, 0
+delta = 0, 0
+tile = 1, 0
+
+[BG Mountains]
+type = normal
+spriteno = 0, 1
+start = 0, 170
+delta = .25, 0
+tile = 1, 0
+mask = 1
+
+[BG Wall]
+type = normal
+spriteno = 0, 2
+start = 0, 196
+delta = .7, 1
+tile = 1, 0
+mask = 1
+
+[BG Floor]
+type = normal
+spriteno = 0, 3
+start = 0, 186
+delta = 1, 1
+tile = 1, 0
