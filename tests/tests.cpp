@@ -10,6 +10,7 @@
 #include "character.hpp"
 #include "fighter_test.hpp"
 #include "match.hpp"
+#include "png.hpp"
 #include "random.hpp"
 #include "screenpack.hpp"
 #include "settings.hpp"
@@ -610,6 +611,79 @@ int main() {
         fight.partner(1)->life = 600;
         for (int i = 0; i < 3; ++i) fight.step(0, 0);
         check(fight.winner == 1, "time over goes to the team with more life in all");
+    }
+
+    // PNG: every color type and depth MUGEN content uses, all filters, stored, fixed and dynamic Huffman
+    // blocks and Adam7 interlacing; tests/png holds the files, made with Python's zlib.
+    {
+        auto png = [](const char* name) { return om::decodePng(om::readFile(std::string("tests/png/") + name)); };
+        auto every = [](int w, int h, auto test) {
+            for (int y = 0; y < h; ++y)
+                for (int x = 0; x < w; ++x)
+                    if (!test(x, y)) return false;
+            return true;
+        };
+        auto argb = [](int a, int r, int g, int b) {
+            return static_cast<uint32_t>(a) << 24 | static_cast<uint32_t>(r) << 16 | g << 8 | b;
+        };
+        om::PngImage i8 = png("indexed8.png");
+        check(i8.indexed && i8.width == 37 && i8.height == 23 && i8.palette.size() == 16 &&
+                  i8.palette[0] == argb(0, 0, 255, 0) && i8.palette[1] == argb(128, 16, 239, 1) &&
+                  every(37, 23, [&](int x, int y) { return i8.indices[y * 37 + x] == (x * 3 + y * 5) % 16; }),
+              "PNG: 8-bit palette with tRNS");
+        om::PngImage i4 = png("indexed4.png");
+        check(i4.indexed && every(13, 9, [&](int x, int y) { return i4.indices[y * 13 + x] == (x + y) % 16; }),
+              "PNG: 4-bit palette, stored blocks");
+        om::PngImage g16 = png("gray16.png");
+        check(!g16.indexed && every(11, 7, [&](int x, int y) {
+                  int v = ((x * 5000 + y * 300) % 65536) >> 8;
+                  return g16.rgba[y * 11 + x] == argb(255, v, v, v);
+              }),
+              "PNG: 16-bit gray, fixed Huffman");
+        om::PngImage rgb = png("rgb.png");
+        check(every(19, 17, [&](int x, int y) {
+                  return rgb.rgba[y * 19 + x] == argb(255, x * 13 % 256, y * 15 % 256, (x * y) % 256);
+              }),
+              "PNG: RGB with every filter");
+        om::PngImage rgba = png("rgba.png");
+        check(every(33, 21, [&](int x, int y) {
+                  return rgba.rgba[y * 33 + x] == argb(x * 40 % 256, x * 7 % 256, y * 11 % 256, (x + y) % 256);
+              }),
+              "PNG: RGBA");
+        om::PngImage laced = png("interlaced.png");
+        check(laced.width == 21 && every(21, 19, [&](int x, int y) {
+                  return laced.rgba[y * 21 + x] == argb(255, x * 7 % 256, y * 11 % 256, (x + y) % 256);
+              }),
+              "PNG: Adam7 interlacing");
+        std::string broken = om::readFile("tests/png/rgba.png");
+        broken.resize(broken.size() - 40);
+        bool threw = false;
+        try {
+            om::decodePng(broken);
+        } catch (const std::runtime_error&) {
+            threw = true;
+        }
+        check(threw, "PNG: a cut file is an error, not a crash");
+        std::string zeroDepth = om::readFile("tests/png/indexed8.png");
+        zeroDepth[24] = 0;  // IHDR bit depth
+        threw = false;
+        try {
+            om::decodePng(zeroDepth);
+        } catch (const std::runtime_error&) {
+            threw = true;
+        }
+        check(threw, "PNG: a bit depth of 0 is an error");
+
+        om::SpriteFile sff;
+        sff.load("tests/png/png_sprites.sff");
+        const om::Sprite* s8 = sff.find(0, 0);
+        const om::Sprite* s32 = sff.find(0, 1);
+        check(s8 && !s8->truecolor() && s8->width == 6 && s8->palette && s8->pixels[1 * 6 + 2] == 3 &&
+                  (*s8->palette)[3] == argb(255, 48, 207, 3) && s8->axisX == 1 && s8->axisY == 2,
+              "SFF v2: a PNG8 sprite keeps its indices and uses the SFF palette");
+        check(s32 && s32->truecolor() && s32->width == 5 && s32->height == 3 &&
+                  s32->rgba[2 * 5 + 4] == argb(200, 200, 200, 7),
+              "SFF v2: a PNG32 sprite has its own colors");
     }
 
     std::printf("%d failure(s)\n", failures);

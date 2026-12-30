@@ -31,6 +31,7 @@ add_library(om_core STATIC
     src/stage.cpp
     src/screenpack.cpp
     src/settings.cpp
+    src/png.cpp
     src/fighter_test.cpp)
 target_include_directories(om_core PUBLIC src)
 target_compile_options(om_core PUBLIC -Wall -Wextra ${OM_WEB_FLAGS})

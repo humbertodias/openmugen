@@ -24,8 +24,11 @@ struct Sprite {
     int width = 0;
     int height = 0;
     bool shared = false;
-    std::vector<uint8_t> pixels;
+    std::vector<uint8_t> pixels;      // palette indices
     std::shared_ptr<Palette> palette;
+    std::vector<uint32_t> rgba;       // instead of pixels and palette: colors of their own (PNG24 and PNG32)
+    bool truecolor() const { return !rgba.empty(); }
+    bool drawable() const { return truecolor() || palette; }
 };
 
 Sprite decodeImage(const std::string& pcx);

@@ -28,7 +28,7 @@ void drawFighter(Video& video, const Fighter& f, double originX, double originY)
     const Frame* frame = f.frame();
     if (!frame || frame->group < 0) return;
     const Sprite* s = f.character.sprites.find(frame->group, frame->number);
-    if (!s || !s->palette) return;
+    if (!s || !s->drawable()) return;
     double shake = f.hitShake > 0 && f.moveType == 'H' ? ((f.hitShake & 1) ? 1 : -1) : 0;
     Look look;
     look.flipH = (f.facing < 0) != frame->flipH;
@@ -40,11 +40,7 @@ void drawFighter(Video& video, const Fighter& f, double originX, double originY)
         look.scaleX = f.drawScaleX;
         look.scaleY = f.drawScaleY;
     }
-    Palette colors;
-    if (f.palFx.active()) {
-        for (int i = 0; i < 256; ++i) colors[i] = f.palFx.apply((*s->palette)[i]);
-        look.palette = &colors;
-    }
+    if (f.palFx.active()) look.recolor = [&](uint32_t c) { return f.palFx.apply(c); };
     video.draw(*s, originX + f.x + frame->x * f.facing + shake + f.offsetX, originY + f.y + frame->y + f.offsetY,
                look);
 }
@@ -102,23 +98,19 @@ void drawAfterImage(Video& video, const Fighter& f, double originX, double origi
         if (i % a.frameGap != 0) continue;
         const AfterImage::Ghost& g = a.ghosts[i];
         const Sprite* s = f.character.sprites.find(g.group, g.number);
-        if (!s || !s->palette) continue;
+        if (!s || !s->drawable()) continue;
         int steps = i / a.frameGap;
-        Palette colors;
-        for (int k = 0; k < 256; ++k) {
-            uint32_t c = desaturate((*s->palette)[k], a.color, a.invert);
-            c = mapChannels(c, [&](int n, double v) {
+        Look look;
+        look.recolor = [&](uint32_t c) {
+            return mapChannels(desaturate(c, a.color, a.invert), [&](int n, double v) {
                 v = (v + a.bright[n]) * a.contrast[n] / 100 + a.postBright[n];
                 for (int step = 0; step < steps; ++step) v = std::clamp(v * a.mul[n] + a.add[n], 0.0, 255.0);
                 return v;
             });
-            colors[k] = c;
-        }
-        Look look;
+        };
         look.flipH = g.flipH;
         look.flipV = g.flipV;
         look.blend = a.trans == 'A' ? Blend::Add : a.trans == 'S' ? Blend::Subtract : Blend::Normal;
-        look.palette = &colors;
         video.draw(*s, originX + g.x, originY + g.y, look);
     }
 }

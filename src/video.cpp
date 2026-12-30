@@ -95,19 +95,24 @@ void Video::plot(int x, int y, uint32_t color, int alpha, Blend blend) {
 void Video::draw(const Sprite& s, double x, double y, const Look& look) {
     if (s.width <= 0 || s.height <= 0 || look.alpha <= 0 || look.scaleX == 0 || look.scaleY == 0) return;
     const Palette* palette = look.palette ? look.palette : s.palette.get();
-    if (!palette) return;
-    uint32_t colors[256];
-    for (int i = 0; i < 256; ++i) {
-        int index = i;
-        if (look.bank > 0 && look.colors > 0 && i >= 256 - look.colors && look.colors * (look.bank + 1) <= 256)
-            index -= look.colors * look.bank;
-        uint32_t c = (*palette)[index];
+    if (!palette && !s.truecolor()) return;
+    auto finish = [&](uint32_t c) {
+        if (look.recolor) c = look.recolor(c);
         uint32_t r = ((c >> 16) & 255) * look.tint.r / 255;
         uint32_t g = ((c >> 8) & 255) * look.tint.g / 255;
         uint32_t b = (c & 255) * look.tint.b / 255;
-        colors[i] = (c & 0xFF000000u) | (r << 16) | (g << 8) | b;
-        for (const PalFx* fx : effects) colors[i] = fx->apply(colors[i]);
+        c = (c & 0xFF000000u) | (r << 16) | (g << 8) | b;
+        for (const PalFx* fx : effects) c = fx->apply(c);
+        return c;
+    };
+    uint32_t colors[256];
+    for (int i = 0; i < 256 && !s.truecolor(); ++i) {
+        int index = i;
+        if (look.bank > 0 && look.colors > 0 && i >= 256 - look.colors && look.colors * (look.bank + 1) <= 256)
+            index -= look.colors * look.bank;
+        colors[i] = finish((*palette)[index]);
     }
+    bool plain = !look.recolor && !effects.size() && look.tint.r == 255 && look.tint.g == 255 && look.tint.b == 255;
     double axisX = look.flipH ? s.width - s.axisX : s.axisX;
     double axisY = look.flipV ? s.height - s.axisY : s.axisY;
     double radians = look.angle * 3.14159265358979323846 / 180.0;
@@ -139,7 +144,10 @@ void Video::draw(const Sprite& s, double x, double y, const Look& look) {
             int sy = static_cast<int>(v);
             if (look.flipH) sx = s.width - 1 - sx;
             if (look.flipV) sy = s.height - 1 - sy;
-            uint32_t color = colors[s.pixels[static_cast<size_t>(sy) * s.width + sx]];
+            size_t at = static_cast<size_t>(sy) * s.width + sx;
+            uint32_t color;
+            if (!s.truecolor()) color = colors[s.pixels[at]];
+            else color = plain ? s.rgba[at] : finish(s.rgba[at]);
             if (!look.opaque && !(color >> 24)) continue;
             plot(px, py, color, look.alpha, look.blend);
         }
@@ -165,9 +173,18 @@ void Video::parallax(const Sprite& s, const Layer& layer, double x, double y, do
     int top = static_cast<int>(std::floor(y - s.axisY * tall));
     bool byWidth = layer.widthTop > 0 && layer.widthBottom > 0;
     Blend blend = layer.blend == 1 ? Blend::Add : layer.blend == 2 ? Blend::Subtract : Blend::Normal;
-    Palette colors = *s.palette;
+    if (!s.drawable()) return;
+    Palette colors{};
+    if (!s.truecolor()) colors = *s.palette;
     for (uint32_t& c : colors)
         for (const PalFx* fx : effects) c = fx->apply(c);
+    auto pixel = [&](int sx, int sy) {
+        size_t at = static_cast<size_t>(sy) * s.width + sx;
+        if (!s.truecolor()) return colors[s.pixels[at]];
+        uint32_t c = s.rgba[at];
+        for (const PalFx* fx : effects) c = fx->apply(c);
+        return c;
+    };
     for (int row = 0; row < rows; ++row) {
         int py = top + row;
         if (py < clip_.y || py >= clip_.y + clip_.h) continue;
@@ -187,7 +204,7 @@ void Video::parallax(const Sprite& s, const Layer& layer, double x, double y, do
             }
             int sx = static_cast<int>(std::floor(offset / stretch));
             if (sx < 0 || sx >= s.width) continue;
-            uint32_t color = colors[s.pixels[static_cast<size_t>(sy) * s.width + sx]];
+            uint32_t color = pixel(sx, sy);
             if (layer.masked && !(color >> 24)) continue;
             plot(px, py, color, layer.alpha, blend);
         }
@@ -213,7 +230,7 @@ void Video::layers(const SpriteFile& sprites, const std::vector<Layer>& list, do
         } else {
             s = sprites.find(layer.group, layer.number);
         }
-        if (!s || s->width <= 0 || s->height <= 0 || !s->palette) continue;
+        if (!s || s->width <= 0 || s->height <= 0 || !s->drawable()) continue;
         double x = width / 2.0 + layer.startX + offsetX;
         double y = layer.startY - cameraY * layer.deltaY + layer.velocityY * ticks + offsetY;
         if (layer.windowed) {

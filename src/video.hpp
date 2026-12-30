@@ -7,6 +7,7 @@
 #include <SDL.h>
 
 #include <cstdint>
+#include <functional>
 #include <map>
 #include <string>
 #include <vector>
@@ -31,6 +32,8 @@ struct Look {
     int alpha = 255;
     SDL_Color tint{255, 255, 255, 255};
     const Palette* palette = nullptr;
+    // Changes every color before tint and effects: the palette's entries, or each pixel of a truecolor sprite.
+    std::function<uint32_t(uint32_t)> recolor;
 };
 
 inline SDL_Color tintOf(const Screenpack& pack, const std::string& key) {
