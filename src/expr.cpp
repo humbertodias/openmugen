@@ -164,7 +164,40 @@ struct Parser {
         return name(t.text);
     }
 
+    // After "parent", "root", "helper(2)"...: is a comma, so this is a redirect?
+    bool redirects(const std::string& id) const {
+        static const std::vector<std::string> plain = {"parent", "root", "partner"};
+        static const std::vector<std::string> numbered = {"helper", "target", "enemy", "enemynear", "playerid"};
+        bool isPlain = std::find(plain.begin(), plain.end(), id) != plain.end();
+        bool isNumbered = std::find(numbered.begin(), numbered.end(), id) != numbered.end();
+        if (!isPlain && !isNumbered) return false;
+        size_t i = at;
+        if (isNumbered && tokens[i].kind == Token::Kind::Symbol && tokens[i].text == "(") {
+            int depth = 0;
+            for (; i < tokens.size(); ++i) {
+                if (tokens[i].kind != Token::Kind::Symbol) continue;
+                if (tokens[i].text == "(") ++depth;
+                if (tokens[i].text == ")" && --depth == 0) break;
+            }
+            ++i;
+        }
+        return i < tokens.size() && tokens[i].kind == Token::Kind::Symbol && tokens[i].text == ",";
+    }
+
     ExprPtr name(const std::string& id) {
+        if (redirects(id)) {
+            // The redirect applies to the one trigger after the comma, as in "parent, var(3) = 1".
+            std::vector<ExprPtr> args;
+            if (eat("(")) {
+                args.push_back(binary(1));
+                expect(")");
+            }
+            expect(",");
+            Token t = take();
+            if (t.kind != Token::Kind::Name) throw std::runtime_error("trigger expected after " + id + ",");
+            args.insert(args.begin(), name(t.text));
+            return make(Expr::Kind::Redirect, id, std::move(args));
+        }
         if (id == "command" && (peek().text == "=" || peek().text == "!=")) {
             std::string op = take().text;
             return make(Expr::Kind::Command, op, {make(Expr::Kind::Text, take().text)});
@@ -301,6 +334,12 @@ Value Expr::eval(Context& context) const {
             double b = args[2]->eval(context).v;
             bool inside = (openLow ? x > a : x >= a) && (openHigh ? x < b : x <= b);
             return Value::of(op == "=" ? inside : !inside);
+        }
+        case Kind::Redirect: {
+            Value argument;
+            if (args.size() > 1) argument = args[1]->eval(context);
+            Context* other = context.redirect(op, args.size() > 1 ? &argument : nullptr);
+            return other ? args[0]->eval(*other) : Value::of(0);
         }
         case Kind::Call:
             break;

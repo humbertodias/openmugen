@@ -239,16 +239,43 @@ void Fighter::update(bool frozen) {
     transAlpha = 256;
     offsetX = offsetY = 0;
     frozen = frozen || hitPause > 0;
-    if (!frozen) builtinTransitions();
-    runState(-3, frozen);
-    runState(-2, frozen);
-    runState(-1, frozen);
+    if (!helper) {
+        if (!frozen) builtinTransitions();
+        runState(-3, frozen);
+        runState(-2, frozen);
+    }
+    if (!helper || keyCtrl) runState(-1, frozen);
     for (int i = 0; i < 4; ++i) {
         int before = stateNo;
         stateChanged_ = false;
         runState(stateNo, frozen);
         if (!stateChanged_ || stateNo == before) break;
     }
+}
+
+// Keeps a bound helper on its parent or root while the binding lasts.
+void Fighter::applyBind() {
+    if (!bindTo || bindToTime == 0) return;
+    x = bindTo->x + bindToX * bindTo->facing;
+    y = bindTo->y + bindToY;
+    if (bindToFacing != 0) facing = bindToFacing > 0 ? bindTo->facing : -bindTo->facing;
+    if (bindToTime > 0) --bindToTime;
+}
+
+Context* Fighter::redirect(const std::string& name, const Value* argument) {
+    int wanted = argument ? argument->toInt() : -1;
+    if (name == "parent") return parent;
+    if (name == "root") return root;
+    if (name == "target") return target;
+    if (name == "enemy" || name == "enemynear") return wanted <= 0 ? player().opponent : nullptr;
+    if (!events.entities) return nullptr;
+    for (const auto& e : *events.entities) {
+        if (e->destroyed) continue;
+        if (name == "playerid" && e->playerId == wanted) return e.get();
+        if (name == "helper" && e->helper && &e->player() == &player() && (wanted < 0 || e->helperId == wanted))
+            return e.get();
+    }
+    return nullptr;
 }
 
 const Animation* Fighter::explodAnimation(const Explod& e) const {
@@ -337,6 +364,21 @@ void Fighter::advance() {
 Value Fighter::trigger(const std::string& name, const std::vector<Value>& args) {
     int first = args.empty() ? 0 : args[0].toInt();
     if (name == "time" || name == "statetime") return Value::of(time);
+    if (name == "ishelper") return Value::of(helper && (args.empty() || helperId == first));
+    if (name == "id") return Value::of(playerId);
+    if (name == "numhelper") {
+        int count = 0;
+        if (events.entities)
+            for (const auto& e : *events.entities)
+                if (e->helper && !e->destroyed && &e->player() == &player() && (args.empty() || e->helperId == first))
+                    ++count;
+        return Value::of(count);
+    }
+    if (name == "parentdist.x" || name == "parentdist.y" || name == "rootdist.x" || name == "rootdist.y") {
+        const Fighter* to = name[0] == 'p' ? parent : root;
+        if (!to) return Value::of(0);
+        return Value::real(name.back() == 'x' ? (to->x - x) * facing : to->y - y);
+    }
     if (name == "numexplod") {
         if (args.empty()) return Value::of(static_cast<int>(explods.size()));
         return Value::of(static_cast<int>(
@@ -576,8 +618,14 @@ void Fighter::execute(const Controller& c) {
         life = std::max(0, life + integer("value", 0));
     } else if (type == "poweradd") {
         power = std::max(0, std::min(3000, power + integer("value", 0)));
-    } else if (type == "varset" || type == "varadd") {
-        bool add = type == "varadd";
+    } else if (type == "varset" || type == "varadd" || type == "parentvarset" || type == "parentvaradd") {
+        bool add = type == "varadd" || type == "parentvaradd";
+        bool ofParent = type.rfind("parent", 0) == 0;
+        if (ofParent && !parent) return;
+        Fighter& owner = ofParent ? *parent : *this;
+        auto& vars = owner.vars;
+        auto& fvars = owner.fvars;
+        auto& sysvars = owner.sysvars;
         auto store = [&](std::map<int, Value>& map, int index, const Value& v) {
             if (add) map[index] = {map[index].v + v.v, map[index].integer && v.integer};
             else map[index] = v;
@@ -764,6 +812,39 @@ void Fighter::execute(const Controller& c) {
         int time = has("time") ? integer("time", 0) : integer("value", 0);
         for (Explod& e : explods)
             if (id < 0 || e.id == id) e.bindTime = time;
+    } else if (type == "helper") {
+        std::string where = lower(trim(text(c, "postype")));
+        int side = integer("facing", 1) < 0 ? -1 : 1;
+        double px = number(c, "pos", 0, 0);
+        double py = number(c, "pos", 1, 0);
+        HelperSpawn h{this, integer("id", 0), integer("stateno", 0), 0, 0, facing * side, integer("keyctrl", 0) != 0};
+        if (where == "p2" && opponent) {
+            h.x = opponent->x + px * opponent->facing;
+            h.y = opponent->y + py;
+            h.facing = opponent->facing * side;
+        } else if (where == "front" || where == "back" || where == "left" || where == "right") {
+            // From the named edge of the screen, toward the fighter's facing for front and back; y from the ground.
+            bool relative = where == "front" || where == "back";
+            bool rightEdge = where == "right" || (where == "front" && facing > 0) || (where == "back" && facing < 0);
+            h.x = (rightEdge ? boundRight : boundLeft) + px * (relative ? facing : 1);
+            h.y = py;
+            h.facing = (relative ? facing : 1) * side;
+        } else {
+            h.x = x + px * facing;
+            h.y = y + py;
+        }
+        events.helpers.push_back(h);
+    } else if (type == "destroyself") {
+        if (helper) destroyed = true;
+    } else if (type == "bindtoparent" || type == "bindtoroot") {
+        Fighter* to = type == "bindtoparent" ? parent : root;
+        if (to) {
+            bindTo = to;
+            bindToTime = integer("time", 1);
+            bindToX = number(c, "pos", 0, 0);
+            bindToY = number(c, "pos", 1, 0);
+            bindToFacing = integer("facing", 0);
+        }
     } else if (type == "lifeset") {
         life = std::clamp(integer("value", life), 0, static_cast<int>(character.constant("data.life", 1000)));
     } else if (type == "powerset") {

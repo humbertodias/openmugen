@@ -53,9 +53,13 @@ void Match::reset() {
     events = {};
     events.common = common_;
     events.commonAnimations = commonAnimations_;
+    events.entities = &entities_;
     entities_.resize(2);
     entities_[0]->reset(bounds.startLeft, 1);
     entities_[1]->reset(bounds.startRight, -1);
+    entities_[0]->playerId = 1;
+    entities_[1]->playerId = 2;
+    nextPlayerId_ = 3;
     constrain();
 }
 
@@ -72,6 +76,10 @@ void Match::step(uint16_t firstKeys, uint16_t secondKeys) {
     bool over = winner >= 0;
     entities_[0]->readInput(over ? 0 : firstKeys);
     entities_[1]->readInput(over ? 0 : secondKeys);
+    for (size_t i = 2; i < entities_.size(); ++i) {
+        Fighter& h = *entities_[i];
+        h.readInput(over || !h.keyCtrl ? 0 : h.side == 0 ? firstKeys : secondKeys);
+    }
     if (superPause > 0) {
         --superPause;
         for (auto& f : entities_) f->updateExplods(true);
@@ -80,11 +88,14 @@ void Match::step(uint16_t firstKeys, uint16_t secondKeys) {
     for (auto& f : entities_) f->update(false);
     resolveHits();
     for (auto& f : entities_) f->advance();
+    for (auto& f : entities_) f->applyBind();
+    spawnHelpers();  // after advance, so a new helper's first update still sees Time = 0
     for (auto& f : entities_) f->captureAfterImage();
     for (auto& f : entities_) f->updateExplods(false);
     separate();
     constrain();
 
+    removeDestroyed();
     for (const auto& [dustX, dustY] : events.dust) sparks.push_back({dustX, dustY, 0, false, 120, 1, true});
     events.dust.clear();
     if (events.superPause > 0) {
@@ -114,6 +125,45 @@ bool Match::guards(const Fighter& d, const HitDef& hit) const {
     if (d.stateType == 'A') return has('A');
     if (d.input.current() & KeyDown) return has('L') || has('M');
     return has('H') || has('M');
+}
+
+// Up to 56 helpers at once, as their requests came; each runs its player's character from stateno.
+void Match::spawnHelpers() {
+    std::vector<HelperSpawn> requests;
+    requests.swap(events.helpers);
+    for (const HelperSpawn& h : requests) {
+        if (entities_.size() >= 2 + 56) break;
+        Fighter& player = h.parent->player();
+        auto f = std::make_unique<Fighter>(player.character, events);
+        f->reset(h.x, h.facing);
+        f->y = h.y;
+        f->helper = true;
+        f->parent = h.parent;
+        f->root = &player;
+        f->helperId = h.id;
+        f->playerId = nextPlayerId_++;
+        f->side = player.side;
+        f->opponent = player.opponent;
+        f->keyCtrl = h.keyCtrl;
+        f->boundLeft = player.boundLeft;
+        f->boundRight = player.boundRight;
+        f->changeState(h.stateNo);
+        entities_.push_back(std::move(f));
+    }
+}
+
+// Takes out the helpers that ran DestroySelf, and every reference to them.
+void Match::removeDestroyed() {
+    auto gone = [](const Fighter* f) { return f && f->destroyed; };
+    if (std::none_of(entities_.begin(), entities_.end(), [&](const auto& f) { return gone(f.get()); })) return;
+    for (auto& f : entities_) {
+        if (gone(f->target)) f->target = nullptr;
+        if (gone(f->parent)) f->parent = nullptr;
+        if (gone(f->bindTo)) f->bindTo = nullptr;
+        for (Explod& e : f->explods)
+            if (gone(e.anchor)) e.anchor = nullptr;
+    }
+    std::erase_if(entities_, [&](const auto& f) { return gone(f.get()); });
 }
 
 // Whether a's HitDef reaches d this tick, before priorities and guarding.

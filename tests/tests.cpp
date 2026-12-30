@@ -23,8 +23,15 @@ void check(bool ok, const char* what) {
 }
 
 struct Fake : om::Context {
+    int time = 7;
+    Fake* other = nullptr;  // where "parent," and "helper(n)," lead; "root," leads nowhere
+    double argument = -1;
+    om::Context* redirect(const std::string& name, const om::Value* arg) override {
+        argument = arg ? arg->v : -1;
+        return name == "parent" || name == "helper" ? other : nullptr;
+    }
     om::Value trigger(const std::string& name, const std::vector<om::Value>& args) override {
-        if (name == "time") return om::Value::of(7);
+        if (name == "time") return om::Value::of(time);
         if (name == "statetype") return om::Value::of(static_cast<int>('S'));
         if (name == "animelemtime") return om::Value::of(args[0].toInt() == 3 ? 0 : -5);
         if (name == "vel.x") return om::Value::real(2.5);
@@ -34,8 +41,15 @@ struct Fake : om::Context {
     om::Value constant(const std::string&) override { return om::Value::real(1.5); }
 };
 
+Fake* lastFake = nullptr;
+
 double eval(const char* source) {
-    Fake fake;
+    static Fake other;
+    other.time = 99;
+    static Fake fake;
+    fake = Fake{};
+    fake.other = &other;
+    lastFake = &fake;
     return om::compile(source)->eval(fake).v;
 }
 
@@ -91,6 +105,11 @@ int main() {
     check(eval("animelem = 4, >= 0") == 0, "animelem with operator");
     check(eval("vel x > 2 && const(velocity.walk.fwd.x) = 1.5") == 1, "axis selector and const");
     check(eval("ifelse(time < 0, 1, -2)") == -2, "ifelse");
+    check(eval("parent, time") == 99, "redirect");
+    check(eval("parent, time = 99 && time = 7") == 1, "a redirect covers only the trigger after it");
+    check(eval("helper(1200), time + 1") == 100 && lastFake->argument == 1200, "redirect with an argument");
+    check(eval("root, time") == 0, "a redirect that leads nowhere gives 0");
+    check(eval("ifelse(parent, time = 99, 1, 2)") == 1, "redirect inside a function call");
 
     om::Command motion = om::parseCommand("qcf", "~D, DF, F, x", 15, 1);
     om::InputHistory history;
@@ -348,6 +367,57 @@ int main() {
             ++ticks;
         }
         check(length > 5 && ticks == length && f.unsupported.empty(), "removetime = -2 waits for the animation to end");
+    }
+
+    // Helpers: made by the player, reached through redirects, bound to their parent, destroyed.
+    {
+        om::Character tester;
+        tester.load(testerDef("helpers", "[Statedef 9200]\ntype = S\nphysics = S\nctrl = 0\n"
+                                         "[State 9200, make]\ntype = Helper\ntrigger1 = Time = 0\nid = 5\n"
+                                         "stateno = 9201\npos = 30,0\n"
+                                         "[State 9200, count]\ntype = VarSet\ntrigger1 = 1\nv = 1\n"
+                                         "value = NumHelper(5)\n"
+                                         "[State 9200, read]\ntype = VarSet\ntrigger1 = 1\nv = 2\n"
+                                         "value = helper(5), var(7)\n"
+                                         "[State 9200, enemy]\ntype = VarSet\ntrigger1 = 1\nv = 3\n"
+                                         "value = enemy, life\n"
+                                         "[Statedef 9201]\ntype = S\nphysics = N\nctrl = 0\n"
+                                         "[State 9201, own]\ntype = VarSet\ntrigger1 = 1\nv = 7\nvalue = 42\n"
+                                         "[State 9201, parent]\ntype = ParentVarSet\ntrigger1 = Time = 0\nv = 9\n"
+                                         "value = 77\n"
+                                         "[State 9201, root]\ntype = VarSet\ntrigger1 = 1\nv = 8\n"
+                                         "value = (root, ID) * 10 + IsHelper(5)\n"
+                                         "[State 9201, bind]\ntype = BindToParent\ntrigger1 = 1\npos = 0,-40\n"
+                                         "[State 9201, done]\ntype = DestroySelf\ntrigger1 = Time = 5\n"
+                                         "[Statedef 9300]\ntype = S\nphysics = S\nctrl = 0\n"
+                                         "[State 9300, make]\ntype = Helper\ntrigger1 = Time = 0\nid = 6\n"
+                                         "stateno = 200\npostype = p2\npos = 40,0\nfacing = -1\n"),
+                    {"data"}, 1);
+        om::Match fight(tester, kfm);
+        om::Fighter& f = fight.fighter(0);
+        f.changeState(9200, 0);
+        fight.step(0, 0);
+        bool made = fight.entities().size() == 3 && fight.entities()[2]->helper &&
+                    fight.entities()[2]->helperId == 5 && fight.entities()[2]->parent == &f &&
+                    fight.entities()[2]->x == f.x + 30;
+        check(made, "helper made at pos from its parent");
+        fight.step(0, 0);
+        fight.step(0, 0);
+        const om::Fighter& h = *fight.entities()[2];
+        check(f.vars[1].toInt() == 1 && f.vars[2].toInt() == 42 && f.vars[3].toInt() == 1000,
+              "numhelper, and the helper and enemy redirects");
+        check(f.vars[9].toInt() == 77 && h.vars.at(8).toInt() == 11, "parentvarset, and the root redirect");
+        check(h.x == f.x && h.y == f.y - 40, "bindtoparent");
+        for (int i = 0; i < 4; ++i) fight.step(0, 0);
+        check(fight.entities().size() == 2, "destroyself");
+        fight.step(0, 0);
+        check(f.vars[1].toInt() == 0 && f.vars[2].toInt() == 0 && f.unsupported.empty(),
+              "redirect to a destroyed helper gives 0");
+
+        fight.reset();
+        f.changeState(9300, 0);
+        for (int i = 0; i < 30; ++i) fight.step(0, 0);
+        check(fight.fighter(1).life < 1000 && fight.landed[0] == 1, "a helper hits the other player");
     }
 
     std::printf("%d failure(s)\n", failures);

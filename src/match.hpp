@@ -59,12 +59,15 @@ public:
 private:
     void resolveHits();
     bool reaches(const Fighter& attacker, const Fighter& defender) const;
+    void spawnHelpers();
+    void removeDestroyed();
     void separate();
     void constrain();
     bool guards(const Fighter& defender, const HitDef& hit) const;
     void applyHit(Fighter& attacker, Fighter& defender, bool guarded);
 
     std::vector<std::unique_ptr<Fighter>> entities_;
+    int nextPlayerId_ = 3;
     const SoundFile* common_ = nullptr;
     const std::map<int, Animation>* commonAnimations_ = nullptr;
 };

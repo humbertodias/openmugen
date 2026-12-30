@@ -6,6 +6,7 @@
 
 #include <deque>
 #include <map>
+#include <memory>
 #include <set>
 #include <string>
 #include <vector>
@@ -124,6 +125,16 @@ struct Explod {
     int pauseMoveTime = 0;  // the same during a Pause
 };
 
+// A Helper controller's request; Match makes the helper once the fighters have run.
+struct HelperSpawn {
+    Fighter* parent;
+    int id;
+    int stateNo;
+    double x, y;
+    int facing;
+    bool keyCtrl;
+};
+
 // A colour over the whole screen for a while (EnvColor).
 struct EnvColor {
     int time = 0;
@@ -165,6 +176,8 @@ struct Events {
     EnvColor envColor;
     std::vector<std::pair<double, double>> dust;  // MakeDust positions this tick, in world pixels
     const std::map<int, Animation>* commonAnimations = nullptr;  // fightfx.air, for F explods
+    std::vector<HelperSpawn> helpers;                             // Helper controllers this tick
+    const std::vector<std::unique_ptr<Fighter>>* entities = nullptr;  // everyone in the match, for redirects
 };
 
 class Fighter : public Context {
@@ -191,6 +204,21 @@ public:
     Events& events;
     Fighter* opponent = nullptr;
     int side = 0;  // 0: player 1's side, 1: player 2's
+    // Helpers: made by parent for the player root, with their own state machine on root's character.
+    Fighter* parent = nullptr;
+    Fighter* root = nullptr;
+    bool helper = false;
+    int helperId = 0;
+    int playerId = 0;        // unique in the match (ID, PlayerID)
+    bool keyCtrl = false;    // a helper reading its player's input and running state -1
+    bool destroyed = false;  // DestroySelf: removed at the end of the tick
+    Fighter* bindTo = nullptr;  // BindToParent, BindToRoot
+    int bindToTime = 0;
+    double bindToX = 0, bindToY = 0;
+    int bindToFacing = 0;
+    void applyBind();
+    Fighter& player() { return root ? *root : *this; }
+    Context* redirect(const std::string& name, const Value* argument) override;
     InputHistory input;
     std::set<std::string> active;
     std::set<std::string> unsupported;

@@ -21,11 +21,26 @@ ExprPtr tryCompile(const std::string& source, std::set<std::string>* problems) {
     }
 }
 
+// "parent", "root", "helper(5)"... alone: the start of a redirect, whose trigger follows the comma.
+bool redirectHead(const std::string& part) {
+    std::string s = lower(trim(part));
+    size_t open = s.find('(');
+    std::string name = trim(s.substr(0, open));
+    if (name == "parent" || name == "root" || name == "partner") return open == std::string::npos;
+    bool numbered =
+        name == "helper" || name == "target" || name == "enemy" || name == "enemynear" || name == "playerid";
+    return numbered && (open == std::string::npos || s.back() == ')');
+}
+
 Param makeParam(const std::string& raw) {
     Param p;
     p.raw = raw;
-    for (const std::string& part : splitList(raw))
+    std::vector<std::string> parts = splitList(raw);
+    for (size_t i = 0; i < parts.size(); ++i) {
+        std::string part = parts[i];
+        while (redirectHead(part) && i + 1 < parts.size()) part += "," + parts[++i];
         p.values.push_back(part.empty() ? nullptr : tryCompile(part, nullptr));
+    }
     return p;
 }
 
