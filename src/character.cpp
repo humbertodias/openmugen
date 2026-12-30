@@ -110,6 +110,10 @@ void Character::load(const std::filesystem::path& def, const std::vector<std::fi
     std::vector<std::string> preferred;
     for (const Section& section : parseIni(def)) {
         if (section.title == "info") name = unquote(section.get("displayname", section.get("name", "?")));
+        if (section.title == "info" && !section.get("localcoord").empty()) {
+            double width = numberAt(splitList(section.get("localcoord")), 0, 320);
+            if (width > 0) unit = 320 / width;
+        }
         if (section.title == "info" && !section.get("pal.defaults").empty())
             preferred = splitList(section.get("pal.defaults"));
         if (section.title == "files")

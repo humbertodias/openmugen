@@ -79,7 +79,11 @@ void Stage::load(const std::filesystem::path& def) {
             bounds.partnerLeft = number(s, "p3startx", 0, bounds.partnerLeft);
             bounds.partnerRight = number(s, "p4startx", 0, bounds.partnerRight);
         }
-        if (s.title == "stageinfo") ground = number(s, "zoffset", 0, ground);
+        if (s.title == "stageinfo") {
+            ground = number(s, "zoffset", 0, ground);
+            double width = number(s, "localcoord", 0, 320);
+            if (width > 0) unit = 320 / width;
+        }
         if (s.title == "bgdef" && !s.get("spr").empty()) {
             std::filesystem::path file = resolveFile(base, s.get("spr"));
             if (!std::filesystem::exists(file)) file = resolveFile(base.parent_path(), s.get("spr"));
@@ -89,6 +93,18 @@ void Stage::load(const std::filesystem::path& def) {
             std::string type = lower(s.get("type", "normal"));
             if (type == "normal" || type == "parallax" || type == "anim") layers.push_back(parseLayer(s));
         }
+    }
+    // An HD stage's numbers are in its localcoord pixels: everything goes to the world's 320x240.
+    if (unit == 1) return;
+    for (double* d : {&bounds.left, &bounds.right, &bounds.startLeft, &bounds.startRight, &bounds.partnerLeft,
+                      &bounds.partnerRight, &ground, &boundHigh, &floorTension})
+        *d *= unit;
+    for (Layer& layer : layers) {
+        for (double* d : {&layer.startX, &layer.startY, &layer.velocityX, &layer.velocityY, &layer.spacingX,
+                          &layer.spacingY, &layer.widthTop, &layer.widthBottom, &layer.window[0], &layer.window[1],
+                          &layer.window[2], &layer.window[3]})
+            *d *= unit;
+        layer.scale = unit;
     }
 }
 

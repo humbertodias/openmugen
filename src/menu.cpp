@@ -35,13 +35,6 @@ const std::vector<Item> items = {{"arcade", "ARCADE"},
                                  {"options", "OPTIONS"},
                                  {"exit", "EXIT"}};
 
-double localWidth(const std::filesystem::path& def) {
-    for (const Section& s : parseIni(def))
-        if ((s.title == "info" || s.title == "stageinfo") && !s.get("localcoord").empty())
-            return numberAt(splitList(s.get("localcoord")), 0, 320);
-    return 320;
-}
-
 }
 
 Game::Game(Settings s) : settings(std::move(s)) {
@@ -67,12 +60,11 @@ Game::Game(Settings s) : settings(std::move(s)) {
 
 void Game::scan() {
     auto addStage = [&](const std::filesystem::path& def) {
-        if (std::filesystem::exists(def) && localWidth(def) <= 320 &&
-            std::find(stages_.begin(), stages_.end(), def) == stages_.end())
+        if (std::filesystem::exists(def) && std::find(stages_.begin(), stages_.end(), def) == stages_.end())
             stages_.push_back(def);
     };
     auto addCharacter = [&](const std::string& name, const std::filesystem::path& def, const std::string& stage) {
-        if (!std::filesystem::exists(def) || localWidth(def) > 320) return;
+        if (!std::filesystem::exists(def)) return;
         roster_.push_back({name, def, stage});
     };
     if (!settings.mugen.empty()) {
