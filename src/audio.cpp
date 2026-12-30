@@ -30,10 +30,11 @@ void Audio::mix(void* user, Uint8* stream, int length) {
     std::memset(stream, 0, length);
     auto* out = reinterpret_cast<int16_t*>(stream);
     size_t count = length / 2;
+    int volume = self->volume.load();
     for (Voice& v : self->voices_) {
         size_t n = std::min(count, v.samples->size() - v.at);
         for (size_t i = 0; i < n; ++i) {
-            int sum = out[i] + (*v.samples)[v.at + i];
+            int sum = out[i] + (*v.samples)[v.at + i] * volume / 100;
             out[i] = static_cast<int16_t>(std::max(-32768, std::min(32767, sum)));
         }
         v.at += n;
@@ -62,7 +63,6 @@ const std::vector<int16_t>* Audio::decode(const Sound& sound) {
         SDL_FreeAudioStream(stream);
     }
     SDL_FreeWAV(buffer);
-    for (int16_t& s : samples) s = static_cast<int16_t>(s * volume / 100);
     return &(cache_[key] = std::move(samples));
 }
 
