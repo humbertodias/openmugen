@@ -55,7 +55,8 @@ public:
     void resize(int w, int h);
     void begin();
     void present();
-    void beginScene();
+    // A stage canvas of 320x240 seen at this zoom; endScene scales it back, keeping the floor line in place.
+    void beginScene(double zoom = 1);
     void endScene();
     void screenshot(const std::string& path);
     void toggleFullscreen();
@@ -64,7 +65,8 @@ public:
     void sprite(const Sprite& sprite, double x, double y, bool flipH = false, bool flipV = false,
                 Blend blend = Blend::Normal, bool opaque = false, int bank = 0, int colors = 0);
     void layers(const SpriteFile& sprites, const std::vector<Layer>& layers, double camera, int ticks,
-                double cameraY = 0, const std::map<int, Animation>* animations = nullptr, bool front = false);
+                double cameraY = 0, const std::map<int, Animation>* animations = nullptr, bool front = false,
+                double lift = 0, int widen = 0);
     void text(const Font* font, const std::string& text, int x, int y, int align = 0, int bank = 0,
               SDL_Color color = {255, 255, 255, 255}, int scale = 1, SDL_Color tint = {255, 255, 255, 255});
     void fill(int x, int y, int w, int h, SDL_Color color, Blend blend = Blend::Normal);
@@ -85,6 +87,7 @@ private:
     std::vector<uint32_t> saved_;
     int savedWidth_ = 320;
     int savedHeight_ = 240;
+    double sceneZoom_ = 1;
     SDL_Rect clip_{0, 0, 320, 240};
 };
 

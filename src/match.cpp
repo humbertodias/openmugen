@@ -66,6 +66,7 @@ Match::Match(const Character& first, const Character& second, Bounds b) : bounds
 
 void Match::reset() {
     camera = 0;
+    zoom = std::clamp(bounds.startZoom, bounds.zoomOut, bounds.zoomIn);
     timer = timeLimit;
     superPause = koTime = 0;
     winner = -1;
@@ -480,23 +481,43 @@ void Match::push(Fighter& a, Fighter& b) {
     b.x += direction * overlap / 2;
 }
 
+// The camera centred on middle, kept from showing past the stage's edges at that zoom.
+double Match::cameraAt(double middle, double atZoom) const {
+    double half = bounds.halfScreen / atZoom;
+    double low = stageLeft() + half;
+    double high = stageRight() - half;
+    return low > high ? (low + high) / 2 : std::clamp(middle, low, high);
+}
+
 void Match::constrain() {
     double low = entities_[0]->x, high = low;
     for (int i = 0; i < players_; ++i) {
         low = std::min(low, entities_[i]->x);
         high = std::max(high, entities_[i]->x);
     }
-    double half = bounds.halfScreen;
-    double middle = (low + high) / 2;
-    camera = std::max(bounds.left, std::min(bounds.right, middle));
-    double left = camera - half;
-    double right = camera + half;
+    // The players may move apart as far as the widest view shows.
+    double half = bounds.halfScreen / bounds.zoomOut;
+    double widest = cameraAt((low + high) / 2, bounds.zoomOut);
+    double left = widest - half;
+    double right = widest + half;
     for (auto& f : entities_) {
-        f->boundLeft = left;
-        f->boundRight = right;
         if (f->noScreenBound) continue;
         double margin = 10 + f->widthBack();
         f->x = std::max(left + margin, std::min(right - margin, f->x));
+    }
+    // Zooms out at once, so nobody leaves the screen, and back in gradually.
+    constexpr double room = 60;  // kept between a player and the screen's edge while zooming
+    low = high = entities_[0]->x;  // again, now that everybody is inside the widest view
+    for (int i = 1; i < players_; ++i) {
+        low = std::min(low, entities_[i]->x);
+        high = std::max(high, entities_[i]->x);
+    }
+    double wanted = std::clamp(bounds.halfScreen / ((high - low) / 2 + room), bounds.zoomOut, bounds.zoomIn);
+    zoom = wanted < zoom ? wanted : std::min(wanted, zoom + 0.01);
+    camera = cameraAt((low + high) / 2, zoom);
+    for (auto& f : entities_) {
+        f->boundLeft = camera - bounds.halfScreen / zoom;
+        f->boundRight = camera + bounds.halfScreen / zoom;
     }
 }
 
