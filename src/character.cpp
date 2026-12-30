@@ -161,7 +161,7 @@ void Character::load(const std::filesystem::path& def, const std::vector<std::fi
     loadStates(resolveFile(data.back(), "common1.cns"));
     if (!states.count(-1)) loadStates(resolveFile(data.back(), "default.cmd"));
 
-    if (!files["lua"].empty()) {
+    if (useLua && !files["lua"].empty()) {
 #ifdef OM_LUA
         // A state only written in Lua gets its statedef from the script; one in the CNS keeps the CNS's.
         script = std::make_shared<LuaScript>(resolveFile(base, files["lua"]));

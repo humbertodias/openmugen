@@ -129,6 +129,7 @@ const Character* Game::character(int index, int palette) {
     if (it != characters_.end()) return it->second.get();
     auto loaded = std::make_unique<Character>();
     loaded->fitHeight = settings.hdMod;
+    loaded->useLua = settings.lua;
     std::vector<std::filesystem::path> data;
     if (!settings.mugen.empty()) data.push_back(settings.mugen / "data");
     data.push_back(settings.engineData);
@@ -625,27 +626,33 @@ void Game::stepOptions(uint16_t pressed) {
     }
 }
 
-// Rows: the HD mod, the roster grid, Back.
+// Rows: the HD mod, Lua states, the roster grid, Back.
 void Game::stepExperimental(uint16_t pressed) {
-    constexpr int count = 4;
+#ifdef OM_LUA
+    constexpr bool hasLua = true;
+#else
+    constexpr bool hasLua = false;
+#endif
+    constexpr int count = 5;
     if (pressed & KeyUp) option_ = (option_ + count - 1) % count;
     if (pressed & KeyDown) option_ = (option_ + 1) % count;
     if (pressed & (KeyUp | KeyDown)) sound("option info.cursor.move.snd");
     int change = pressed & KeyRight ? 1 : pressed & KeyLeft ? -1 : 0;
-    if (option_ == 0 && (change || (pressed & confirm))) {
+    if ((option_ == 0 || (option_ == 1 && hasLua)) && (change || (pressed & confirm))) {
         sound("option info.cursor.move.snd");
-        settings.hdMod = !settings.hdMod;
-        // Characters and stages are fitted when they load, so they load again.
+        bool& on = option_ == 0 ? settings.hdMod : settings.lua;
+        on = !on;
+        // Both apply when characters and stages load, so they load again.
         rounds_.reset();
         match_.reset();
         stage_ = nullptr;
         characters_.clear();
         arenas_.clear();
     }
-    if (change && (option_ == 1 || option_ == 2)) {
+    if (change && (option_ == 2 || option_ == 3)) {
         sound("option info.cursor.move.snd");
-        if (option_ == 1) settings.selectColumns = std::clamp(settings.selectColumns + change, 0, maxSelectColumns);
-        if (option_ == 2) settings.selectRows = std::clamp(settings.selectRows + change, 0, maxSelectRows);
+        if (option_ == 2) settings.selectColumns = std::clamp(settings.selectColumns + change, 0, maxSelectColumns);
+        if (option_ == 3) settings.selectRows = std::clamp(settings.selectRows + change, 0, maxSelectRows);
     }
     if (option_ == count - 1 && (pressed & confirm)) back();
 }
@@ -853,7 +860,13 @@ void Game::drawOptions(Video& video) {
     video.layers(system_.sprites, system_.layers("optionbg"), 0, ticks_, 0, &system_.animations);
     std::vector<std::array<std::string, 2>> rows;
     if (experimental_) {
+#ifdef OM_LUA
+        std::string lua = settings.lua ? "On" : "Off";
+#else
+        std::string lua = "Not built";
+#endif
         rows = {{"Activate HD Mod", settings.hdMod ? "On" : "Off"},
+                {"Activate Lua", lua},
                 {"Roster Columns", settings.selectColumns ? std::to_string(settings.selectColumns) : "Theme"},
                 {"Roster Rows", settings.selectRows ? std::to_string(settings.selectRows) : "Theme"},
                 {"Back", ""}};

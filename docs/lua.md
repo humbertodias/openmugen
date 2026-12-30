@@ -16,6 +16,8 @@ cmake -S . -B build -DOM_LUA=ON
 cmake --build build
 ```
 
+Then turn on Options → Experimental → Activate Lua; it is off by default.
+
 ## Writing a state
 
 Name the file in the `[Files]` section of the character's DEF:
@@ -52,7 +54,7 @@ end
 - Scripts only get Lua's base, math, string and table libraries, without `load`, `dofile` or `require`, and a call that runs too long is stopped.
 - Errors don't stop the match: they are counted with the character's unsupported features.
 - Fighters using the same character share the script's global variables; keep per fighter values in `var` and `fvar`.
-- The web build and the release builds don't include Lua.
+- The web build and the release builds don't include Lua: there the option shows "Not built".
 
 ## Credits
 

@@ -38,6 +38,9 @@ void loadOptions(Settings& settings, const std::filesystem::path& config) {
             int hd = settings.hdMod;
             number("hdmod", hd, 0, 1);
             settings.hdMod = hd != 0;
+            int lua = settings.lua;
+            number("lua", lua, 0, 1);
+            settings.lua = lua != 0;
         } else if (s.title == "keys") {
             for (int player = 0; player < 2; ++player)
                 for (size_t action = 0; action < keyActions.size(); ++action)
@@ -73,7 +76,8 @@ void saveOptions(const Settings& settings, const std::filesystem::path& config) 
         << "music = " << settings.musicVolume << "\n"
         << "columns = " << settings.selectColumns << "\n"
         << "rows = " << settings.selectRows << "\n"
-        << "hdmod = " << settings.hdMod << "\n";
+        << "hdmod = " << settings.hdMod << "\n"
+        << "lua = " << settings.lua << "\n";
     bool anyKey = false;
     for (const KeyNames& names : settings.keys)
         for (const std::string& name : names) anyKey = anyKey || !name.empty();

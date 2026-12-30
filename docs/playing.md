@@ -40,7 +40,7 @@ Gamepads are supported soon.
 | Survival | One round against each character in a random order, life carries over; one loss ends the run |
 | Training | No timer and no K.O., life refills         |
 | Watch    | CPU against CPU                            |
-| Options  | Time, rounds, difficulty, master and music volume and keyboard keys; its Experimental page has the HD mod (HD art at full resolution, 16:9 stages on a wide screen) and the roster size (select screen columns and rows), saved to `openmugen.cfg` |
+| Options  | Time, rounds, difficulty, master and music volume and keyboard keys; its Experimental page has the HD mod (HD art at full resolution, 16:9 stages on a wide screen), [Lua states](lua.md) (off by default) and the roster size (select screen columns and rows), saved to `openmugen.cfg` |
 
 ## Music
 

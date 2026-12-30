@@ -32,6 +32,7 @@ struct Settings {
     int selectColumns = 0;  // the select screen's grid; 0: the motif's own
     int selectRows = 0;
     bool hdMod = false;  // HD art at full resolution and 16:9 stages on a wide screen
+    bool lua = false;    // characters run their Lua states, in builds with OM_LUA
     std::array<KeyNames, 2> keys;
 };
 
