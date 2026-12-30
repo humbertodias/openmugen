@@ -48,6 +48,7 @@ void saveOptions(const Settings& settings, const std::filesystem::path& config) 
         std::string raw;
         bool skipping = false;
         while (std::getline(in, raw)) {
+            if (!raw.empty() && raw.back() == '\r') raw.pop_back();  // a Windows file is written back with \n
             std::string line = trim(raw);
             if (!line.empty() && line.front() == '[') {
                 std::string title = lower(trim(line.substr(1, line.find(']') - 1)));
