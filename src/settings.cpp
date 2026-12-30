@@ -33,6 +33,8 @@ void loadOptions(Settings& settings, const std::filesystem::path& config) {
             number("rounds", settings.rounds, 1, 5);
             number("volume", settings.volume, 0, 100);
             number("music", settings.musicVolume, 0, 100);
+            number("columns", settings.selectColumns, 0, maxSelectColumns);
+            number("rows", settings.selectRows, 0, maxSelectRows);
         } else if (s.title == "keys") {
             for (int player = 0; player < 2; ++player)
                 for (size_t action = 0; action < keyActions.size(); ++action)
@@ -65,7 +67,9 @@ void saveOptions(const Settings& settings, const std::filesystem::path& config) 
         << "time = " << settings.roundSeconds << "\n"
         << "rounds = " << settings.rounds << "\n"
         << "volume = " << settings.volume << "\n"
-        << "music = " << settings.musicVolume << "\n";
+        << "music = " << settings.musicVolume << "\n"
+        << "columns = " << settings.selectColumns << "\n"
+        << "rows = " << settings.selectRows << "\n";
     bool anyKey = false;
     for (const KeyNames& names : settings.keys)
         for (const std::string& name : names) anyKey = anyKey || !name.empty();

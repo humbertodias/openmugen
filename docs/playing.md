@@ -40,7 +40,7 @@ Gamepads are supported soon.
 | Survival | One round against each character in a random order, life carries over; one loss ends the run |
 | Training | No timer and no K.O., life refills         |
 | Watch    | CPU against CPU                            |
-| Options  | Time, rounds, difficulty, master and music volume and keyboard keys, saved to `openmugen.cfg` |
+| Options  | Time, rounds, difficulty, master and music volume, roster size (select screen columns and rows) and keyboard keys, saved to `openmugen.cfg` |
 
 ## Music
 

@@ -418,7 +418,7 @@ void Game::back() {
         if (binding_) {
             binding_ = false;
         } else {
-            option_ = 5 + keysPlayer_;
+            option_ = 7 + keysPlayer_;
             keysPlayer_ = -1;
         }
         return;
@@ -571,25 +571,42 @@ void Game::stepTitle(uint16_t pressed) {
     }
 }
 
+SelectGrid Game::selectGrid(int screenWidth) const {
+    auto value = [&](const char* key, int index, double fallback) {
+        return system_.number(std::string("select info.") + key, index, fallback);
+    };
+    SelectGrid motif;
+    motif.columns = std::max(1, static_cast<int>(value("columns", 0, 5)));
+    motif.rows = std::max(1, static_cast<int>(value("rows", 0, 2)));
+    motif.x = value("pos", 0, 90);
+    motif.y = value("pos", 1, 170);
+    motif.cellW = value("cell.size", 0, 27);
+    motif.cellH = value("cell.size", 1, 27);
+    motif.gap = value("cell.spacing", 0, 2);
+    return resizeGrid(motif, settings.selectColumns, settings.selectRows, screenWidth);
+}
+
 void Game::stepOptions(uint16_t pressed) {
     if (keysPlayer_ >= 0) return stepKeys(pressed);
-    constexpr int count = 8;
+    constexpr int count = 10;
     if (pressed & KeyUp) option_ = (option_ + count - 1) % count;
     if (pressed & KeyDown) option_ = (option_ + 1) % count;
     if (pressed & (KeyUp | KeyDown)) sound("option info.cursor.move.snd");
     int change = pressed & KeyRight ? 1 : pressed & KeyLeft ? -1 : 0;
-    if (change && option_ < 5) {
+    if (change && option_ < 7) {
         sound("option info.cursor.move.snd");
         if (option_ == 0) settings.difficulty = std::clamp(settings.difficulty + change, 1, 8);
         if (option_ == 1) settings.roundSeconds = std::clamp(settings.roundSeconds + change * 33, 0, 99);
         if (option_ == 2) settings.rounds = std::clamp(settings.rounds + change, 1, 5);
         if (option_ == 3) settings.volume = std::clamp(settings.volume + change * 10, 0, 100);
         if (option_ == 4) settings.musicVolume = std::clamp(settings.musicVolume + change * 10, 0, 100);
+        if (option_ == 5) settings.selectColumns = std::clamp(settings.selectColumns + change, 0, maxSelectColumns);
+        if (option_ == 6) settings.selectRows = std::clamp(settings.selectRows + change, 0, maxSelectRows);
     }
     if (!(pressed & confirm)) return;
-    if (option_ == 5 || option_ == 6) {
+    if (option_ == 7 || option_ == 8) {
         sound("title info.cursor.done.snd");
-        keysPlayer_ = option_ - 5;
+        keysPlayer_ = option_ - 7;
         option_ = 0;
     } else if (option_ == count - 1) {
         back();
@@ -614,7 +631,7 @@ void Game::stepKeys(uint16_t pressed) {
     } else if (option_ == count - 2) {
         settings.keys[keysPlayer_] = {};
     } else {
-        option_ = 5 + keysPlayer_;
+        option_ = 7 + keysPlayer_;
         keysPlayer_ = -1;
     }
 }
@@ -628,7 +645,7 @@ void Game::bindKey(const std::string& name) {
 }
 
 void Game::stepSelect(uint16_t first, uint16_t second) {
-    int columns = std::max(1, static_cast<int>(system_.number("select info.columns", 0, 5)));
+    int columns = selectGrid(canvasWidth()).columns;
     int total = static_cast<int>(roster_.size());
     if (mode_ != Mode::Versus && !coop_) first |= second;
     auto move = [&](int player, uint16_t keys) {
@@ -757,11 +774,12 @@ void Game::draw(Video& video, bool boxes) {
     else if (ticks_ < fadeTime("fadein")) video.fade(1.0 - ticks_ / static_cast<double>(fadeTime("fadein")));
 }
 
-void Game::portrait(Video& video, const Sprite& face, double x, double y, const std::string& key, bool flip) {
+void Game::portrait(Video& video, const Sprite& face, double x, double y, const std::string& key, bool flip,
+                    double shrink) {
     Look look;
     look.flipH = flip;
-    look.scaleX = video.width / 320.0 * system_.number(key, 0, 1);
-    look.scaleY = video.width / 320.0 * system_.number(key, 1, 1);
+    look.scaleX = video.width / 320.0 * system_.number(key, 0, 1) * shrink;
+    look.scaleY = video.width / 320.0 * system_.number(key, 1, 1) * shrink;
     video.draw(face, x, y, look);
 }
 
@@ -803,6 +821,8 @@ void Game::drawOptions(Video& video) {
                 {"Rounds", std::to_string(settings.rounds)},
                 {"Master Volume", std::to_string(settings.volume)},
                 {"Music Volume", std::to_string(settings.musicVolume)},
+                {"Roster Columns", settings.selectColumns ? std::to_string(settings.selectColumns) : "Theme"},
+                {"Roster Rows", settings.selectRows ? std::to_string(settings.selectRows) : "Theme"},
                 {"Key Config P1", ""},
                 {"Key Config P2", ""},
                 {"Return to Main Menu", ""}};
@@ -844,13 +864,9 @@ void Game::drawMenuBox(Video& video, const std::string& title, const std::vector
 
 void Game::drawSelect(Video& video) {
     video.layers(system_.sprites, selectLayers_, 0, ticks_, 0, &system_.animations);
-    int columns = std::max(1, static_cast<int>(system_.number("select info.columns", 0, 5)));
-    int rows = std::max(1, static_cast<int>(system_.number("select info.rows", 0, 2)));
-    int px = static_cast<int>(system_.number("select info.pos", 0, 90));
-    int py = static_cast<int>(system_.number("select info.pos", 1, 170));
-    int cellW = static_cast<int>(system_.number("select info.cell.size", 0, 27));
-    int cellH = static_cast<int>(system_.number("select info.cell.size", 1, 27));
-    int gap = static_cast<int>(system_.number("select info.cell.spacing", 0, 2));
+    SelectGrid grid = selectGrid(video.width);
+    int columns = grid.columns;
+    int rows = grid.rows;
     int page = columns * rows;
     int first = pick_[chosen_[0] && mode_ != Mode::Versus ? 1 : 0] / page * page;
     int scale = video.height / 240;
@@ -860,20 +876,26 @@ void Game::drawSelect(Video& video) {
                                     static_cast<int>(system_.number(key, 1, number)));
     };
     auto cell = [&](int slot) {
-        return SDL_Point{px + (slot % columns) * (cellW + gap), py + (slot / columns) * (cellH + gap)};
+        return SDL_FPoint{static_cast<float>(grid.x + (slot % columns) * (grid.cellW + grid.gap)),
+                          static_cast<float>(grid.y + (slot / columns) * (grid.cellH + grid.gap))};
+    };
+    auto inCell = [&](const Sprite& s, SDL_FPoint at) {
+        Look look;
+        look.scaleX = look.scaleY = grid.scale;
+        video.draw(s, at.x, at.y, look);
     };
     for (int slot = 0; slot < page; ++slot) {
         int index = first + slot;
         bool filled = index < static_cast<int>(roster_.size());
         if (!filled && !empties) continue;
-        SDL_Point at = cell(slot);
+        SDL_FPoint at = cell(slot);
         if (const Sprite* background = sprite("select info.cell.bg.spr", 150, 0))
-            video.sprite(*background, at.x, at.y);
+            inCell(*background, at);
         if (!filled) continue;
         const Character* c = character(index, 1);
         if (!c) continue;
         if (const Sprite* face = c->sprites.find(9000, 0))
-            portrait(video, *face, at.x, at.y, "select info.portrait.scale", false);
+            portrait(video, *face, at.x, at.y, "select info.portrait.scale", false, grid.scale);
     }
     bool sides[2] = {true, mode_ == Mode::Versus || (!solo() && chosen_[0])};
     for (int p = 0; p < 2; ++p) {
@@ -891,7 +913,7 @@ void Game::drawSelect(Video& video) {
                   {255, 255, 255, 255}, scale);
         }
         if (pick_[p] < first || pick_[p] >= first + page) continue;
-        SDL_Point at = cell(pick_[p] - first);
+        SDL_FPoint at = cell(pick_[p] - first);
         std::string state = chosen_[p] ? ".cursor.done" : ".cursor.active";
         const Sprite* mark = nullptr;
         auto moving = system_.animations.find(
@@ -905,7 +927,7 @@ void Game::drawSelect(Video& video) {
         }
         bool blink = p == 1 && !chosen_[1] && system_.number("select info.p2.cursor.blink", 0, 0) != 0 &&
                      pick_[0] == pick_[1];
-        if (mark && !(blink && (ticks_ / 6) % 2)) video.sprite(*mark, at.x, at.y);
+        if (mark && !(blink && (ticks_ / 6) % 2)) inCell(*mark, at);
     }
     static const int itemOf[] = {0, 1, 7, 8, 5};  // the title menu item of each Mode
     int item = coop_ ? 4 : teamPlay_ ? (mode_ == Mode::Versus ? 3 : 2) : itemOf[static_cast<int>(mode_)];

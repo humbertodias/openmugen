@@ -9,6 +9,7 @@
 
 #include "character.hpp"
 #include "fighter_test.hpp"
+#include "grid.hpp"
 #include "match.hpp"
 #include "png.hpp"
 #include "random.hpp"
@@ -567,6 +568,21 @@ int main() {
                     text.find("[Other]\nkeep = 1") != std::string::npos;
         check(kept && text.find("[Options]") == text.rfind("[Options]"),
               "saving keeps the rest of the file");
+        std::filesystem::path sized = sample("roster.cfg", "");
+        saved.selectColumns = 8;
+        saved.selectRows = 4;
+        om::saveOptions(saved, sized);
+        om::Settings grid;
+        om::loadOptions(grid, sized);
+        check(grid.selectColumns == 8 && grid.selectRows == 4, "the roster size is saved and loaded");
+        om::SelectGrid motif;
+        om::SelectGrid same = om::resizeGrid(motif, 0, 0, 320);
+        om::SelectGrid big = om::resizeGrid(motif, 12, 6, 320);
+        check(same.columns == 5 && same.rows == 2 && same.x == 90 && same.scale == 1,
+              "the motif's roster grid by default");
+        check(big.columns == 12 && big.rows == 6 && big.x >= 0 && big.x + 12 * big.cellW + 11 * big.gap <= 320 &&
+                  big.y + 6 * big.cellH + 5 * big.gap <= 170 + 56 + 0.001,
+              "a bigger roster grid shrinks to fit");
         om::Settings wild;
         om::loadOptions(wild, sample("wild.cfg", "[options]\ndifficulty = 40\nrounds = -2\n"));
         check(wild.difficulty == 8 && wild.rounds == 1, "options out of range are clamped");
