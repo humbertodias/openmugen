@@ -66,6 +66,21 @@ If you have your own M.U.G.E.N folder you can also load its content with `--muge
 | `--p1 kfm --p2 kfm --stage dojo` | Go straight to a fight |
 | `--fullscreen` | Start in fullscreen |
 
+## 🌐 Web Version
+
+The engine also runs in the browser through [Emscripten](https://emscripten.org). The `data` folder is bundled into `index.data`, and touch screens get on-screen controls for player 1.
+
+```bash
+source /path/to/emsdk/emsdk_env.sh
+emcmake cmake -S . -B build-web -DCMAKE_BUILD_TYPE=Release
+cmake --build build-web
+python3 -m http.server -d build-web
+```
+
+Then open http://localhost:8000. The page must be served over HTTP: opening `index.html` as a file does not work.
+
+The `web` workflow builds the web version on every push and pull request, and publishes it to GitHub Pages for `v*` tags or when run by hand.
+
 ## 🕹️ Game Modes
 
 | Mode     | Description                                |
@@ -134,7 +149,7 @@ TheVixcho leads the C++20 engine, written from scratch to stay close to the clas
 - [ ] Team and survival modes
 - [ ] Key configuration
 - [ ] HD characters and stages
-- [ ] Web build for the new engine
+- [x] Web build for the new engine
 
 
 ## 📜 Credits and History

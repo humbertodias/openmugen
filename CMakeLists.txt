@@ -12,7 +12,14 @@ if(NOT CMAKE_BUILD_TYPE)
     set(CMAKE_BUILD_TYPE Release)
 endif()
 
-find_package(SDL2 REQUIRED)
+if(EMSCRIPTEN)
+    # Web build: SDL2 comes from the Emscripten ports and exceptions use native Wasm exceptions.
+    set(OM_WEB_FLAGS -sUSE_SDL=2 -fwasm-exceptions)
+    set(OM_MAIN src/main_web.cpp)
+else()
+    find_package(SDL2 REQUIRED)
+    set(OM_MAIN src/main.cpp)
+endif()
 
 add_library(om_core STATIC
     src/formats.cpp
@@ -24,21 +31,35 @@ add_library(om_core STATIC
     src/stage.cpp
     src/screenpack.cpp)
 target_include_directories(om_core PUBLIC src)
-target_compile_options(om_core PUBLIC -Wall -Wextra)
+target_compile_options(om_core PUBLIC -Wall -Wextra ${OM_WEB_FLAGS})
 
 add_executable(openmugen
-    src/main.cpp
+    ${OM_MAIN}
+    src/app.cpp
     src/video.cpp
     src/audio.cpp
     src/render.cpp
     src/round.cpp
     src/menu.cpp src/debug.cpp
     src/input.cpp)
-if(TARGET SDL2::SDL2)
+if(EMSCRIPTEN)
+    # Produces index.js, index.wasm and index.data (the data folder), next to web/index.html.
+    set_target_properties(openmugen PROPERTIES OUTPUT_NAME index SUFFIX .js)
+    target_link_libraries(openmugen PRIVATE om_core)
+    target_link_options(openmugen PRIVATE ${OM_WEB_FLAGS}
+        -sALLOW_MEMORY_GROWTH=1
+        --preload-file ${CMAKE_CURRENT_SOURCE_DIR}/data@/data)
+    add_custom_command(TARGET openmugen POST_BUILD
+        COMMAND ${CMAKE_COMMAND} -E copy ${CMAKE_CURRENT_SOURCE_DIR}/web/index.html $<TARGET_FILE_DIR:openmugen>/index.html)
+elseif(TARGET SDL2::SDL2)
     target_link_libraries(openmugen PRIVATE om_core SDL2::SDL2)
 else()
     target_include_directories(openmugen PRIVATE ${SDL2_INCLUDE_DIRS})
     target_link_libraries(openmugen PRIVATE om_core ${SDL2_LIBRARIES})
+endif()
+
+if(EMSCRIPTEN)
+    return()
 endif()
 
 add_executable(om_tests tests/tests.cpp)

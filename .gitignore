@@ -29,4 +29,5 @@ cmake-build-debug
 .idea
 .vscode
 build
+build-web
 *.tar.gz

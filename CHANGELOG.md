@@ -10,6 +10,7 @@
 - The earlier engine, its launchers, its web build and its release workflows were removed.
 - Continuous integration builds and tests the new engine.
 - In-game debug panel on the `F` key.
+- Web build of the new engine with Emscripten, published to GitHub Pages by the `web` workflow.
 
 ## 2025, revival (Humberto Dias)
 

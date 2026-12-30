@@ -1,0 +1,46 @@
+# OpenMugen: created in 2004 by Sahin Vardar, revived in 2025 by Humberto Dias.
+# C++20 engine, 2026, by TheVixcho.
+# SPDX-License-Identifier: MIT
+
+name: web
+
+on:
+  push:
+    branches: [ main ]
+    tags: [ 'v*' ]
+  pull_request:
+    branches: [ main ]
+  workflow_dispatch:
+
+# required to push to the gh-pages branch
+permissions:
+  contents: write
+
+env:
+  EMSDK_VERSION: 7.0.5
+
+jobs:
+  web:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Emscripten
+        run: |
+          git clone --depth 1 https://github.com/emscripten-core/emsdk.git
+          ./emsdk/emsdk install $EMSDK_VERSION
+          ./emsdk/emsdk activate $EMSDK_VERSION
+
+      - name: Build WebAssembly
+        run: |
+          source ./emsdk/emsdk_env.sh
+          emcmake cmake -S . -B build-web -DCMAKE_BUILD_TYPE=Release
+          cmake --build build-web -j
+          mkdir site
+          cp build-web/index.html build-web/index.js build-web/index.wasm build-web/index.data site/
+
+      - name: Deploy 🚀
+        if: startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch'
+        uses: JamesIves/github-pages-deploy-action@v4
+        with:
+          folder: site
