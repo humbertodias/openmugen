@@ -518,6 +518,27 @@ int main() {
               "hitoverride");
     }
 
+    // AILevel: a character reading it has its own AI; a CPU player's level reaches its helpers.
+    {
+        const char* states = "[Statedef -1]\n[State -1, ai]\ntype = ChangeState\ntrigger1 = AILevel >= 3\n"
+                             "trigger1 = StateNo = 0\nvalue = 9800\n"
+                             "[Statedef 9800]\ntype = S\nphysics = S\nctrl = 0\n"
+                             "[State 9800, helper]\ntype = Helper\ntrigger1 = Time = 0\nstateno = 9801\n"
+                             "[Statedef 9801]\ntype = S\nphysics = N\nctrl = 0\n"
+                             "[State 9801, level]\ntype = ParentVarSet\ntrigger1 = 1\nv = 4\nvalue = AILevel\n";
+        om::Character smart;
+        smart.load(testerDef("ai", states), {"data"}, 1);
+        om::Character kfm;
+        kfm.load("data/kfm/kfm.def", {"data"}, 1);
+        check(smart.hasAI && !kfm.hasAI, "a character reading AILevel has its own AI");
+        om::Match fight(smart, smart);
+        fight.fighter(1).aiLevel = 5;
+        for (int i = 0; i < 3; ++i) fight.step(0, 0);
+        check(fight.fighter(0).stateNo == 0 && fight.fighter(1).stateNo == 9800 &&
+                  fight.fighter(1).vars.at(4).toInt() == 5,
+              "the CNS AI runs only for the CPU, and its helpers see its level");
+    }
+
     // Saved options: read back as written, the rest of openmugen.cfg kept, bad values clamped.
     {
         // Written with \r\n line ends, as on Windows, which saving turns into \n.

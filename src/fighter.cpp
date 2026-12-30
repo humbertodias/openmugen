@@ -492,6 +492,7 @@ Value Fighter::trigger(const std::string& name, const std::vector<Value>& args) 
     if (name == "pos.x") return Value::real(x);
     if (name == "pos.y") return Value::real(y);
     if (name == "life") return Value::of(life);
+    if (name == "ailevel") return Value::of(helper && root ? root->aiLevel : aiLevel);
     if (name == "power") return Value::of(power);
     if (name == "alive") return Value::of(life > 0);
     if (name == "facing") return Value::of(facing);

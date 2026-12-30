@@ -92,6 +92,7 @@ private:
     void sound(const std::string& key);
     int fadeTime(const char* side) const;
     uint16_t think(int slot);  // slot 0 and 1: the leaders; 2 and 3: the partners
+    bool computer(int slot) const;
     const Font* font(const std::string& key) const;
     void label(Video& video, const std::string& key, const std::string& text, int x, int y, SDL_Color color,
                int scale = 1);

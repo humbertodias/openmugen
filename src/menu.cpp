@@ -229,6 +229,10 @@ void Game::beginFight(bool intro, bool nextTurn) {
     if (!fight_.common.waves.empty()) match_->useCommonSounds(&fight_.common);
     match_->useCommonAnimations(&fight_.fxAnimations);
     match_->timeLimit = mode_ == Mode::Training ? 0 : settings.roundSeconds * 60;
+    for (int slot = 0; slot < 4; ++slot) {
+        Fighter* f = slot < 2 ? &match_->fighter(slot) : match_->partner(slot - 2);
+        if (f) f->aiLevel = computer(slot) ? settings.difficulty : 0;
+    }
     int rounds = mode_ == Mode::Survival || turnsMatch() ? 1 : settings.rounds;
     rounds_ = std::make_unique<Rounds>(fight_, *match_, rounds, intro, mode_ == Mode::Training);
     if (mode_ == Mode::Survival && opponent_ > 0) match_->fighter(0).life = survivorLife_;
@@ -358,9 +362,17 @@ void Game::back() {
     });
 }
 
+// Whether the CPU plays a slot: the leaders (0, 1) as the mode says; the partners (2, 3) always,
+// but player 1's partner in Team Co-op.
+bool Game::computer(int slot) const {
+    if (slot >= 2) return slot == 3 || !coop_;
+    return mode_ == Mode::Watch || (slot == 1 && solo());
+}
+
+// The CPU's keys. A character with its own AI (it reads AILevel) gets none: its CNS plays it.
 uint16_t Game::think(int slot) {
     Fighter* self = slot < 2 ? &match_->fighter(slot) : match_->partner(slot - 2);
-    if (!self || !self->opponent) return 0;
+    if (!self || !self->opponent || self->character.hasAI) return 0;
     Fighter& me = *self;
     Fighter& foe = *me.opponent;
     int player = slot;
@@ -414,11 +426,9 @@ void Game::step(Keys keys) {
                 go([this] { beginFight(true); });
             break;
         case Screen::Fight: {
-            uint16_t first = mode_ == Mode::Watch ? think(0) : keys.first;
-            uint16_t second = keys.second;
-            if (mode_ == Mode::Watch || solo()) second = think(1);
-            // Partners are played by the CPU, but in Team Co-op the second person plays player 1's partner.
-            match_->partnerKeys[0] = coop_ ? keys.second : think(2);
+            uint16_t first = computer(0) ? think(0) : keys.first;
+            uint16_t second = computer(1) ? think(1) : keys.second;
+            match_->partnerKeys[0] = computer(2) ? think(2) : keys.second;
             match_->partnerKeys[1] = think(3);
             rounds_->step(first, second);
             sounds_.insert(sounds_.end(), match_->events.sounds.begin(), match_->events.sounds.end());

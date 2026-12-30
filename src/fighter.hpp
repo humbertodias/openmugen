@@ -309,6 +309,7 @@ public:
     GetHit getHit;
     Fighter* target = nullptr;
     int notHitTime = 0;
+    int aiLevel = 0;  // 1 to 8 for a CPU player, 0 for a person; kept across rounds
     bool reversalActive = false;
     Reversal reversal;
     bool moveReversed = false;  // this fighter's attack was reversed in its current state

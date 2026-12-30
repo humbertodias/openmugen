@@ -45,6 +45,7 @@ struct Character {
     SpriteFile sprites;
     SoundFile sounds;
     std::set<std::string> problems;
+    bool hasAI = false;  // some trigger reads AILevel: the character plays as the CPU on its own
 
     void load(const std::filesystem::path& def, const std::vector<std::filesystem::path>& data, int palette);
     double constant(const std::string& key, double fallback = 0) const;
