@@ -200,17 +200,7 @@ void Game::beginFight(bool intro) {
     stage_ = &plain;
     if (!stages_.empty()) {
         int chosen = stageIndex_ > 0 ? stageIndex_ - 1 : randomBelow(static_cast<int>(stages_.size()));
-        const std::filesystem::path& def = stages_[chosen];
-        auto& arena = arenas_[def];
-        if (!arena) {
-            arena = std::make_unique<Stage>();
-            try {
-                arena->load(def);
-            } catch (const std::exception&) {
-                arena = std::make_unique<Stage>();
-            }
-        }
-        stage_ = arena.get();
+        stage_ = &arena(stages_[chosen]);
     }
     match_ = std::make_unique<Match>(*first, *second, stage_->bounds);
     if (!fight_.common.waves.empty()) match_->useCommonSounds(&fight_.common);
@@ -218,6 +208,30 @@ void Game::beginFight(bool intro) {
     rounds_ = std::make_unique<Rounds>(fight_, *match_, settings.rounds, intro, mode_ == Mode::Training);
     screen_ = Screen::Fight;
     ticks_ = 0;
+}
+
+const Stage& Game::arena(const std::filesystem::path& def) {
+    auto& loaded = arenas_[def];
+    if (!loaded) {
+        loaded = std::make_unique<Stage>();
+        try {
+            loaded->load(def);
+        } catch (const std::exception&) {
+            loaded = std::make_unique<Stage>();
+        }
+    }
+    return *loaded;
+}
+
+void Game::drawMatch(Video& video, Match& match, const std::string& stage, int ticks, bool boxes) {
+    static const Stage plain;
+    const Stage* where = &plain;
+    for (const std::filesystem::path& def : stages_)
+        if (def.stem() == stage || def == stage) where = &arena(def);
+    video.resize(canvasWidth(), canvasHeight());
+    video.beginScene();
+    drawScene(video, match, *where, &fight_, ticks, boxes);
+    video.endScene();
 }
 
 void Game::leaveFight() {

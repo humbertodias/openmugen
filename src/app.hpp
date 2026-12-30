@@ -13,6 +13,7 @@
 #include <vector>
 
 #include "audio.hpp"
+#include "test_player.hpp"
 #include "menu.hpp"
 #include "video.hpp"
 
@@ -26,6 +27,8 @@ struct Options {
     std::string stage = "dojo";
     std::string screenshot;
     std::string script;
+    std::filesystem::path test;  // --test: run a fighter test file on screen
+    bool fast = false;           // --fast: run it as fast as possible
     int frames = 0;
     std::optional<uint32_t> seed;
     bool headless = false;
@@ -51,10 +54,13 @@ public:
     void wait();
     // Screenshot and headless report, once the game has ended.
     void finish();
+    // Exit status: 1 if a --test case failed.
+    int exitCode() const { return test_ && test_->failed() ? 1 : 0; }
 
 private:
     Options options_;
     std::unique_ptr<Game> game_;
+    std::unique_ptr<TestPlayer> test_;
     Video video_;
     Audio audio_;
     std::vector<SDL_GameController*> pads_;

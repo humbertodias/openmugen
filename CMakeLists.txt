@@ -29,7 +29,8 @@ add_library(om_core STATIC
     src/fighter.cpp
     src/match.cpp
     src/stage.cpp
-    src/screenpack.cpp)
+    src/screenpack.cpp
+    src/fighter_test.cpp)
 target_include_directories(om_core PUBLIC src)
 target_compile_options(om_core PUBLIC -Wall -Wextra ${OM_WEB_FLAGS})
 
@@ -41,7 +42,8 @@ add_executable(openmugen
     src/render.cpp
     src/round.cpp
     src/menu.cpp src/debug.cpp
-    src/input.cpp)
+    src/input.cpp
+    src/test_player.cpp)
 # Keep our own main: otherwise SDL.h renames it to SDL_main on Windows and SDL2main must provide
 # the entry point, which not every SDL2 package ships. startApp calls SDL_SetMainReady instead.
 target_compile_definitions(openmugen PRIVATE SDL_MAIN_HANDLED)

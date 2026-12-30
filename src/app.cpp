@@ -64,6 +64,8 @@ Options parseOptions(int argc, char** argv) {
         else if (a == "--fullscreen") o.fullscreen = true;
         else if (a == "--boxes") o.boxes = true;
         else if (a == "--debug") o.debug = true;
+        else if (a == "--test") o.test = value();
+        else if (a == "--fast") o.fast = true;
         else throw std::runtime_error("unknown option " + a);
     }
     if (!o.settings.mugen.empty() && !std::filesystem::exists(o.settings.mugen / "data"))
@@ -75,7 +77,10 @@ Options parseOptions(int argc, char** argv) {
 App::App(const Options& options, std::unique_ptr<Game> game)
     : options_(options), game_(std::move(game)), video_(options.headless, options.fullscreen),
       script_(parseScript(options.script)), boxes_(options.boxes), debug_(options.debug),
-      frequency_(SDL_GetPerformanceFrequency()), next_(SDL_GetPerformanceCounter()), measured_(next_) {}
+      frequency_(SDL_GetPerformanceFrequency()), next_(SDL_GetPerformanceCounter()), measured_(next_) {
+    if (!options.test.empty())
+        test_ = std::make_unique<TestPlayer>(options.test, game_->settings, options.stage, options.fast);
+}
 
 App::~App() {
     for (SDL_GameController* c : pads_) SDL_GameControllerClose(c);
@@ -96,10 +101,16 @@ bool App::frame() {
         }
         if (e.type == SDL_KEYDOWN && !e.key.repeat) {
             switch (e.key.keysym.scancode) {
-                case SDL_SCANCODE_ESCAPE: game.back(); break;
+                case SDL_SCANCODE_ESCAPE:
+                    if (test_) running_ = false;
+                    else game.back();
+                    break;
                 case SDL_SCANCODE_F: debug_ = !debug_; break;
                 case SDL_SCANCODE_F1: boxes_ = !boxes_; break;
-                case SDL_SCANCODE_F2: game.restart(); break;
+                case SDL_SCANCODE_F2:
+                    if (test_) test_->restartCase();
+                    else game.restart();
+                    break;
                 case SDL_SCANCODE_F3: paused_ = !paused_; break;
                 case SDL_SCANCODE_F4: single_ = true; break;
                 case SDL_SCANCODE_F11: video_.toggleFullscreen(); break;
@@ -112,17 +123,23 @@ bool App::frame() {
         keys.first = readKeyboard(0) | readPad(pads_.empty() ? nullptr : pads_[0]);
         keys.second = readKeyboard(1) | readPad(pads_.size() > 1 ? pads_[1] : nullptr);
         if (!script_.empty()) keys = {frame_ < static_cast<int>(script_.size()) ? script_[frame_] : uint16_t{0}, 0};
-        game.step(keys);
         audio_.volume = game.settings.volume;
-        for (const Sound& s : game.takeSounds()) audio_.play(s);
+        if (test_) {
+            test_->step();
+            for (const Sound& s : test_->takeSounds()) audio_.play(s);
+        } else {
+            game.step(keys);
+            for (const Sound& s : game.takeSounds()) audio_.play(s);
+        }
         single_ = false;
         ++frame_;
     }
     video_.begin();
-    game.draw(video_, boxes_ || debug_);
+    if (test_) test_->draw(video_, game, boxes_ || debug_);
+    else game.draw(video_, boxes_ || debug_);
     if (debug_)
-        drawDebug(video_, game.match(),
-                      {fps_, workTime_, frame_, paused_, boxes_ || debug_, game.screenName()});
+        drawDebug(video_, test_ ? &test_->match() : game.match(),
+                  {fps_, workTime_, frame_, paused_, boxes_ || debug_, test_ ? "TEST" : game.screenName()});
     if (paused_)
         video_.text(nullptr, "PAUSE", video_.width / 2, video_.height / 4, 0, 0, {255, 255, 255, 255},
                     3 * video_.height / 240);
@@ -136,6 +153,7 @@ bool App::frame() {
         measured_ += elapsed;
     }
     if (options_.frames > 0 && frame_ >= options_.frames) running_ = false;
+    if (test_ && test_->finished() && (options_.fast || options_.headless)) running_ = false;
     return running_ && !game.quitting();
 }
 
@@ -148,7 +166,7 @@ bool App::due() {
 }
 
 void App::wait() {
-    if (options_.headless) return;
+    if (options_.headless || (test_ && options_.fast)) return;
     next_ += frequency_ / 60;
     Uint64 now = SDL_GetPerformanceCounter();
     if (next_ > now) SDL_Delay(static_cast<Uint32>((next_ - now) * 1000 / frequency_));
