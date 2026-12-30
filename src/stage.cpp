@@ -79,6 +79,13 @@ void Stage::load(const std::filesystem::path& def) {
             bounds.partnerLeft = number(s, "p3startx", 0, bounds.partnerLeft);
             bounds.partnerRight = number(s, "p4startx", 0, bounds.partnerRight);
         }
+        if (s.title == "music") {
+            music.file = findMusic(s.get("bgmusic"), {base, base.parent_path()});
+            // bgvolume is an offset from -255 to 255, 0 being the file's own level.
+            music.volume = std::clamp(1 + number(s, "bgvolume", 0, 0) / 255, 0.0, 2.0);
+            music.loopStart = static_cast<long>(number(s, "bgmloopstart", 0, 0));
+            music.loopEnd = static_cast<long>(number(s, "bgmloopend", 0, -1));
+        }
         if (s.title == "stageinfo") {
             ground = number(s, "zoffset", 0, ground);
             double width = number(s, "localcoord", 0, 320);

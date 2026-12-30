@@ -16,6 +16,9 @@ void Storyboard::load(const std::filesystem::path& def) {
     animations = loadAnimations(def);
     std::array<int, 3> clear{0, 0, 0};
     double allX = 0, allY = 0;
+    MusicCue music;
+    // bgm is looked for next to the storyboard, then up to the MUGEN folder (chars/name/intro.def).
+    std::vector<std::filesystem::path> bases{base, base.parent_path(), base.parent_path().parent_path()};
     for (const Section& s : parseIni(def)) {
         auto number = [&](const std::string& key, size_t index, double fallback) {
             return numberAt(splitList(s.get(key)), index, fallback);
@@ -52,6 +55,12 @@ void Storyboard::load(const std::filesystem::path& def) {
             layer.end = static_cast<int>(number(key + ".endtime", 0, -1));
             scene.layers.push_back(layer);
         }
+        if (s.has("bgm")) {
+            music = {};
+            music.file = findMusic(s.get("bgm"), bases);
+            music.loop = number("bgm.loop", 0, 0) != 0;
+        }
+        scene.music = music;
         scene.endTime = static_cast<int>(number("end.time", 0, 100));
         scenes.push_back(scene);
     }

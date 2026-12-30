@@ -25,6 +25,7 @@ struct Settings {
     int rounds = 2;
     int difficulty = 4;
     int volume = 80;
+    int musicVolume = 80;  // 0 to 100, on top of volume
     std::array<KeyNames, 2> keys;
 };
 

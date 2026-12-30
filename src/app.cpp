@@ -129,6 +129,8 @@ bool App::frame() {
         keys.second = readKeyboard(1, game.settings.keys[1]) | readPad(pads_.size() > 1 ? pads_[1] : nullptr);
         if (!script_.empty()) keys = {frame_ < static_cast<int>(script_.size()) ? script_[frame_] : uint16_t{0}, 0};
         audio_.volume = game.settings.volume;
+        audio_.musicVolume = game.settings.musicVolume;
+        if (!test_) updateMusic(game.music());
         if (test_) {
             test_->step();
             for (const Sound& s : test_->takeSounds()) audio_.play(s);
@@ -203,6 +205,20 @@ std::unique_ptr<App> startApp(const Options& options) {
     if (SDL_Init(SDL_INIT_VIDEO | SDL_INIT_AUDIO | SDL_INIT_GAMECONTROLLER) != 0)
         throw std::runtime_error(SDL_GetError());
     return std::make_unique<App>(options, std::move(game));
+}
+
+// Starts the music the game wants when it changes. Music that can't be read is reported once and not played.
+void App::updateMusic(const MusicCue& wanted) {
+    if (wanted == music_) return;
+    music_ = wanted;
+    if (wanted.file.empty()) return audio_.playMusic(nullptr, false, 0);
+    try {
+        auto music = std::make_shared<Music>(loadMusic(wanted.file, wanted.loopStart, wanted.loopEnd));
+        audio_.playMusic(std::move(music), wanted.loop, wanted.volume);
+    } catch (const std::exception& e) {
+        std::fprintf(stderr, "music: %s: %s\n", wanted.file.string().c_str(), e.what());
+        audio_.playMusic(nullptr, false, 0);
+    }
 }
 
 }

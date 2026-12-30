@@ -11,6 +11,7 @@
 
 #include "formats.hpp"
 #include "match.hpp"
+#include "music.hpp"
 
 namespace om {
 
@@ -61,6 +62,7 @@ struct Stage {
     int shadowAlpha = 96;
     int reflection = 0;
     double unit = 1;  // see Layer::scale
+    MusicCue music;   // [Music] bgmusic, found next to the stage or in the folder above (the MUGEN folder)
 
     void load(const std::filesystem::path& def);
 };

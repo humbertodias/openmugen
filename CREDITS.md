@@ -39,5 +39,6 @@ TheVixcho leads the C++20 engine, written from scratch to stay close to the clas
 | Audio clips | Kenney, independent.nu | CC0, see [audio credits](audio/CREDITS.md) |
 | Fonts | Press Start 2P, Anton and Kaushan Script authors | SIL OFL 1.1, see [font credits](fonts/CREDITS.md) |
 | SDL2 | SDL authors | zlib |
+| dr_mp3 and stb_vorbis, in `third_party` | David Reid (after minimp3 by lieff), Sean Barrett | Public domain, MIT-0 or MIT, see [third-party code](third_party/README.md) |
 
 M.U.G.E.N is a creation of Elecbyte. This project is not affiliated with Elecbyte.

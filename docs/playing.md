@@ -38,7 +38,17 @@ Gamepads are supported soon.
 | Survival | One round against each character in a random order, life carries over; one loss ends the run |
 | Training | No timer and no K.O., life refills         |
 | Watch    | CPU against CPU                            |
-| Options  | Time, rounds, difficulty, volume and keyboard keys, saved to `openmugen.cfg` |
+| Options  | Time, rounds, difficulty, master and music volume and keyboard keys, saved to `openmugen.cfg` |
+
+## Music
+
+Music plays from MP3, Ogg Vorbis and WAV files, as a MUGEN game names them:
+
+- **Menus:** `title.bgm`, `select.bgm` and `vs.bgm` in the `[Music]` section of `system.def`, each with `.loop` (1 by default), `.loopstart` and `.loopend`. The title music goes on in the options.
+- **Stages:** `bgmusic` in the stage's `[Music]` section, with `bgvolume` (-255 to 255, 0 being the file's own level), `bgmloopstart` and `bgmloopend`. It loops.
+- **Storyboards:** `bgm` and `bgm.loop` (0 by default) in a scene; scenes without `bgm` keep the music playing.
+
+Files are looked for next to the DEF file, then in the folders above it, so `sound/song.mp3` is found in the MUGEN folder. Loop points count the file's own samples. MIDI, MOD and CD audio are not played.
 
 In the team modes each side first picks a team in the select screen with up and down, then its members:
 

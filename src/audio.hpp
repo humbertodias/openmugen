@@ -8,9 +8,11 @@
 
 #include <atomic>
 #include <map>
+#include <memory>
 #include <vector>
 
 #include "fighter.hpp"
+#include "music.hpp"
 
 namespace om {
 
@@ -22,8 +24,12 @@ public:
     Audio& operator=(const Audio&) = delete;
 
     void play(const Sound& sound);
+    // Plays music in place of what was playing, from its start; nullptr stops it. With loop, it goes back to the
+    // music's loopStart on reaching its loopEnd.
+    void playMusic(std::shared_ptr<const Music> music, bool loop, double gain);
     // 0 to 100. Applied while mixing, so a change also affects sounds already decoded.
     std::atomic<int> volume = 80;
+    std::atomic<int> musicVolume = 80;  // music only, on top of volume
 
 private:
     struct Voice {
@@ -42,6 +48,10 @@ private:
     SDL_AudioSpec spec_{};
     std::map<std::tuple<const SoundFile*, int, int>, std::vector<int16_t>> cache_;
     std::vector<Voice> voices_;
+    std::shared_ptr<const Music> music_;
+    size_t musicAt_ = 0;  // in frames
+    bool musicLoop_ = false;
+    double musicGain_ = 1;
 };
 
 }
