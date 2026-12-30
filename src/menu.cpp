@@ -284,8 +284,8 @@ void Game::drawMatch(Video& video, Match& match, const std::string& stage, int t
     const Stage* where = &plain;
     for (const std::filesystem::path& def : stages_)
         if (def.stem() == stage || def == stage) where = &arena(def);
-    video.resize(canvasWidth(), canvasHeight(), detailFor(match, *where));
-    video.beginScene(match.zoom);
+    video.resize(canvasHeight() * where->screenWidth / 240, canvasHeight(), detailFor(match, *where));
+    video.beginScene(match.zoom, where->screenWidth);
     drawScene(video, match, *where, &fight_, ticks, boxes);
     video.endScene();
 }
@@ -725,7 +725,9 @@ void Game::label(Video& video, const std::string& key, const std::string& value,
 }
 
 void Game::draw(Video& video, bool boxes) {
-    video.resize(canvasWidth(), canvasHeight(), screen_ == Screen::Fight ? detailFor(*match_, *stage_) : 1);
+    bool fighting = screen_ == Screen::Fight;
+    int wide = fighting ? canvasHeight() * stage_->screenWidth / 240 : canvasWidth();
+    video.resize(wide, canvasHeight(), fighting ? detailFor(*match_, *stage_) : 1);
     switch (screen_) {
         case Screen::Title:
             drawTitle(video);
@@ -743,10 +745,12 @@ void Game::draw(Video& video, bool boxes) {
             drawVersus(video);
             break;
         case Screen::Fight:
-            video.beginScene(match_->zoom);
+            video.beginScene(match_->zoom, stage_->screenWidth);
             drawScene(video, *match_, *stage_, &fight_, ticks_, boxes);
             video.endScene();
+            video.shift((video.width - canvasWidth()) / 2);  // the HUD stays centred
             rounds_->draw(video);
+            video.shift(0);
             return;
     }
     if (pending_) video.fade((leaving_ + 1.0) / std::max(1, fadeTime("fadeout")));

@@ -259,7 +259,7 @@ void Rounds::draw(Video& video) {
         {
             Look look;
             look.flipH = fight_.number("face." + side + ".face.facing", 0, 1) < 0;
-            double local = video.width / 320.0;
+            double local = video.height / 240.0;
             look.scaleX = local * fight_.number("face." + side + ".face.scale", 0, 1);
             look.scaleY = local * fight_.number("face." + side + ".face.scale", 1, 1);
             video.draw(*portrait, x + fight_.number("face." + side + ".face.offset", 0),

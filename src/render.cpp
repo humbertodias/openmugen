@@ -49,7 +49,8 @@ void drawFighter(Video& video, const Fighter& f, double originX, double originY)
 }
 
 void drawExplod(Video& video, const Fighter& owner, const Explod& e, double originX, double originY,
-                const Screenpack* effects, double zoom) {
+                const Screenpack* effects, double zoom,
+                int screenWidth) {
     const Animation* animation = owner.explodAnimation(e);
     if (!animation || animation->frames.empty()) return;
     Frame frame = animation->sample(e.age);
@@ -71,7 +72,7 @@ void drawExplod(Video& video, const Fighter& owner, const Explod& e, double orig
         // Placed on the screen, so the zoom is undone.
         look.scaleX /= zoom;
         look.scaleY /= zoom;
-        video.draw(*s, video.width / 2.0 + (x - 160) / zoom, y / zoom, look);
+        video.draw(*s, video.width / 2.0 + (x - screenWidth / 2.0) / zoom, y / zoom, look);
     } else video.draw(*s, originX + x, originY + y, look);
 }
 
@@ -166,7 +167,7 @@ void drawScene(Video& video, Match& match, const Stage& stage, const Screenpack*
     // The canvas is larger or smaller than 320x240 when zoomed: lift keeps the floor at the same screen height.
     double zoom = match.zoom;
     double lift = stage.ground / zoom - stage.ground;
-    int widen = video.width / 2 - 160;
+    int widen = video.width / 2 - stage.screenWidth / 2;
     std::vector<const PalFx*> stageFx;
     for (const PalFx* fx : {&match.events.allPalFx, &match.events.bgPalFx})
         if (fx->active()) stageFx.push_back(fx);
@@ -212,7 +213,7 @@ void drawScene(Video& video, Match& match, const Stage& stage, const Screenpack*
     });
     for (const Drawable& d : order) {
         if (d.projectile) drawProjectile(video, *d.fighter, *d.projectile, originX, originY);
-        else if (d.explod) drawExplod(video, *d.fighter, *d.explod, originX, originY, effects, zoom);
+        else if (d.explod) drawExplod(video, *d.fighter, *d.explod, originX, originY, effects, zoom, stage.screenWidth);
         else drawFighter(video, *d.fighter, originX, originY);
     }
     for (const Spark& s : match.sparks) {
@@ -263,7 +264,7 @@ void drawScene(Video& video, Match& match, const Stage& stage, const Screenpack*
     video.effects = allFx;
     for (const Fighter* f : cast)
         for (const Explod& e : f->explods)
-            if (e.onTop) drawExplod(video, *f, e, originX, originY, effects, zoom);
+            if (e.onTop) drawExplod(video, *f, e, originX, originY, effects, zoom, stage.screenWidth);
     video.effects.clear();
     if (env.time > 0 && !env.under) drawEnvColor(video, env);
     if (boxes) {

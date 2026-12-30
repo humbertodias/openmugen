@@ -59,7 +59,7 @@ public:
     void begin();
     void present();
     // A stage canvas of 320x240 seen at this zoom; endScene scales it back, keeping the floor line in place.
-    void beginScene(double zoom = 1);
+    void beginScene(double zoom = 1, int screenWidth = 320);
     void endScene();
     void screenshot(const std::string& path);
     void toggleFullscreen();
@@ -91,6 +91,7 @@ private:
     int savedWidth_ = 320;
     int savedHeight_ = 240;
     double sceneZoom_ = 1;
+    int sceneScreen_ = 320;
     int detail_ = 1;
     int shift_ = 0;
     SDL_Rect clip_{0, 0, 320, 240};

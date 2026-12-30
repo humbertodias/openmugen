@@ -61,7 +61,8 @@ struct Stage {
     double shadowScale = 0.4;
     int shadowAlpha = 96;
     int reflection = 0;
-    double unit = 1;  // see Layer::scale
+    double unit = 1;        // see Layer::scale
+    int screenWidth = 320;  // of the 240 high screen; wider for a 16:9 localcoord
     MusicCue music;   // [Music] bgmusic, found next to the stage or in the folder above (the MUGEN folder)
 
     void load(const std::filesystem::path& def);

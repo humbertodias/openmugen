@@ -394,12 +394,13 @@ void Video::begin() {
     std::fill(pixels_.begin(), pixels_.end(), 0xFF000000u);
 }
 
-void Video::beginScene(double zoom) {
+void Video::beginScene(double zoom, int screenWidth) {
     sceneZoom_ = zoom;
+    sceneScreen_ = screenWidth;
     savedWidth_ = width;
     savedHeight_ = height;
     saved_.swap(pixels_);
-    width = 2 * static_cast<int>(std::ceil(160 / zoom));
+    width = 2 * static_cast<int>(std::ceil(screenWidth / 2.0 / zoom));
     height = static_cast<int>(std::ceil(240 / zoom));
     pixels_.assign(static_cast<size_t>(width * detail_) * height * detail_, 0xFF000000u);
     clip(nullptr);
@@ -410,14 +411,14 @@ void Video::endScene() {
     scene.swap(pixels_);
     int sceneWidth = width * detail_;
     int sceneHeight = height * detail_;
-    double viewWidth = 320 / sceneZoom_ * detail_;
+    double viewWidth = sceneScreen_ / sceneZoom_ * detail_;
     double viewHeight = 240 / sceneZoom_ * detail_;
     double viewLeft = (sceneWidth - viewWidth) / 2;
     pixels_.swap(saved_);
     width = savedWidth_;
     height = savedHeight_;
-    double scale = std::min(width / 320.0, height / 240.0);
-    int w = static_cast<int>(320 * scale) * detail_;
+    double scale = std::min(width / static_cast<double>(sceneScreen_), height / 240.0);
+    int w = static_cast<int>(sceneScreen_ * scale) * detail_;
     int h = static_cast<int>(240 * scale) * detail_;
     int left = (width * detail_ - w) / 2;
     int top = (height * detail_ - h) / 2;
