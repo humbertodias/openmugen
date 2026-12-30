@@ -106,6 +106,7 @@ void Video::draw(const Sprite& s, double x, double y, const Look& look) {
         uint32_t g = ((c >> 8) & 255) * look.tint.g / 255;
         uint32_t b = (c & 255) * look.tint.b / 255;
         colors[i] = (c & 0xFF000000u) | (r << 16) | (g << 8) | b;
+        for (const PalFx* fx : effects) colors[i] = fx->apply(colors[i]);
     }
     double axisX = look.flipH ? s.width - s.axisX : s.axisX;
     double axisY = look.flipV ? s.height - s.axisY : s.axisY;
@@ -164,6 +165,9 @@ void Video::parallax(const Sprite& s, const Layer& layer, double x, double y, do
     int top = static_cast<int>(std::floor(y - s.axisY * tall));
     bool byWidth = layer.widthTop > 0 && layer.widthBottom > 0;
     Blend blend = layer.blend == 1 ? Blend::Add : layer.blend == 2 ? Blend::Subtract : Blend::Normal;
+    Palette colors = *s.palette;
+    for (uint32_t& c : colors)
+        for (const PalFx* fx : effects) c = fx->apply(c);
     for (int row = 0; row < rows; ++row) {
         int py = top + row;
         if (py < clip_.y || py >= clip_.y + clip_.h) continue;
@@ -183,7 +187,7 @@ void Video::parallax(const Sprite& s, const Layer& layer, double x, double y, do
             }
             int sx = static_cast<int>(std::floor(offset / stretch));
             if (sx < 0 || sx >= s.width) continue;
-            uint32_t color = (*s.palette)[s.pixels[static_cast<size_t>(sy) * s.width + sx]];
+            uint32_t color = colors[s.pixels[static_cast<size_t>(sy) * s.width + sx]];
             if (layer.masked && !(color >> 24)) continue;
             plot(px, py, color, layer.alpha, blend);
         }

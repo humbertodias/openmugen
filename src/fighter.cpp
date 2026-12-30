@@ -23,6 +23,11 @@ void Fighter::reset(double startX, int startFacing) {
     defence = 1;
     target = nullptr;
     getHit = {};
+    palFx = {};
+    afterImage = {};
+    attackMul = 1;
+    angle = 0;
+    victoryQuote = -1;
     vars.clear();
     fvars.clear();
     sysvars.clear();
@@ -227,6 +232,11 @@ void Fighter::update(bool frozen) {
     changes_ = 0;
     posFrozen = noAutoTurn = noScreenBound = noPush = false;
     extraFront = extraBack = 0;
+    angleDraw = false;
+    drawScaleX = drawScaleY = 1;
+    trans = 'N';
+    transAlpha = 256;
+    offsetX = offsetY = 0;
     frozen = frozen || hitPause > 0;
     if (!frozen) builtinTransitions();
     runState(-3, frozen);
@@ -238,6 +248,25 @@ void Fighter::update(bool frozen) {
         runState(stateNo, frozen);
         if (!stateChanged_ || stateNo == before) break;
     }
+}
+
+// Where a sound pan pixels in front of the fighter is on screen: -1 at the left edge, 1 at the right.
+double Fighter::screenPan(double pan) const {
+    double offset = x + pan * facing - (boundLeft + boundRight) / 2;
+    return std::clamp(offset / 160, -1.0, 1.0);
+}
+
+void Fighter::captureAfterImage() {
+    AfterImage& a = afterImage;
+    if (a.time == 0) {
+        if (!a.ghosts.empty()) a.ghosts.pop_back();  // the trail shrinks away once capturing stops
+        return;
+    }
+    if (a.time > 0) --a.time;
+    const Frame* f = frame();
+    if (a.ticks++ % a.timeGap != 0 || !f || f->group < 0) return;
+    a.ghosts.push_front({x + f->x * facing, y + f->y, f->group, f->number, (facing < 0) != f->flipH, f->flipV});
+    while (static_cast<int>(a.ghosts.size()) > a.length) a.ghosts.pop_back();
 }
 
 void Fighter::advance() {
@@ -470,19 +499,24 @@ void Fighter::execute(const Controller& c) {
         if (it == c.params.end()) return;
         std::string raw = trim(it->second.raw);
         if (raw.empty()) return;
-        if (raw[0] == 'F' || raw[0] == 'f') {
+        Sound s{&character.sounds, 0, 0};
+        if (raw[0] == 'F' || raw[0] == 'f' || raw[0] == 'S' || raw[0] == 's') {
             auto list = splitList(raw.substr(1));
-            if (events.common)
-                events.sounds.push_back({events.common, static_cast<int>(numberAt(list, 0, 0)),
-                                         static_cast<int>(numberAt(list, 1, 0))});
-        } else if (raw[0] == 'S' || raw[0] == 's') {
-            auto list = splitList(raw.substr(1));
-            events.sounds.push_back({&character.sounds, static_cast<int>(numberAt(list, 0, 0)),
-                                     static_cast<int>(numberAt(list, 1, 0))});
+            if (raw[0] == 'F' || raw[0] == 'f') s.owner = events.common;
+            s.group = static_cast<int>(numberAt(list, 0, 0));
+            s.number = static_cast<int>(numberAt(list, 1, 0));
         } else {
-            events.sounds.push_back({&character.sounds, static_cast<int>(number(c, "value", 0, 0)),
-                                     static_cast<int>(number(c, "value", 1, 0))});
+            s.group = static_cast<int>(number(c, "value", 0, 0));
+            s.number = static_cast<int>(number(c, "value", 1, 0));
         }
+        if (!s.owner) return;
+        s.player = this;
+        s.channel = integer("channel", -1);
+        s.lowPriority = integer("lowpriority", 0) != 0;
+        s.pan = has("abspan") ? std::clamp(number(c, "abspan", 0, 0) / 160, -1.0, 1.0)
+                              : screenPan(number(c, "pan", 0, 0));
+        s.volume = std::max(0.0, number(c, "volumescale", 0, 100) / 100);
+        events.sounds.push_back(s);
     } else if (type == "statetypeset") {
         auto apply = [&](const char* key, char& out) {
             std::string v = text(c, key);
@@ -571,6 +605,96 @@ void Fighter::execute(const Controller& c) {
         }
     } else if (type == "hitfallset") {
         if (has("value") && integer("value", -1) >= 0) getHit.fall = integer("value", 0) != 0;
+    } else if (type == "palfx" || type == "allpalfx" || type == "bgpalfx") {
+        PalFx fx;
+        fx.time = integer("time", 0);
+        for (int i = 0; i < 3; ++i) {
+            fx.add[i] = static_cast<int>(number(c, "add", i, 0));
+            fx.mul[i] = static_cast<int>(number(c, "mul", i, 256));
+            fx.sinAdd[i] = static_cast<int>(number(c, "sinadd", i, 0));
+        }
+        fx.period = static_cast<int>(number(c, "sinadd", 3, 0));
+        fx.color = integer("color", 256);
+        fx.invert = integer("invertall", 0) != 0;
+        (type == "palfx" ? palFx : type == "allpalfx" ? events.allPalFx : events.bgPalFx) = fx;
+    } else if (type == "afterimage") {
+        AfterImage& a = afterImage;
+        a = {};
+        a.time = integer("time", 1);
+        a.length = std::clamp(integer("length", 20), 1, 60);
+        a.timeGap = std::max(1, integer("timegap", 1));
+        a.frameGap = std::max(1, integer("framegap", 4));
+        std::string trans = lower(trim(text(c, "trans")));
+        a.trans = trans.rfind("add", 0) == 0 ? 'A' : trans.rfind("sub", 0) == 0 ? 'S' : 'N';
+        a.color = integer("palcolor", 256);
+        a.invert = integer("palinvertall", 0) != 0;
+        for (int i = 0; i < 3; ++i) {
+            a.bright[i] = number(c, "palbright", i, a.bright[i]);
+            a.contrast[i] = number(c, "palcontrast", i, a.contrast[i]);
+            a.postBright[i] = number(c, "palpostbright", i, a.postBright[i]);
+            a.add[i] = number(c, "paladd", i, a.add[i]);
+            a.mul[i] = number(c, "palmul", i, a.mul[i]);
+        }
+    } else if (type == "afterimagetime") {
+        afterImage.time = has("time") ? integer("time", 0) : integer("value", 0);
+    } else if (type == "lifeset") {
+        life = std::clamp(integer("value", life), 0, static_cast<int>(character.constant("data.life", 1000)));
+    } else if (type == "powerset") {
+        power = std::clamp(integer("value", power), 0, 3000);
+    } else if (type == "attackmulset") {
+        attackMul = number(c, "value", 0, 1);
+    } else if (type == "varrandom") {
+        size_t given = has("range") ? splitList(text(c, "range")).size() : 0;
+        int low = given >= 2 ? static_cast<int>(number(c, "range", 0, 0)) : 0;
+        int high = given >= 2 ? static_cast<int>(number(c, "range", 1, 1000))
+                   : given == 1 ? static_cast<int>(number(c, "range", 0, 1000))
+                                : 1000;
+        if (high < low) std::swap(low, high);
+        vars[integer("v", 0)] = Value::of(low + randomBelow(high - low + 1));
+    } else if (type == "varrangeset") {
+        bool real = has("fvalue");
+        auto& map = real ? fvars : vars;
+        int first = integer("first", 0);
+        int last = integer("last", real ? 39 : 59);
+        Value value = real ? Value::real(number(c, "fvalue", 0, 0)) : Value::of(integer("value", 0));
+        for (int i = first; i <= last; ++i) map[i] = value;
+    } else if (type == "angleset" || type == "angleadd" || type == "anglemul") {
+        double value = number(c, "value", 0, type == "anglemul" ? 1 : 0);
+        angle = type == "angleset" ? value : type == "angleadd" ? angle + value : angle * value;
+    } else if (type == "angledraw") {
+        angleDraw = true;
+        if (has("value")) angle = number(c, "value", 0, angle);
+        drawScaleX = number(c, "scale", 0, 1);
+        drawScaleY = number(c, "scale", 1, 1);
+    } else if (type == "trans") {
+        std::string kind = lower(trim(text(c, "trans")));
+        trans = kind.rfind("add", 0) == 0 ? 'A' : kind.rfind("sub", 0) == 0 ? 'S' : 'N';
+        transAlpha = kind == "add1" ? 128 : static_cast<int>(number(c, "alpha", 0, 256));
+    } else if (type == "offset") {
+        offsetX = number(c, "x", 0, 0);
+        offsetY = number(c, "y", 0, 0);
+    } else if (type == "envcolor") {
+        events.envColor.time = integer("time", 1);
+        events.envColor.red = static_cast<int>(number(c, "value", 0, 255));
+        events.envColor.green = static_cast<int>(number(c, "value", 1, 255));
+        events.envColor.blue = static_cast<int>(number(c, "value", 2, 255));
+        events.envColor.under = integer("under", 0) != 0;
+    } else if (type == "makedust") {
+        if (time % std::max(1, integer("spacing", 1)) == 0) {
+            events.dust.emplace_back(x + number(c, "pos", 0, 0) * facing, y + number(c, "pos", 1, 0));
+            if (has("pos2"))
+                events.dust.emplace_back(x + number(c, "pos2", 0, 0) * facing, y + number(c, "pos2", 1, 0));
+        }
+    } else if (type == "victoryquote") {
+        victoryQuote = integer("value", -1);
+    } else if (type == "stopsnd" || type == "sndpan") {
+        Sound s{nullptr, 0, 0};
+        s.player = this;
+        s.channel = integer("channel", -1);
+        s.action = type == "stopsnd" ? Sound::Action::Stop : Sound::Action::Pan;
+        s.pan = has("abspan") ? std::clamp(number(c, "abspan", 0, 0) / 160, -1.0, 1.0)
+                              : screenPan(number(c, "pan", 0, 0));
+        events.sounds.push_back(s);
     } else if (type == "defencemulset") {
         defence = number(c, "value", 0, 1);
     } else if (type != "null" && type != "forcefeedback") {

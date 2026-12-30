@@ -11,6 +11,7 @@
 #include <string>
 #include <vector>
 
+#include "palfx.hpp"
 #include "screenpack.hpp"
 
 namespace om {
@@ -41,6 +42,7 @@ class Video {
 public:
     int width = 320;
     int height = 240;
+    std::vector<const PalFx*> effects;  // applied, in order, to every sprite drawn while set
 
     Video(bool headless, bool fullscreen);
     ~Video();

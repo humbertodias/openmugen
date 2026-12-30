@@ -58,6 +58,10 @@ void Match::reset() {
 void Match::step(uint16_t firstKeys, uint16_t secondKeys) {
     events.sounds.clear();
     if (events.shakeTime > 0) --events.shakeTime;
+    events.allPalFx.tick();
+    events.bgPalFx.tick();
+    if (events.envColor.time > 0) --events.envColor.time;
+    for (auto& f : fighters_) f->palFx.tick();
     for (Spark& s : sparks) ++s.age;
     std::erase_if(sparks, [](const Spark& s) { return s.age > 60; });
 
@@ -71,9 +75,12 @@ void Match::step(uint16_t firstKeys, uint16_t secondKeys) {
     for (auto& f : fighters_) f->update(false);
     resolveHits();
     for (auto& f : fighters_) f->advance();
+    for (auto& f : fighters_) f->captureAfterImage();
     separate();
     constrain();
 
+    for (const auto& [dustX, dustY] : events.dust) sparks.push_back({dustX, dustY, 0, false, 120, 1, true});
+    events.dust.clear();
     if (events.superPause > 0) {
         superPause = events.superPause;
         events.superPause = 0;
@@ -150,7 +157,7 @@ void Match::applyHit(Fighter& a, Fighter& d, bool guarded) {
     bool juggled = d.stateType == 'A' && d.moveType == 'H' && d.getHit.fall;
     if (juggled && !guarded) d.jugglePoints -= h.juggle;
     else d.jugglePoints = static_cast<int>(d.character.constant("data.airjuggle", 15));
-    int damage = static_cast<int>((guarded ? h.guardDamage : h.damage) * d.defence);
+    int damage = static_cast<int>((guarded ? h.guardDamage : h.damage) * a.attackMul * d.defence);
     d.life = std::max(noKnockout ? 1 : 0, d.life - damage);
     d.power = std::min(3000, d.power + damage / 2);
     d.getHit = {};

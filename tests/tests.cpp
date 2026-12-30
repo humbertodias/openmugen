@@ -2,6 +2,7 @@
 // C++20 engine, 2026, by TheVixcho.
 // SPDX-License-Identifier: MIT
 
+#include <algorithm>
 #include <cstdio>
 #include <fstream>
 
@@ -188,7 +189,8 @@ int main() {
     // Kung Fu Knee's second hit (state 1056) catches the opponent while it falls from the first, and only
     // while it has juggle points left.
     om::TestFile juggle = om::loadTestFile(
-        sample("juggle.test", "[setup]\np1 = kfm\np2 = kfm\n[case knee twice]\ninput = 2, 3, 6+a, 5 x25, a\nticks = 120\n"));
+        sample("juggle.test",
+               "[setup]\np1 = kfm\np2 = kfm\n[case knee twice]\ninput = 2, 3, 6+a, 5 x25, a\nticks = 120\n"));
     auto knee = [&](bool spent) {
         om::Match fight(kfm, kfm);
         om::CaseRun run(fight, juggle.cases.at(0));
@@ -203,6 +205,95 @@ int main() {
     int twoHits = knee(false);
     int oneHit = knee(true);
     check(twoHits > oneHit && oneHit > 0, "a falling fighter is juggled only while it has juggle points");
+
+    om::PalFx tint;
+    tint.time = 5;
+    tint.add[0] = 32;
+    tint.mul[2] = 128;
+    check(tint.apply(0xFF102030u) == 0xFF302018u, "palfx adds, then multiplies by mul / 256");
+    tint = {};
+    tint.color = 0;
+    check(tint.apply(0xFFFF0000u) == 0xFF4C4C4Cu, "palfx color 0 grays");
+    tint = {};
+    tint.invert = true;
+    check(tint.apply(0xFF0000FFu) == 0xFFFFFF00u && !tint.active(), "palfx invertall, inactive without time");
+
+    // Fast Kung Fu Palm blinks yellow (PalFX) and leaves a trail (AfterImage).
+    om::TestFile palm = om::loadTestFile(sample(
+        "palm.test", "[setup]\np1 = kfm\np2 = kfm\n[case palm]\ninput = 2, 3, 6+x+y\npower = 330\nticks = 40\n"));
+    {
+        om::Match fight(kfm, kfm);
+        om::CaseRun run(fight, palm.cases.at(0));
+        bool tinted = false;
+        size_t trail = 0;
+        while (run.step()) {
+            tinted = tinted || fight.fighter(0).palFx.active();
+            trail = std::max(trail, fight.fighter(0).afterImage.ghosts.size());
+        }
+        check(tinted && trail >= 4 && fight.fighter(0).unsupported.empty(), "fast kung fu palm effects");
+    }
+
+    // The simple controllers, from a state added to Kung Fu Man.
+    {
+        std::filesystem::path kfmFolder = std::filesystem::absolute("data/kfm");
+        std::string files;
+        for (const char* entry : {"cmd = kfm.cmd", "cns = kfm.cns", "st = kfm.cns", "sprite = kfm.sff",
+                                  "anim = kfm.air", "sound = kfm.snd"}) {
+            std::string line = entry;
+            size_t at = line.find("= ") + 2;
+            files += line.substr(0, at) + (kfmFolder / line.substr(at)).string() + "\n";
+        }
+        files += "st1 = " + sample("controllers.cns",
+                                   "[Statedef 9000]\ntype = S\nphysics = S\nctrl = 0\n"
+                                   "[State 9000, 1]\ntype = LifeSet\ntrigger1 = Time = 0\nvalue = 500\n"
+                                   "[State 9000, 2]\ntype = PowerSet\ntrigger1 = Time = 0\nvalue = 1234\n"
+                                   "[State 9000, 3]\ntype = VarRandom\ntrigger1 = Time = 0\nv = 5\nrange = 10,12\n"
+                                   "[State 9000, 4]\ntype = VarRangeSet\ntrigger1 = Time = 0\nfirst = 10\nlast = 12\n"
+                                   "value = 7\n"
+                                   "[State 9000, 5]\ntype = AttackMulSet\ntrigger1 = Time = 0\nvalue = 2\n"
+                                   "[State 9000, 6]\ntype = AngleSet\ntrigger1 = Time = 0\nvalue = 30\n"
+                                   "[State 9000, 7]\ntype = AngleAdd\ntrigger1 = Time = 0\nvalue = 15\n"
+                                   "[State 9000, 8]\ntype = AngleMul\ntrigger1 = Time = 0\nvalue = 2\n"
+                                   "[State 9000, 9]\ntype = AngleDraw\ntrigger1 = 1\nscale = 2,1\n"
+                                   "[State 9000, 10]\ntype = Trans\ntrigger1 = 1\ntrans = add\nalpha = 128,128\n"
+                                   "[State 9000, 11]\ntype = Offset\ntrigger1 = 1\nx = 5\ny = -3\n"
+                                   "[State 9000, 12]\ntype = EnvColor\ntrigger1 = Time = 0\nvalue = 255,0,0\n"
+                                   "time = 10\nunder = 1\n"
+                                   "[State 9000, 13]\ntype = VictoryQuote\ntrigger1 = Time = 0\nvalue = 3\n"
+                                   "[State 9000, 14]\ntype = PlaySnd\ntrigger1 = Time = 0\nvalue = 0,0\nchannel = 1\n"
+                                   "abspan = 160\nvolumescale = 50\n"
+                                   "[State 9000, 15]\ntype = StopSnd\ntrigger1 = Time = 0\nchannel = 1\n"
+                                   "[State 9000, 16]\ntype = MakeDust\ntrigger1 = 1\npos = 10,0\npos2 = -10,0\n"
+                                   "spacing = 3\n")
+                     .string() +
+                 "\n";
+        om::Character tester;
+        tester.load(sample("tester.def", ("[Info]\nname = tester\n[Files]\n" + files).c_str()), {"data"}, 1);
+        om::Match fight(tester, kfm);
+        om::Fighter& f = fight.fighter(0);
+        f.changeState(9000, 0);
+        fight.step(0, 0);
+        const auto& sounds = fight.events.sounds;
+        bool played = sounds.size() == 2 && sounds[0].channel == 1 && sounds[0].pan == 1 && sounds[0].volume == 0.5 &&
+                      sounds[1].action == om::Sound::Action::Stop && sounds[1].player == &f;
+        int random = f.vars[5].toInt();
+        check(f.life == 500 && f.power == 1234 && random >= 10 && random <= 12 && f.vars[11].toInt() == 7 &&
+                  f.vars[13].toInt() == 0 && f.attackMul == 2 && f.victoryQuote == 3,
+              "life, power, variables, attack and victory quote controllers");
+        check(f.angle == 90 && f.angleDraw && f.drawScaleX == 2 && f.trans == 'A' && f.transAlpha == 128 &&
+                  f.offsetX == 5 && f.offsetY == -3 && fight.events.envColor.time == 10 &&
+                  fight.events.envColor.under,
+              "drawing controllers");
+        check(played, "playsnd channel, abspan and volumescale, then stopsnd");
+        bool puffs = fight.sparks.size() == 2 && fight.sparks[0].dust && fight.sparks[0].x == f.x + 10 &&
+                     fight.sparks[1].x == f.x - 10;
+        fight.step(0, 0);
+        fight.step(0, 0);
+        bool spaced = fight.sparks.size() == 2;
+        fight.step(0, 0);
+        check(puffs && spaced && fight.sparks.size() == 4, "makedust at pos and pos2, every spacing ticks");
+        check(f.unsupported.empty(), "no unsupported controller");
+    }
 
     std::printf("%d failure(s)\n", failures);
     return failures ? 1 : 0;
