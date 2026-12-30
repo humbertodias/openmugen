@@ -679,6 +679,12 @@ void Fighter::execute(const Controller& c) {
         events.envColor.green = static_cast<int>(number(c, "value", 1, 255));
         events.envColor.blue = static_cast<int>(number(c, "value", 2, 255));
         events.envColor.under = integer("under", 0) != 0;
+    } else if (type == "makedust") {
+        if (time % std::max(1, integer("spacing", 1)) == 0) {
+            events.dust.emplace_back(x + number(c, "pos", 0, 0) * facing, y + number(c, "pos", 1, 0));
+            if (has("pos2"))
+                events.dust.emplace_back(x + number(c, "pos2", 0, 0) * facing, y + number(c, "pos2", 1, 0));
+        }
     } else if (type == "victoryquote") {
         victoryQuote = integer("value", -1);
     } else if (type == "stopsnd" || type == "sndpan") {

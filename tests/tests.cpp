@@ -262,7 +262,9 @@ int main() {
                                    "[State 9000, 13]\ntype = VictoryQuote\ntrigger1 = Time = 0\nvalue = 3\n"
                                    "[State 9000, 14]\ntype = PlaySnd\ntrigger1 = Time = 0\nvalue = 0,0\nchannel = 1\n"
                                    "abspan = 160\nvolumescale = 50\n"
-                                   "[State 9000, 15]\ntype = StopSnd\ntrigger1 = Time = 0\nchannel = 1\n")
+                                   "[State 9000, 15]\ntype = StopSnd\ntrigger1 = Time = 0\nchannel = 1\n"
+                                   "[State 9000, 16]\ntype = MakeDust\ntrigger1 = 1\npos = 10,0\npos2 = -10,0\n"
+                                   "spacing = 3\n")
                      .string() +
                  "\n";
         om::Character tester;
@@ -283,6 +285,13 @@ int main() {
                   fight.events.envColor.under,
               "drawing controllers");
         check(played, "playsnd channel, abspan and volumescale, then stopsnd");
+        bool puffs = fight.sparks.size() == 2 && fight.sparks[0].dust && fight.sparks[0].x == f.x + 10 &&
+                     fight.sparks[1].x == f.x - 10;
+        fight.step(0, 0);
+        fight.step(0, 0);
+        bool spaced = fight.sparks.size() == 2;
+        fight.step(0, 0);
+        check(puffs && spaced && fight.sparks.size() == 4, "makedust at pos and pos2, every spacing ticks");
         check(f.unsupported.empty(), "no unsupported controller");
     }
 

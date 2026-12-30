@@ -18,6 +18,7 @@ struct Spark {
     bool guarded;
     int anim;
     int facing;
+    bool dust = false;  // from MakeDust: drawn as a puff when fightfx.air has no animation for it
 };
 
 struct Bounds {

@@ -79,6 +79,8 @@ void Match::step(uint16_t firstKeys, uint16_t secondKeys) {
     separate();
     constrain();
 
+    for (const auto& [dustX, dustY] : events.dust) sparks.push_back({dustX, dustY, 0, false, 120, 1, true});
+    events.dust.clear();
     if (events.superPause > 0) {
         superPause = events.superPause;
         events.superPause = 0;

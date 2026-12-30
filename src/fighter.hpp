@@ -134,6 +134,7 @@ struct Events {
     PalFx allPalFx;  // AllPalFX: fighters and stage
     PalFx bgPalFx;   // BGPalFX: stage only
     EnvColor envColor;
+    std::vector<std::pair<double, double>> dust;  // MakeDust positions this tick, in world pixels
 };
 
 class Fighter : public Context {

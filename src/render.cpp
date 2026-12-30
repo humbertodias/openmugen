@@ -162,6 +162,17 @@ void drawScene(Video& video, Match& match, const Stage& stage, const Screenpack*
                 continue;
             }
         }
+        if (s.dust) {
+            // A gray puff that grows and fades over 16 ticks.
+            if (s.age >= 16) continue;
+            int radius = 2 + s.age / 2;
+            Uint8 alpha = static_cast<Uint8>(150 - s.age * 9);
+            for (int dy = -radius; dy <= 0; ++dy) {
+                int half = static_cast<int>(std::sqrt(static_cast<double>(radius * radius - dy * dy)));
+                video.fill(x - half, y + dy, half * 2 + 1, 1, {200, 190, 170, alpha});
+            }
+            continue;
+        }
         if (s.age > 12) continue;
         int reach = 4 + s.age;
         SDL_Color color{static_cast<Uint8>(s.guarded ? 90 : 255), static_cast<Uint8>(s.guarded ? 180 : 200),
