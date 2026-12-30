@@ -133,6 +133,9 @@ void Character::load(const std::filesystem::path& def, const std::vector<std::fi
     constants.emplace("movement.down.friction.threshold", ".05");
     constants.emplace("movement.stand.friction.threshold", "2");
     constants.emplace("data.liedown.time", "60");
+    constants.emplace("velocity.air.gethit.groundrecover", "-.15,-3.5");
+    constants.emplace("velocity.air.gethit.airrecover.mul", ".5,.2");
+    constants.emplace("velocity.air.gethit.airrecover.add", "0,-4.5");
 
     int time = 15;
     int buffer = 1;

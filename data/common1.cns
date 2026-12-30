@@ -507,6 +507,12 @@ trigger1 = SelfAnimExist(5050)
 trigger1 = anim != 5050
 value = 5050
 
+[State 5030, fall]
+type = ChangeState
+trigger1 = GetHitVar(fall)
+trigger1 = HitOver
+value = 5050
+
 [State 5030, recover]
 type = ChangeState
 trigger1 = !GetHitVar(fall)
@@ -526,6 +532,83 @@ type = ChangeState
 trigger1 = Pos y >= 0 && Vel y > 0
 value = 5100
 
+; Falling after a hit with fall = 1, and the state custom throws send their victim to.
+[Statedef 5050]
+type = A
+movetype = H
+physics = N
+
+[State 5050, anim]
+type = ChangeAnim
+trigger1 = Time = 0
+trigger1 = SelfAnimExist(5050)
+trigger1 = anim < 5050 || anim > 5052
+value = 5050
+
+[State 5050, gravity]
+type = VelAdd
+trigger1 = 1
+y = GetHitVar(yaccel)
+
+[State 5050, recover near ground]
+type = ChangeState
+trigger1 = alive
+trigger1 = CanRecover
+trigger1 = Command = "recovery"
+trigger1 = Vel y > 0 && Pos y >= -20
+value = 5200
+
+[State 5050, recover in the air]
+type = ChangeState
+trigger1 = alive
+trigger1 = CanRecover
+trigger1 = Command = "recovery"
+trigger1 = Vel y > 0
+value = 5210
+
+[State 5050, land]
+type = ChangeState
+trigger1 = Pos y >= 0 && Vel y > 0
+value = 5100
+
+; Tripped by a HitDef with ground.type = Trip.
+[Statedef 5070]
+type = A
+movetype = H
+physics = N
+velset = 0,0
+
+[State 5070, anim]
+type = ChangeAnim
+trigger1 = Time = 0
+value = ifelse(SelfAnimExist(5070), 5070, 5030)
+
+[State 5070, fly]
+type = ChangeState
+trigger1 = HitShakeOver
+value = 5071
+
+[Statedef 5071]
+type = A
+movetype = H
+physics = N
+
+[State 5071, push]
+type = HitVelSet
+trigger1 = Time = 0
+
+[State 5071, gravity]
+type = VelAdd
+trigger1 = 1
+y = GetHitVar(yaccel)
+
+[State 5071, land]
+type = ChangeState
+trigger1 = Pos y >= 0 && Vel y > 0
+value = 5100
+
+; Hitting the ground: fall.damage, the screen shake, then a bounce with fall.xvelocity and
+; fall.yvelocity.
 [Statedef 5100]
 type = L
 movetype = H
@@ -542,15 +625,54 @@ type = ChangeAnim
 trigger1 = Time = 0
 value = ifelse(SelfAnimExist(5100), 5100, 5110)
 
+[State 5100, damage]
+type = HitFallDamage
+trigger1 = Time = 0
+
+[State 5100, shake]
+type = FallEnvShake
+trigger1 = Time = 0
+
+[State 5100, bounce]
+type = HitFallVel
+trigger1 = AnimTime >= 0 || Time >= 3
+
 [State 5100, done]
 type = ChangeState
-trigger1 = AnimTime >= 0
+trigger1 = AnimTime >= 0 || Time >= 3
+value = ifelse(Vel y < 0, 5101, 5110)
+
+[Statedef 5101]
+type = L
+movetype = H
+physics = N
+
+[State 5101, anim]
+type = ChangeAnim
+trigger1 = Time = 0
+trigger1 = SelfAnimExist(5101)
+value = 5101
+
+[State 5101, gravity]
+type = VelAdd
+trigger1 = 1
+y = const(movement.down.bounce.yaccel)
+
+[State 5101, land]
+type = ChangeState
+trigger1 = Pos y >= 0 && Vel y > 0
 value = 5110
 
 [Statedef 5110]
 type = L
 movetype = H
 physics = N
+velset = 0,0
+
+[State 5110, ground]
+type = PosSet
+trigger1 = Time = 0
+y = 0
 
 [State 5110, anim]
 type = ChangeAnim
@@ -586,3 +708,51 @@ type = ChangeState
 trigger1 = AnimTime >= 0
 value = 0
 ctrl = 1
+
+; Recovering from a fall near the ground: a short hop, then the usual landing.
+[Statedef 5200]
+type = A
+movetype = I
+physics = A
+ctrl = 0
+
+[State 5200, anim]
+type = ChangeAnim
+trigger1 = Time = 0
+value = ifelse(SelfAnimExist(5200), 5200, 41)
+
+[State 5200, hop]
+type = VelSet
+trigger1 = Time = 0
+x = const(velocity.air.gethit.groundrecover.x)
+y = const(velocity.air.gethit.groundrecover.y)
+
+; Recovering from a fall in the air.
+[Statedef 5210]
+type = A
+movetype = I
+physics = A
+ctrl = 0
+
+[State 5210, anim]
+type = ChangeAnim
+trigger1 = Time = 0
+value = ifelse(SelfAnimExist(5210), 5210, 41)
+
+[State 5210, slow]
+type = VelMul
+trigger1 = Time = 0
+x = const(velocity.air.gethit.airrecover.mul.x)
+y = const(velocity.air.gethit.airrecover.mul.y)
+
+[State 5210, hop]
+type = VelAdd
+trigger1 = Time = 0
+x = const(velocity.air.gethit.airrecover.add.x)
+y = const(velocity.air.gethit.airrecover.add.y)
+
+[State 5210, safe]
+type = NotHitBy
+trigger1 = Time < 10
+value = SCA
+time = 1

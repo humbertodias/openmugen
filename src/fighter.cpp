@@ -383,7 +383,7 @@ void Fighter::startHitDef(const Controller& c) {
     std::string anim = lower(text(c, "animtype"));
     d.animType = anim.empty() ? 0 : anim[0] == 'm' ? 1 : anim[0] == 'l' ? 0 : 2;
     std::string ground = lower(text(c, "ground.type"));
-    d.groundType = !ground.empty() && ground[0] == 'l' ? 2 : 1;
+    d.groundType = ground.empty() ? 1 : ground[0] == 'l' ? 2 : ground[0] == 't' ? 3 : 1;
     d.fall = number(c, "fall", 0, 0) != 0;
     d.hitSoundGroup = static_cast<int>(number(c, "hitsound", 0, -1));
     d.hitSoundNumber = static_cast<int>(number(c, "hitsound", 1, 0));

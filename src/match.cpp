@@ -178,6 +178,7 @@ void Match::applyHit(Fighter& a, Fighter& d, bool guarded) {
         d.getHit.yvel = air ? h.airVelY : h.groundVelY;
         if (launched && d.getHit.yvel == 0) d.getHit.yvel = h.airVelY != 0 ? h.airVelY : -4;
         if (h.p2State >= 0) d.changeState(h.p2State, 0);
+        else if (h.groundType == 3 && !air) d.changeState(5070, 0);
         else d.changeState(launched ? 5020 : d.stateType == 'C' ? 5010 : 5000, 0);
     }
     if (h.p1State >= 0) a.changeState(h.p1State);
