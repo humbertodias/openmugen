@@ -15,7 +15,7 @@ endif()
 if(EMSCRIPTEN)
     # Web build: SDL2 comes from the Emscripten ports and exceptions use native Wasm exceptions.
     set(OM_WEB_FLAGS -sUSE_SDL=2 -fwasm-exceptions)
-    set(OM_MAIN src/main_wasm.cpp)
+    set(OM_MAIN src/main_web.cpp)
 else()
     find_package(SDL2 REQUIRED)
     set(OM_MAIN src/main.cpp)
