@@ -14,6 +14,7 @@
 #include "screenpack.hpp"
 #include "settings.hpp"
 #include "stage.hpp"
+#include "storyboard.hpp"
 
 namespace {
 
@@ -640,6 +641,36 @@ int main() {
         plain.fighter(0).x = -900;
         plain.step(0, 0);
         check(plain.zoom == 1 && plain.fighter(0).x > -360, "no zoom by default");
+    }
+
+    // Storyboards: Kung Fu Man's intro, scenes carrying clearcolor and layerall.pos, fades, skipping.
+    {
+        om::Character kfm;
+        kfm.load("data/kfm/kfm.def", {"data"}, 1);
+        check(kfm.intro.filename() == "intro.def" && kfm.ending.filename() == "ending.def",
+              "[Arcade] names the storyboards");
+        om::Storyboard intro;
+        intro.load(kfm.intro);
+        const auto& scenes = intro.scenes;
+        check(scenes.size() == 5 && scenes[1].clearColor == std::array<int, 3>{255, 255, 255} &&
+                  scenes[4].layers.size() == 3 && scenes[4].layers[1].x == 160 + 53 &&
+                  scenes[4].layers[1].y == 85 && scenes[4].endTime == 600 && intro.sprites.find(40, 0),
+              "storyboard scenes, layers and sprites load, clearcolor and layerall.pos carry over");
+        om::StoryPlayer player(intro);
+        std::array<int, 3> color{};
+        int start = player.fade(color);
+        bool black = color == std::array<int, 3>{0, 0, 0};
+        for (int i = 0; i < 60; ++i) player.step(false);
+        int clear = player.fade(color);
+        for (int i = 0; i < 239; ++i) player.step(false);
+        int late = player.fade(color);
+        bool white = color == std::array<int, 3>{255, 255, 255};
+        player.step(false);
+        check(start == 255 && black && clear == 0 && late == 255 && white && player.sceneNumber() == 1 &&
+                  player.tick() == 0,
+              "storyboard fades in from black, out to white, then the next scene");
+        player.step(true);
+        check(player.finished(), "a storyboard can be skipped");
     }
 
     std::printf("%d failure(s)\n", failures);

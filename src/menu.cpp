@@ -294,6 +294,13 @@ void Game::leaveFight() {
         teams_[0].life[0] = teams_[0].life[1] = 0;
         nextOpponent();
         beginVersus();
+    } else if (mode_ == Mode::Arcade && winner == 0) {
+        // The whole roster beaten: player 1's ending, then the title.
+        const Character* hero = character(teams_[0].members.empty() ? pick_[0] : teams_[0].members[0], 1);
+        playStory(hero ? hero->ending : std::filesystem::path(), [this] {
+            screen_ = Screen::Title;
+            ticks_ = 0;
+        });
     } else if (solo()) {
         screen_ = Screen::Title;
     } else {
@@ -320,12 +327,65 @@ void Game::nextOpponent() {
         if (!home.empty() && stages_[i] == resolveFile(settings.mugen, home)) stageIndex_ = static_cast<int>(i) + 1;
 }
 
+void Game::playStory(const std::filesystem::path& def, std::function<void()> then) {
+    auto story = std::make_unique<Storyboard>();
+    try {
+        if (def.empty() || !std::filesystem::exists(def)) throw std::runtime_error("no storyboard");
+        story->load(def);
+        if (story->scenes.empty()) throw std::runtime_error("empty storyboard");
+    } catch (const std::exception&) {
+        return then();
+    }
+    story_ = std::move(story);
+    storyPlayer_ = std::make_unique<StoryPlayer>(*story_);
+    afterStory_ = std::move(then);
+    screen_ = Screen::Story;
+    ticks_ = 0;
+}
+
+// The scene's clear color, its layers' animations at their positions, then the fade over everything.
+void Game::drawStory(Video& video) {
+    const Storyboard::Scene* scene = storyPlayer_ ? storyPlayer_->scene() : nullptr;
+    if (!scene) return;
+    double k = video.height / 240.0;
+    double left = (video.width - 320 * k) / 2;
+    auto [r, g, b] = scene->clearColor;
+    video.fill(0, 0, video.width, video.height,
+               {static_cast<Uint8>(r), static_cast<Uint8>(g), static_cast<Uint8>(b), 255});
+    int tick = storyPlayer_->tick();
+    for (const Storyboard::Layer& layer : scene->layers) {
+        if (tick < layer.start || (layer.end >= 0 && tick >= layer.end)) continue;
+        auto it = story_->animations.find(layer.anim);
+        if (it == story_->animations.end() || it->second.frames.empty()) continue;
+        Frame frame = it->second.sample(tick - layer.start);
+        const Sprite* s = frame.group < 0 ? nullptr : story_->sprites.find(frame.group, frame.number);
+        if (!s) continue;
+        Look look;
+        look.flipH = frame.flipH;
+        look.flipV = frame.flipV;
+        look.scaleX = look.scaleY = k;
+        look.blend = frame.additive ? Blend::Add : Blend::Normal;
+        look.alpha = std::clamp(frame.alpha, 0, 255);
+        video.draw(*s, left + (layer.x + frame.x) * k, (layer.y + frame.y) * k, look);
+    }
+    std::array<int, 3> color{};
+    int alpha = storyPlayer_->fade(color);
+    if (alpha > 0)
+        video.fill(0, 0, video.width, video.height,
+                   {static_cast<Uint8>(color[0]), static_cast<Uint8>(color[1]), static_cast<Uint8>(color[2]),
+                    static_cast<Uint8>(alpha)});
+}
+
 void Game::restart() {
     if (match_) rounds_ = std::make_unique<Rounds>(fight_, *match_, settings.rounds, false, mode_ == Mode::Training);
 }
 
 void Game::back() {
     if (pending_) return;
+    if (screen_ == Screen::Story) {
+        if (storyPlayer_) storyPlayer_->step(true);
+        return;
+    }
     if (screen_ == Screen::Title) {
         sound("title info.cancel.snd");
         quit_ = true;
@@ -424,6 +484,16 @@ void Game::step(Keys keys) {
             if (ticks_ >= system_.number("vs screen.time", 0, 150) ||
                 (ticks_ > 10 && ((pressed[0] | pressed[1]) & confirm)))
                 go([this] { beginFight(true); });
+            break;
+        case Screen::Story:
+            if (storyPlayer_) storyPlayer_->step((pressed[0] | pressed[1]) & confirm);
+            if (!storyPlayer_ || storyPlayer_->finished()) {
+                auto then = std::move(afterStory_);
+                afterStory_ = nullptr;
+                storyPlayer_.reset();
+                story_.reset();
+                if (then) then();
+            }
             break;
         case Screen::Fight: {
             uint16_t first = computer(0) ? think(0) : keys.first;
@@ -590,7 +660,9 @@ void Game::stepSelect(uint16_t first, uint16_t second) {
                 for (size_t i = order_.size(); i > 1 && mode_ == Mode::Survival; --i)
                     std::swap(order_[i - 1], order_[randomBelow(static_cast<int>(i))]);
                 nextOpponent();
-                beginVersus();
+                const Character* hero = character(teams_[0].members[0], 1);
+                if (mode_ == Mode::Arcade && hero) playStory(hero->intro, [this] { beginVersus(); });
+                else beginVersus();
             });
         }
     } else {
@@ -634,6 +706,9 @@ void Game::draw(Video& video, bool boxes) {
     switch (screen_) {
         case Screen::Title:
             drawTitle(video);
+            break;
+        case Screen::Story:
+            drawStory(video);
             break;
         case Screen::Options:
             drawOptions(video);

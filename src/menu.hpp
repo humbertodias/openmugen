@@ -17,6 +17,7 @@
 #include "round.hpp"
 #include "screenpack.hpp"
 #include "settings.hpp"
+#include "storyboard.hpp"
 #include "stage.hpp"
 #include "video.hpp"
 
@@ -55,7 +56,7 @@ public:
     void drawMatch(Video& video, Match& match, const std::string& stage, int ticks, bool boxes);
     const SoundFile* commonSounds() const { return fight_.common.waves.empty() ? nullptr : &fight_.common; }
     const char* screenName() const {
-        const char* names[] = {"TITLE", "SELECT", "VERSUS", "FIGHT", "OPTIONS"};
+        const char* names[] = {"TITLE", "SELECT", "VERSUS", "FIGHT", "OPTIONS", "STORY"};
         return names[static_cast<int>(screen_)];
     }
     int canvasWidth() const { return system_.width(); }
@@ -63,7 +64,7 @@ public:
     Settings settings;
 
 private:
-    enum class Screen { Title, Select, Versus, Fight, Options };
+    enum class Screen { Title, Select, Versus, Fight, Options, Story };
     struct Entry {
         std::string name;
         std::filesystem::path def;
@@ -136,6 +137,12 @@ private:
     int arena_ = 0;          // the stage of the current fight, kept between turns
     bool turnsMatch() const { return teams_[0].mode == TeamMode::Turns || teams_[1].mode == TeamMode::Turns; }
     void stepTeamMenu(int side, uint16_t pressed);
+    // Plays a storyboard, then goes on with then; without a readable one, goes on at once.
+    void playStory(const std::filesystem::path& def, std::function<void()> then);
+    void drawStory(Video& video);
+    std::unique_ptr<Storyboard> story_;
+    std::unique_ptr<StoryPlayer> storyPlayer_;
+    std::function<void()> afterStory_;
     void drawTeam(Video& video, int side, int scale);
     std::string error_;
     bool quit_ = false;

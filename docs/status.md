@@ -14,7 +14,7 @@
 | Stages     | Normal, parallax and animated BGs, shadows, reflections, vertical follow, zoom (zoomin, zoomout, startzoom) | |
 | Sound      | SND effects, announcer and K.O. sounds                     | Music |
 | Interface  | Title, select, VS, options, rounds, lifebars, combo counter, FNT v1/v2 fonts | Survival co-op, Turns lifebar |
-| Extras     | CPU opponent, CNS AI through AILevel                       | Storyboards, HD characters and stages |
+| Extras     | CPU opponent, CNS AI through AILevel, intro and ending storyboards | HD characters and stages |
 
 ## Roadmap
 

@@ -46,6 +46,8 @@ struct Character {
     SoundFile sounds;
     std::set<std::string> problems;
     bool hasAI = false;  // some trigger reads AILevel: the character plays as the CPU on its own
+    std::filesystem::path intro;   // [Arcade] intro.storyboard, played before the first Arcade match
+    std::filesystem::path ending;  // [Arcade] ending.storyboard, played after the last one is won
 
     void load(const std::filesystem::path& def, const std::vector<std::filesystem::path>& data, int palette);
     double constant(const std::string& key, double fallback = 0) const;
