@@ -12,6 +12,8 @@
 | Kicks (a, b, c)   | `J` `K` `L`     | Keypad `1` `2` `3` |
 | Start             | `Enter`         | Keypad `Enter`     |
 
+Tap forward twice to run (hold forward to keep running, up to jump further) and back twice to hop back.
+
 Gamepads are supported soon.
 
 | Key   | Function                              |

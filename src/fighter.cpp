@@ -183,6 +183,10 @@ void Fighter::builtinTransitions() {
     }
     sysvars[9] = Value::of(false);
 
+    if (stateNo == 100 && up) {  // a running jump
+        changeState(40);
+        return;
+    }
     bool grounded = stateNo == 0 || stateNo == 20 || (stateNo >= 10 && stateNo <= 12);
     if (!grounded) return;
     if (opponent && !noAutoTurn && std::fabs(opponent->x - x) > 1) {
@@ -192,10 +196,15 @@ void Fighter::builtinTransitions() {
             changeAnim(stateType == 'C' ? 6 : 5);
         }
     }
+    auto has = [&](int state) { return character.states.count(state) != 0; };
     if (up) {
         changeState(40);
     } else if (down) {
         if (stateType == 'S') changeState(10);
+    } else if (stateType == 'S' && command("FF") && has(100)) {
+        changeState(100);  // run forward, as MUGEN does on its own for the required FF command
+    } else if (stateType == 'S' && command("BB") && has(105)) {
+        changeState(105);  // hop back, for BB
     } else if (stateType == 'C') {
         if (stateNo != 12) changeState(12);
     } else if (forward != back) {
@@ -444,7 +453,9 @@ void Fighter::advance() {
     if ((physics == 'S' || physics == 'C') && std::fabs(vx) < 0.05) vx = 0;
     if (physics == 'A' && y >= 0 && vy > 0 && moveType != 'H') {
         y = vy = vx = 0;
-        changeState(stateNo == 132 || stateNo == 154 || stateNo == 155 ? 130 : 52);
+        int landing = stateNo == 132 || stateNo == 154 || stateNo == 155 ? 130 : 52;
+        if (stateNo == 105 && character.states.count(106)) landing = 106;  // the hop back has its own landing
+        changeState(landing);
     }
     auto it = character.animations.find(anim);
     if (it != character.animations.end()) animTick = it->second.wrap(animTick + 1);

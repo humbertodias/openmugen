@@ -45,12 +45,30 @@ expect.top = 80..88
 expect.len = 40..48
 expect.end = 0
 
-[case no run]
-input = 6 x2, 5 x2, 6 x20 ; F, F: KFM has no run animation (100), so it walks
-expect.nostate = 100
+[case run]
+input = 6 x2, 5 x2, 6 x20 ; F, F, then forward held: runs (100), faster than walking
+expect.state = 100
 expect.damage = 0
-expect.dx = 35..43
+expect.dx = 65..73
 expect.top = 0..4
+expect.len = 21..29
+expect.end = 0
+
+[case running jump]
+input = 6 x2, 5 x2, 6 x10, 9 x3, 6 x40 ; jumping out of the run goes further than a forward jump
+expect.state = 100
+expect.damage = 0
+expect.dx = 175..183
+expect.top = 80..88
+expect.len = 54..62
+expect.end = 0
+
+[case hop back]
+input = 4 x2, 5 x2, 4 x2 ; B, B: a short hop backwards (105), landing in 106
+expect.state = 105 106
+expect.damage = 0
+expect.dx = -97..-89
+expect.top = 14..22
 expect.len = 21..29
 expect.end = 0
 
