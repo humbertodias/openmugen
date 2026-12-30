@@ -367,3 +367,235 @@ time = 1
 ; This part is an extension of the CNS. "State -1" is a special state
 ; that is executed once every game-tick, regardless of what other state
 ; you are in.
+
+;===========================================================================
+; State entries. Specials come first: the first ChangeState that fires wins,
+; and a special leaves ctrl = 0, so the normal moves below cannot follow it.
+; The normal moves are the same as the engine's data/default.cmd, which is
+; only used by characters without a [Statedef -1] of their own.
+;===========================================================================
+[Statedef -1]
+
+;---------------------------------------------------------------------------
+; Hypers (1000 power)
+
+[State -1, Triple Kung Fu Palm]
+type = ChangeState
+value = 3000
+triggerall = command = "TripleKFPalm"
+triggerall = power >= 1000
+trigger1 = statetype != A
+trigger1 = ctrl
+
+[State -1, Smash Kung Fu Upper]
+type = ChangeState
+value = 3050
+triggerall = command = "SmashKFUpper"
+triggerall = power >= 1000
+trigger1 = statetype != A
+trigger1 = ctrl
+
+;---------------------------------------------------------------------------
+; Fast versions, two buttons (330 power)
+
+[State -1, Fast Kung Fu Upper]
+type = ChangeState
+value = 1120
+triggerall = command = "upper_xy"
+triggerall = power >= 330
+trigger1 = statetype != A
+trigger1 = ctrl
+
+[State -1, Fast Kung Fu Palm]
+type = ChangeState
+value = 1020
+triggerall = command = "QCF_xy"
+triggerall = power >= 330
+trigger1 = statetype != A
+trigger1 = ctrl
+
+[State -1, Fast Kung Fu Blow]
+type = ChangeState
+value = 1220
+triggerall = command = "QCB_xy"
+triggerall = power >= 330
+trigger1 = statetype != A
+trigger1 = ctrl
+
+[State -1, Fast Kung Fu Knee]
+type = ChangeState
+value = 1070
+triggerall = command = "QCF_ab"
+triggerall = power >= 330
+trigger1 = statetype != A
+trigger1 = ctrl
+
+;---------------------------------------------------------------------------
+; Specials
+
+[State -1, Light Kung Fu Upper]
+type = ChangeState
+value = 1100
+triggerall = command = "upper_x"
+trigger1 = statetype != A
+trigger1 = ctrl
+
+[State -1, Strong Kung Fu Upper]
+type = ChangeState
+value = 1110
+triggerall = command = "upper_y"
+trigger1 = statetype != A
+trigger1 = ctrl
+
+[State -1, Light Kung Fu Palm]
+type = ChangeState
+value = 1000
+triggerall = command = "QCF_x"
+trigger1 = statetype != A
+trigger1 = ctrl
+
+[State -1, Strong Kung Fu Palm]
+type = ChangeState
+value = 1010
+triggerall = command = "QCF_y"
+trigger1 = statetype != A
+trigger1 = ctrl
+
+[State -1, Light Kung Fu Blow]
+type = ChangeState
+value = 1200
+triggerall = command = "QCB_x"
+trigger1 = statetype != A
+trigger1 = ctrl
+
+[State -1, Strong Kung Fu Blow]
+type = ChangeState
+value = 1210
+triggerall = command = "QCB_y"
+trigger1 = statetype != A
+trigger1 = ctrl
+
+[State -1, Light Kung Fu Knee]
+type = ChangeState
+value = 1050
+triggerall = command = "QCF_a"
+trigger1 = statetype != A
+trigger1 = ctrl
+
+[State -1, Strong Kung Fu Knee]
+type = ChangeState
+value = 1060
+triggerall = command = "QCF_b"
+trigger1 = statetype != A
+trigger1 = ctrl
+
+;---------------------------------------------------------------------------
+; Kung Fu Throw: forward or back + y, close to a standing opponent
+
+[State -1, Kung Fu Throw]
+type = ChangeState
+value = 800
+triggerall = command = "y"
+triggerall = statetype = S
+triggerall = ctrl
+triggerall = stateno != 100
+triggerall = p2bodydist x < 3
+triggerall = p2statetype != A
+triggerall = p2movetype != H
+trigger1 = command = "holdfwd"
+trigger2 = command = "holdback"
+
+;---------------------------------------------------------------------------
+; Normal moves
+
+[State -1, stand light punch]
+type = ChangeState
+value = 200
+triggerall = command = "x"
+triggerall = command != "holddown"
+trigger1 = statetype = S
+trigger1 = ctrl
+
+[State -1, stand strong punch]
+type = ChangeState
+value = 210
+triggerall = command = "y"
+triggerall = command != "holddown"
+trigger1 = statetype = S
+trigger1 = ctrl
+
+[State -1, stand light kick]
+type = ChangeState
+value = 230
+triggerall = command = "a"
+triggerall = command != "holddown"
+trigger1 = statetype = S
+trigger1 = ctrl
+
+[State -1, stand strong kick]
+type = ChangeState
+value = 240
+triggerall = command = "b"
+triggerall = command != "holddown"
+trigger1 = statetype = S
+trigger1 = ctrl
+
+[State -1, crouch light punch]
+type = ChangeState
+value = 400
+triggerall = command = "x"
+triggerall = command = "holddown"
+trigger1 = statetype = C
+trigger1 = ctrl
+
+[State -1, crouch strong punch]
+type = ChangeState
+value = 410
+triggerall = command = "y"
+triggerall = command = "holddown"
+trigger1 = statetype = C
+trigger1 = ctrl
+
+[State -1, crouch light kick]
+type = ChangeState
+value = 430
+triggerall = command = "a"
+triggerall = command = "holddown"
+trigger1 = statetype = C
+trigger1 = ctrl
+
+[State -1, crouch strong kick]
+type = ChangeState
+value = 440
+triggerall = command = "b"
+triggerall = command = "holddown"
+trigger1 = statetype = C
+trigger1 = ctrl
+
+[State -1, air light punch]
+type = ChangeState
+value = 600
+triggerall = command = "x"
+trigger1 = statetype = A
+trigger1 = ctrl
+
+[State -1, air strong punch]
+type = ChangeState
+value = 610
+triggerall = command = "y"
+trigger1 = statetype = A
+trigger1 = ctrl
+
+[State -1, air light kick]
+type = ChangeState
+value = 630
+triggerall = command = "a"
+trigger1 = statetype = A
+trigger1 = ctrl
+
+[State -1, air strong kick]
+type = ChangeState
+value = 640
+triggerall = command = "b"
+trigger1 = statetype = A
+trigger1 = ctrl

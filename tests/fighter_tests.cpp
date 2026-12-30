@@ -234,7 +234,8 @@ void writeRecording(const std::filesystem::path& file, const std::vector<std::ve
         lines.push_back(line);
     }
     std::vector<std::string> out;
-    int current = -1;
+    int current = -1;  // index of the case being copied, -1 outside a case
+    int seen = 0;      // cases met so far
     auto flush = [&]() {
         if (current < 0) return;
         size_t blanks = 0;
@@ -249,10 +250,11 @@ void writeRecording(const std::filesystem::path& file, const std::vector<std::ve
         std::string stripped = om::stripLine(l);
         if (!stripped.empty() && stripped.front() == '[') {
             flush();
-            current = om::lower(stripped).rfind("[case", 0) == 0 ? current + 1 : -1;
-            if (current >= 0 && current >= static_cast<int>(cases.size())) current = -1;
-        } else if (current >= 0 && om::lower(stripped).rfind("expect.", 0) == 0) {
-            continue;
+            current = om::lower(stripped).rfind("[case", 0) == 0 ? seen++ : -1;
+            if (current >= static_cast<int>(cases.size())) current = -1;
+        } else if (current >= 0 && om::lower(stripped).rfind("expect.", 0) == 0 &&
+                   om::lower(stripped).rfind("expect.nostate", 0) != 0) {
+            continue;  // replaced by the measured values; nostate cannot be measured, so it stays
         }
         out.push_back(l);
     }
