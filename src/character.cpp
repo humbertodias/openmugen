@@ -1,0 +1,151 @@
+// OpenMugen: created in 2004 by Sahin Vardar, revived in 2025 by Humberto Dias.
+// C++20 engine, 2026, by TheVixcho.
+// SPDX-License-Identifier: MIT
+
+#include "character.hpp"
+
+#include <iterator>
+
+#include "text.hpp"
+
+namespace om {
+
+namespace {
+
+ExprPtr tryCompile(const std::string& source, std::set<std::string>* problems) {
+    try {
+        return compile(source);
+    } catch (const std::exception&) {
+        if (problems) problems->insert("expression: " + source);
+        return nullptr;
+    }
+}
+
+Param makeParam(const std::string& raw) {
+    Param p;
+    p.raw = raw;
+    for (const std::string& part : splitList(raw))
+        p.values.push_back(part.empty() ? nullptr : tryCompile(part, nullptr));
+    return p;
+}
+
+}
+
+double Character::constant(const std::string& key, double fallback) const {
+    if (key == "velocity.jump.y") return constant("velocity.jump.neu.y", fallback);
+    auto direct = constants.find(key);
+    if (direct != constants.end()) return numberAt(splitList(direct->second), 0, fallback);
+    size_t dot = key.rfind('.');
+    if (dot == std::string::npos) return fallback;
+    std::string axis = key.substr(dot + 1);
+    auto base = constants.find(key.substr(0, dot));
+    if (base == constants.end()) return fallback;
+    size_t index = axis == "y" ? 1 : 0;
+    auto list = splitList(base->second);
+    return numberAt(list, index, fallback);
+}
+
+void Character::loadStates(const std::filesystem::path& path) {
+    std::set<int> fresh;
+    int current = 0;
+    bool open = false;
+    for (const Section& section : parseIni(path)) {
+        const std::string& title = section.title;
+        if (title == "data" || title == "size" || title == "velocity" || title == "movement") {
+            for (const auto& e : section.entries) constants.emplace(title + "." + e.first, e.second);
+            continue;
+        }
+        if (title.rfind("statedef", 0) == 0) {
+            current = std::atoi(title.c_str() + 8);
+            bool exists = states.count(current) != 0;
+            open = !exists || current < 0 || fresh.count(current);
+            if (!open) continue;
+            fresh.insert(current);
+            StateDef& def = states[current];
+            def.number = current;
+            for (const auto& e : section.entries) def.params.emplace(e.first, makeParam(e.second));
+            continue;
+        }
+        if (title.rfind("state ", 0) != 0 || !open) continue;
+        Controller c;
+        for (const auto& e : section.entries) {
+            if (e.first == "type") {
+                c.type = lower(e.second);
+            } else if (e.first == "triggerall") {
+                c.all.push_back(tryCompile(e.second, &problems));
+            } else if (e.first.rfind("trigger", 0) == 0) {
+                c.groups[std::atoi(e.first.c_str() + 7)].push_back(tryCompile(e.second, &problems));
+            } else if (e.first == "persistent") {
+                c.persistent = std::atoi(e.second.c_str());
+            } else if (e.first == "ignorehitpause") {
+                c.ignoreHitPause = std::atoi(e.second.c_str()) != 0;
+            } else {
+                c.params.emplace(e.first, makeParam(e.second));
+            }
+        }
+        if (!c.type.empty()) states[current].controllers.push_back(std::move(c));
+    }
+}
+
+void Character::load(const std::filesystem::path& def, const std::vector<std::filesystem::path>& data, int palette) {
+    std::filesystem::path base = def.parent_path();
+    std::map<std::string, std::string> files;
+    std::vector<std::string> preferred;
+    for (const Section& section : parseIni(def)) {
+        if (section.title == "info") name = unquote(section.get("displayname", section.get("name", "?")));
+        if (section.title == "info" && !section.get("pal.defaults").empty())
+            preferred = splitList(section.get("pal.defaults"));
+        if (section.title == "files")
+            for (const auto& e : section.entries) files.emplace(e.first, e.second);
+    }
+    for (const char* required : {"sprite", "anim", "cmd", "cns"})
+        if (files[required].empty()) throw std::runtime_error(def.string() + " has no '" + required + "' file");
+
+    sprites.load(resolveFile(base, files["sprite"]));
+    palette = static_cast<int>(numberAt(preferred, palette - 1, palette));
+    std::string act = files["pal" + std::to_string(palette)];
+    if (!act.empty() && std::filesystem::exists(resolveFile(base, act))) sprites.applyPalette(resolveFile(base, act));
+    else sprites.selectPalette(palette);
+    animations = loadAnimations(resolveFile(base, files["anim"]));
+    if (!files["sound"].empty()) sounds.load(resolveFile(base, files["sound"]));
+
+    std::set<std::string> seen;
+    auto addStates = [&](const std::string& file) {
+        if (file.empty() || !seen.insert(lower(file)).second) return;
+        loadStates(resolveFile(base, file));
+    };
+    addStates(files["cns"]);
+    addStates(files["st"]);
+    for (int i = 0; i < 10; ++i) addStates(files["st" + std::to_string(i)]);
+    addStates(files["cmd"]);
+    if (!files["stcommon"].empty()) {
+        std::filesystem::path common = resolveFile(base, files["stcommon"]);
+        for (const auto& folder : data)
+            if (!std::filesystem::exists(common)) common = resolveFile(folder, files["stcommon"]);
+        if (std::filesystem::exists(common)) loadStates(common);
+    }
+    loadStates(resolveFile(data.back(), "common1.cns"));
+    if (!states.count(-1)) loadStates(resolveFile(data.back(), "default.cmd"));
+
+    constants.emplace("movement.down.bounce.offset", "0,20");
+    constants.emplace("movement.down.bounce.yaccel", ".4");
+    constants.emplace("movement.down.bounce.groundlevel", "12");
+    constants.emplace("movement.down.friction.threshold", ".05");
+    constants.emplace("movement.stand.friction.threshold", "2");
+    constants.emplace("data.liedown.time", "60");
+
+    int time = 15;
+    int buffer = 1;
+    for (const Section& section : parseIni(resolveFile(base, files["cmd"]))) {
+        if (section.title == "defaults") {
+            time = std::atoi(section.get("command.time", "15").c_str());
+            buffer = std::atoi(section.get("command.buffer.time", "1").c_str());
+        }
+        if (section.title != "command") continue;
+        commands.push_back(parseCommand(unquote(section.get("name")), section.get("command"),
+                                        std::atoi(section.get("time", std::to_string(time)).c_str()),
+                                        std::atoi(section.get("buffer.time", std::to_string(buffer)).c_str())));
+    }
+}
+
+}

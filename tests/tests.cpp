@@ -1,0 +1,175 @@
+// OpenMugen: created in 2004 by Sahin Vardar, revived in 2025 by Humberto Dias.
+// C++20 engine, 2026, by TheVixcho.
+// SPDX-License-Identifier: MIT
+
+#include <cstdio>
+#include <fstream>
+
+#include "character.hpp"
+#include "match.hpp"
+#include "screenpack.hpp"
+#include "stage.hpp"
+
+namespace {
+
+int failures = 0;
+
+void check(bool ok, const char* what) {
+    std::printf("%s %s\n", ok ? "ok  " : "FAIL", what);
+    if (!ok) ++failures;
+}
+
+struct Fake : om::Context {
+    om::Value trigger(const std::string& name, const std::vector<om::Value>& args) override {
+        if (name == "time") return om::Value::of(7);
+        if (name == "statetype") return om::Value::of(static_cast<int>('S'));
+        if (name == "animelemtime") return om::Value::of(args[0].toInt() == 3 ? 0 : -5);
+        if (name == "vel.x") return om::Value::real(2.5);
+        return om::Value::of(0);
+    }
+    bool command(const std::string& name) override { return name == "holdfwd"; }
+    om::Value constant(const std::string&) override { return om::Value::real(1.5); }
+};
+
+double eval(const char* source) {
+    Fake fake;
+    return om::compile(source)->eval(fake).v;
+}
+
+std::filesystem::path sample(const char* name, const char* text) {
+    std::filesystem::path path = std::filesystem::temp_directory_path() / name;
+    std::ofstream(path) << text;
+    return path;
+}
+
+void idle(om::Match& match, int ticks, uint16_t first = 0, uint16_t second = 0) {
+    for (int i = 0; i < ticks; ++i) match.step(first, second);
+}
+
+}
+
+int main() {
+    check(eval("1 + 2 * 3") == 7, "operator precedence");
+    check(eval("7 / 2") == 3, "integer division");
+    check(eval("7 / 2.0") == 3.5, "float division");
+    check(eval("time = [5,9]") == 1, "inclusive range");
+    check(eval("time = (7,9]") == 0, "exclusive range");
+    check(eval("(time = 7) && statetype = S") == 1, "state letters");
+    check(eval("statetype != A") == 1, "state letter inequality");
+    check(eval("command = \"holdfwd\" && command != \"holdback\"") == 1, "command triggers");
+    check(eval("animelem = 3") == 1, "animelem");
+    check(eval("animelem = 4, >= 0") == 0, "animelem with operator");
+    check(eval("vel x > 2 && const(velocity.walk.fwd.x) = 1.5") == 1, "axis selector and const");
+    check(eval("ifelse(time < 0, 1, -2)") == -2, "ifelse");
+
+    om::Command motion = om::parseCommand("qcf", "~D, DF, F, x", 15, 1);
+    om::InputHistory history;
+    for (uint16_t keys : {om::KeyDown, om::KeyDown, static_cast<om::Key>(om::KeyDown | om::KeyRight), om::KeyRight})
+        history.push(keys, 1);
+    history.push(om::KeyRight | om::KeyX, 1);
+    check(history.matches(motion), "quarter circle forward");
+    history.clear();
+    for (uint16_t keys : {om::KeyDown, om::KeyRight}) history.push(keys, 1);
+    check(!history.matches(motion), "incomplete motion is rejected");
+
+    om::Character kfm;
+    kfm.load("data/kfm/kfm.def", {"data"}, 1);
+    check(kfm.sprites.size() > 100, "SFF sprites loaded");
+    check(kfm.sprites.find(0, 0) != nullptr, "standing sprite");
+    check(kfm.animations.count(0) && kfm.animations.count(200), "AIR animations loaded");
+    check(!kfm.sounds.waves.empty(), "SND sounds loaded");
+    check(kfm.states.count(200) && kfm.states.count(5000) && kfm.states.count(-1), "states loaded");
+    check(!kfm.commands.empty(), "commands loaded");
+
+    om::Stage stage;
+    stage.load(sample("om_stage.def",
+                      "[BGdef]\n[BG back]\ntype = normal\nspriteno = 0,0\n"
+                      "[BG front]\ntype = normal\nspriteno = 1,0\ntrans = add\nlayerno = 1\n"));
+    check(stage.layers.size() == 2 && !stage.layers[0].masked && stage.layers[1].masked && stage.layers[1].front,
+          "stage layers loaded");
+
+    om::Match match(kfm, kfm);
+    idle(match, 30);
+    check(match.fighter(0).stateNo == 0, "starts standing");
+
+    double start = match.fighter(0).x;
+    idle(match, 20, om::KeyRight);
+    check(match.fighter(0).stateNo == 20 && match.fighter(0).x > start + 20, "walks forward");
+    start = match.fighter(0).x;
+    idle(match, 20, om::KeyLeft);
+    check(match.fighter(0).x < start - 20, "walks backward");
+
+    match.reset();
+    idle(match, 30);
+    idle(match, 3, om::KeyDown);
+    idle(match, 10, om::KeyDown);
+    check(match.fighter(0).stateType == 'C', "crouches");
+    idle(match, 20);
+    check(match.fighter(0).stateNo == 0, "stands up");
+
+    idle(match, 2, om::KeyUp);
+    idle(match, 12);
+    check(match.fighter(0).stateType == 'A' && match.fighter(0).y < -20, "jumps");
+    idle(match, 90);
+    check(match.fighter(0).stateNo == 0 && match.fighter(0).y == 0, "lands");
+
+    match.reset();
+    idle(match, 10);
+    match.fighter(0).x = -20;
+    match.fighter(1).x = 20;
+    int before = match.fighter(1).life;
+    idle(match, 1, om::KeyX);
+    check(match.fighter(0).stateNo == 200, "punch starts state 200");
+    idle(match, 8);
+    check(match.fighter(1).life < before, "punch deals damage");
+    check(match.fighter(1).moveType == 'H', "opponent is in hit state");
+    idle(match, 80);
+    check(match.fighter(1).stateNo == 0 && match.fighter(0).stateNo == 0, "both recover");
+
+    match.reset();
+    idle(match, 10);
+    match.fighter(0).x = -20;
+    match.fighter(1).x = 20;
+    idle(match, 1, 0, om::KeyRight);
+    idle(match, 1, om::KeyX, om::KeyRight);
+    idle(match, 8, 0, om::KeyRight);
+    check(match.fighter(1).life == before, "holding back guards");
+    idle(match, 60);
+    check(match.fighter(1).stateNo == 0 && match.fighter(1).ctrl, "recovers after guarding");
+
+    match.reset();
+    idle(match, 10);
+    match.fighter(0).x = -20;
+    match.fighter(1).x = 20;
+    match.fighter(1).life = 1;
+    idle(match, 1, om::KeyX);
+    idle(match, 120);
+    check(match.winner == 0, "KO gives the round");
+    check(match.fighter(1).stateNo == 5110, "loser stays down");
+
+    match.reset();
+    idle(match, 10);
+    match.fighter(1).changeState(5110, 0);
+    idle(match, 150);
+    check(match.fighter(1).stateNo == 0 && match.fighter(1).ctrl, "gets up after being knocked down");
+
+    match.noKnockout = true;
+    match.reset();
+    idle(match, 10);
+    match.fighter(0).x = -20;
+    match.fighter(1).x = 20;
+    match.fighter(1).life = 1;
+    idle(match, 1, om::KeyX);
+    idle(match, 120);
+    check(match.fighter(1).life == 1 && match.winner < 0, "training never knocks out");
+
+    om::Screenpack pack;
+    pack.load(sample("om_fight.def", "[Lifebar]\np1.range.x = 0,-127\n"));
+    check(pack.number("lifebar.p1.range.x", 1) == -127, "screenpack values");
+
+    for (int i = 0; i < 2; ++i)
+        for (const std::string& u : match.fighter(i).unsupported) std::printf("unsupported %s\n", u.c_str());
+    for (const std::string& p : kfm.problems) std::printf("problem %s\n", p.c_str());
+    std::printf("%d failure(s)\n", failures);
+    return failures ? 1 : 0;
+}

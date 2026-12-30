@@ -1,0 +1,22 @@
+# Changelog
+
+## 2026, C++20 engine (TheVixcho)
+
+- New engine in `src/`, written from scratch in C++20 and SDL2.
+- Readers for SFF v1 and v2, AIR, SND, FNT, DEF, CNS and CMD.
+- Arcade, VS, Training and Watch modes, with title, select, VS and options screens.
+- Lifebars, round announcements and combo counter in the classic style.
+- Own graphics, OFL fonts and CC0 audio: no M.U.G.E.N files are needed.
+- The earlier engine, its launchers, its web build and its release workflows were removed.
+- Continuous integration builds and tests the new engine.
+- In-game debug panel on the `F` key.
+
+## 2025, revival (Humberto Dias)
+
+- April: repository published on GitHub, SDL2 with an Emscripten web build, release pipeline, Valgrind and clang-format.
+- July: CMake updates, renamed to OpenMugen, web template and log validation in CI.
+- August: format check in CI.
+
+## 2004, origin (Sahin Vardar)
+
+- OpenMugen is created as a redevelopment of Elecbyte's M.U.G.E.N, published on SourceForge under GPL v2 or later.

@@ -1,0 +1,131 @@
+[Files]
+sff = fight.sff
+snd = fight.snd
+fightfx.sff = fightfx.sff
+fightfx.air = fightfx.air
+common.snd = common.snd
+font1 = name.fnt
+font2 = time.fnt
+font3 = menu.fnt
+font4 = count.fnt
+
+[Lifebar]
+p1.pos = 140,13
+p1.bg1.spr = 11,0
+p1.mid.spr = 12,0
+p1.front.spr = 13,0
+p1.range.x = 0,-127
+p2.pos = 178,13
+p2.bg1.spr = 11,0
+p2.bg1.facing = -1
+p2.mid.spr = 12,0
+p2.mid.facing = -1
+p2.front.spr = 13,0
+p2.front.facing = -1
+p2.range.x = 0,127
+p1.bg0.spr = 10,0
+p2.bg0.spr = 10,0
+p2.bg0.facing = -1
+
+[Powerbar]
+level1.snd = 21,0
+level2.snd = 21,0
+level3.snd = 21,0
+p1.pos = 140,21
+p1.bg1.spr = 41,0
+p1.front.spr = 43,0
+p1.range.x = 0,-106
+p1.counter.offset = -109,5
+p1.counter.font = 4,0,0
+p2.pos = 178,21
+p2.bg1.spr = 41,0
+p2.bg1.facing = -1
+p2.front.spr = 43,0
+p2.front.facing = -1
+p2.range.x = 0,106
+p2.counter.offset = 109,5
+p2.counter.font = 4,0,0
+
+[Face]
+p1.pos = 2,23
+p1.bg.spr = 50,0
+p1.face.spr = 9000,0
+p1.face.facing = 1
+p1.face.offset = 1,1
+p2.pos = 318,23
+p2.bg.spr = 50,0
+p2.bg.facing = -1
+p2.face.spr = 9000,0
+p2.face.facing = -1
+p2.face.offset = -1,1
+
+[Name]
+p1.pos = 14,12
+p1.name.font = 1,0,1
+p2.pos = 306,12
+p2.name.font = 1,0,-1
+
+[Time]
+pos = 159,23
+counter.font = 2,0,0
+
+[Round]
+round.default.offset = 160,105
+round.default.text = Round %i
+round.default.font = 3,0,0
+round1.snd = 0,1
+round2.snd = 0,2
+round3.snd = 0,3
+round4.snd = 0,4
+round5.snd = 0,5
+round6.snd = 0,6
+round7.snd = 0,7
+round8.snd = 0,8
+round9.snd = 0,9
+fight.offset = 160,105
+fight.anim = 80
+fight.snd = 1,0
+ko.offset = 160,95
+ko.anim = 200
+ko.snd = 2,0
+dko.offset = 160,105
+dko.font = 3,0,0
+dko.snd = 2,1
+to.offset = 160,105
+to.font = 3,0,0
+to.snd = 2,2
+win.offset = 160,90
+win.text = %s Wins
+win.font = 3,0,0
+draw.font = 3,0,0
+draw.offset = 160,90
+
+[Combo]
+team1.pos = 8,80
+team1.start.x = -60
+team1.counter.font = 2,0,0
+team1.text.font = 1,0,0
+team1.text.text = Rush!
+team1.text.offset = 3,0
+team1.displaytime = 90
+team2.pos = 312,80
+team2.start.x = 380
+team2.counter.font = 2,0,0
+team2.text.font = 1,0,0
+team2.text.text = Rush!
+team2.text.offset = 3,0
+team2.displaytime = 90
+
+[Begin Action 80]
+80,0, 0,-12, 2
+80,0, 0,-6, 2
+80,0, 0,0, 46
+
+[Begin Action 200]
+-1,-1, 0,0, 3
+200,0, -40,0, 2, , A
+200,0, -20,0, 2, , A
+200,0, 0,0, 2
+200,0, 4,0, 2
+200,0, -3,0, 2
+200,0, 0,0, -1

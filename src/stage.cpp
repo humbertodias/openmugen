@@ -1,0 +1,90 @@
+// OpenMugen: created in 2004 by Sahin Vardar, revived in 2025 by Humberto Dias.
+// C++20 engine, 2026, by TheVixcho.
+// SPDX-License-Identifier: MIT
+
+#include "stage.hpp"
+
+#include "text.hpp"
+
+namespace om {
+
+Layer parseLayer(const Section& s) {
+    auto number = [&](const char* key, size_t index, double fallback) {
+        return numberAt(splitList(s.get(key)), index, fallback);
+    };
+    Layer layer;
+    layer.group = static_cast<int>(number("spriteno", 0, 0));
+    layer.number = static_cast<int>(number("spriteno", 1, 0));
+    layer.startX = number("start", 0, 0);
+    layer.startY = number("start", 1, 0);
+    layer.deltaX = number("delta", 0, 1);
+    layer.deltaY = number("delta", 1, 1);
+    layer.tileX = static_cast<int>(number("tile", 0, 0));
+    layer.tileY = static_cast<int>(number("tile", 1, 0));
+    layer.widthTop = number("width", 0, 0);
+    layer.widthBottom = number("width", 1, 0);
+    layer.velocityX = number("velocity", 0, 0);
+    layer.velocityY = number("velocity", 1, 0);
+    std::string trans = lower(s.get("trans"));
+    layer.blend = trans.rfind("add", 0) == 0 ? 1 : trans.rfind("sub", 0) == 0 ? 2 : 0;
+    layer.parallax = lower(s.get("type")) == "parallax";
+    layer.masked = number("mask", 0, !trans.empty() && trans != "none" ? 1 : 0) != 0 || lower(s.get("type")) == "anim";
+    layer.scaleTop = number("xscale", 0, 1);
+    layer.scaleBottom = number("xscale", 1, 1);
+    layer.yScaleStart = number("yscalestart", 0, 100);
+    layer.yScaleDelta = number("yscaledelta", 0, 0);
+    layer.spacingX = number("tilespacing", 0, 0);
+    layer.spacingY = number("tilespacing", 1, number("tilespacing", 0, 0));
+    if (trans.rfind("addalpha", 0) == 0) {
+        layer.blend = 0;
+        layer.alpha = static_cast<int>(std::min(255.0, number("alpha", 0, 255)));
+        layer.masked = true;
+    }
+    layer.anim = static_cast<int>(number("actionno", 0, -1));
+    layer.front = number("layerno", 0, 0) != 0;
+    layer.windowed = !s.get("window").empty();
+    for (size_t i = 0; i < 4; ++i) layer.window[i] = number("window", i, layer.window[i]);
+    return layer;
+}
+
+void Stage::load(const std::filesystem::path& def) {
+    std::filesystem::path base = def.parent_path();
+    auto number = [](const Section& s, const char* key, size_t index, double fallback) {
+        return numberAt(splitList(s.get(key)), index, fallback);
+    };
+    layers.clear();
+    animations = loadAnimations(def);
+    for (const Section& s : parseIni(def)) {
+        if (s.title == "camera") {
+            verticalFollow = number(s, "verticalfollow", 0, 0);
+            boundHigh = number(s, "boundhigh", 0, 0);
+            floorTension = number(s, "floortension", 0, 0);
+        }
+        if (s.title == "shadow") {
+            shadowScale = number(s, "yscale", 0, shadowScale);
+            shadowAlpha = static_cast<int>(number(s, "intensity", 0, shadowAlpha));
+        }
+        if (s.title == "reflection") reflection = static_cast<int>(number(s, "intensity", 0, 0));
+        if (s.title == "info") name = unquote(s.get("name", name));
+        if (s.title == "camera") {
+            bounds.left = number(s, "boundleft", 0, bounds.left);
+            bounds.right = number(s, "boundright", 0, bounds.right);
+        }
+        if (s.title == "playerinfo") {
+            bounds.startLeft = number(s, "p1startx", 0, bounds.startLeft);
+            bounds.startRight = number(s, "p2startx", 0, bounds.startRight);
+        }
+        if (s.title == "stageinfo") ground = number(s, "zoffset", 0, ground);
+        if (s.title == "bgdef" && !s.get("spr").empty()) {
+            std::filesystem::path file = resolveFile(base, s.get("spr"));
+            if (!std::filesystem::exists(file)) file = resolveFile(base.parent_path(), s.get("spr"));
+            sprites.load(file);
+        }
+        if (s.title.rfind("bg ", 0) == 0) {
+            std::string type = lower(s.get("type", "normal"));
+            if (type == "normal" || type == "parallax" || type == "anim") layers.push_back(parseLayer(s));
+        }
+    }
+}
+
+}

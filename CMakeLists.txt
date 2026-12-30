@@ -1,83 +1,48 @@
-cmake_minimum_required(VERSION 3.27)
-project(OpenMugen)
+# OpenMugen: created in 2004 by Sahin Vardar, revived in 2025 by Humberto Dias.
+# C++20 engine, 2026, by TheVixcho.
+# SPDX-License-Identifier: MIT
 
-# Detect if building with Emscripten
-if("${CMAKE_SYSTEM_NAME}" STREQUAL "Emscripten")
-    set(USING_EMSCRIPTEN TRUE)
+cmake_minimum_required(VERSION 3.16)
+project(OpenMugenEngine CXX)
+
+set(CMAKE_CXX_STANDARD 20)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
+if(NOT CMAKE_BUILD_TYPE)
+    set(CMAKE_BUILD_TYPE Release)
 endif()
 
-# Add global definitions
-add_definitions("-Wall")
-file(GLOB_RECURSE SOURCE_FILES "src/*.cpp")
+find_package(SDL2 REQUIRED)
 
-add_executable(${PROJECT_NAME} ${SOURCE_FILES})
-set_property(TARGET ${PROJECT_NAME} PROPERTY CXX_STANDARD 98)
-set_property(TARGET ${PROJECT_NAME} PROPERTY CXX_STANDARD_REQUIRED 98)
+add_library(om_core STATIC
+    src/formats.cpp
+    src/expr.cpp
+    src/command.cpp
+    src/character.cpp
+    src/fighter.cpp
+    src/match.cpp
+    src/stage.cpp
+    src/screenpack.cpp)
+target_include_directories(om_core PUBLIC src)
+target_compile_options(om_core PUBLIC -Wall -Wextra)
 
-set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -Wno-write-strings")
-
-message("CMAKE_CXX_COMPILER_ID: ${CMAKE_CXX_COMPILER_ID}")
-message("CMAKE_CXX_COMPILER_VERSION: ${CMAKE_CXX_COMPILER_VERSION}")
-message("USING_EMSCRIPTEN: ${USING_EMSCRIPTEN}")
-
-if(CMAKE_BUILD_TYPE MATCHES Debug)
-    add_definitions("-g -O0 -Wall -Wextra -Wpedantic")
-    if(NOT USING_EMSCRIPTEN)
-        add_definitions("-fsanitize=address")
-        set(CMAKE_EXE_LINKER_FLAGS "${CMAKE_EXE_LINKER_FLAGS} -fsanitize=address")
-    endif()
-endif()
-
-# Compiler version requirements
-if(CMAKE_CXX_COMPILER_ID MATCHES "Clang" AND CMAKE_CXX_COMPILER_VERSION VERSION_LESS 3.4)
-    message(FATAL_ERROR "Require at least clang++-3.4")
-endif()
-if(CMAKE_CXX_COMPILER_ID MATCHES "GNU" AND CMAKE_CXX_COMPILER_VERSION VERSION_LESS 5.1)
-    message(FATAL_ERROR "Require at least g++-5.1")
-endif()
-
-# target copy_data
-add_custom_target(copy_data
-        COMMAND ${CMAKE_COMMAND} -E copy_directory
-        "${CMAKE_SOURCE_DIR}/data"
-        "${CMAKE_BINARY_DIR}/data"
-        COMMENT "Copying data directory to build folder"
-)
-# always copy data folder
-add_dependencies(${PROJECT_NAME} copy_data)
-
-if(EMSCRIPTEN)
-
-    # SDL2 is built-in with Emscripten: -sUSE_SDL=2
-    set(CMAKE_EXECUTABLE_SUFFIX ".js")
-    set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -sUSE_SDL=2 -sUSE_SDL_IMAGE=2 -sSDL2_IMAGE_FORMATS='[\"png\",\"bmp\"]' -sFULL_ES3=1 -sASYNCIFY -sALLOW_MEMORY_GROWTH=1 --preload-file data")
-    # Define explicit output for the HTML file
-    set_target_properties(${PROJECT_NAME} PROPERTIES OUTPUT_NAME "index")
-
-# Dependencies (only for native builds)
+add_executable(openmugen
+    src/main.cpp
+    src/video.cpp
+    src/audio.cpp
+    src/render.cpp
+    src/round.cpp
+    src/menu.cpp src/debug.cpp
+    src/input.cpp)
+if(TARGET SDL2::SDL2)
+    target_link_libraries(openmugen PRIVATE om_core SDL2::SDL2)
 else()
-    find_package(PkgConfig REQUIRED)
-    pkg_check_modules(SDL2 REQUIRED sdl2)
-    pkg_check_modules(SDL2_IMAGE REQUIRED SDL2_image)
-    pkg_check_modules(SDL2_GFX REQUIRED SDL2_gfx)
-
-    include_directories(${SDL2_INCLUDE_DIRS} ${SDL2_IMAGE_INCLUDE_DIRS} ${SDL2_GFX_INCLUDE_DIRS})
-    link_directories(${SDL2_LIBRARY_DIRS} ${SDL2_IMAGE_LIBRARY_DIRS} ${SDL2_GFX_LIBRARY_DIRS})
-
-    target_link_libraries(${PROJECT_NAME}
-        -L${SDL2_LIBRARY_DIRS}
-        -L${SDL2_IMAGE_LIBRARY_DIRS}
-        -L${SDL2_GFX_LIBRARY_DIRS}
-        -lSDL2
-        -lSDL2_image
-        -lSDL2_gfx
-    )
-
-    # macOS-specific settings
-    if(APPLE)
-        find_library(COREFOUNDATION_FRAMEWORK CoreFoundation)
-        find_library(APPKIT_FRAMEWORK AppKit)
-        target_link_libraries(${PROJECT_NAME} ${COREFOUNDATION_FRAMEWORK} ${APPKIT_FRAMEWORK} -lSDL2)
-    endif()
-
+    target_include_directories(openmugen PRIVATE ${SDL2_INCLUDE_DIRS})
+    target_link_libraries(openmugen PRIVATE om_core ${SDL2_LIBRARIES})
 endif()
+
+add_executable(om_tests tests/tests.cpp)
+target_link_libraries(om_tests PRIVATE om_core)
+
+enable_testing()
+add_test(NAME engine COMMAND om_tests WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR})

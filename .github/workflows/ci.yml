@@ -1,3 +1,7 @@
+# OpenMugen: created in 2004 by Sahin Vardar, revived in 2025 by Humberto Dias.
+# C++20 engine, 2026, by TheVixcho.
+# SPDX-License-Identifier: MIT
+
 name: ci
 
 on:
@@ -6,18 +10,22 @@ on:
   pull_request:
     branches: [ main ]
 
-# required for upload
-permissions:
-  contents: write
-
 jobs:
   ci:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
 
-      - name: Run format check
-        run: make format-check
-              
-      - name: Continuous Integration
-        run: make ci
+      - name: Install dependencies
+        run: sudo apt update -y && sudo apt install -y cmake g++ libsdl2-dev
+
+      - name: Build
+        run: |
+          cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+          cmake --build build -j
+
+      - name: Test
+        run: ctest --test-dir build --output-on-failure
+
+      - name: Smoke test
+        run: SDL_VIDEODRIVER=dummy SDL_AUDIODRIVER=dummy ./build/openmugen --headless --frames 300 --p1 kfm --stage dojo

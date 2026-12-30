@@ -1,0 +1,124 @@
+[Files]
+spr = system.sff
+snd = system.snd
+font1 = menu.fnt
+font2 = active.fnt
+font3 = menu.fnt
+font4 = cyan.fnt
+font5 = red.fnt
+
+[Title Info]
+menu.pos = 159,152
+menu.item.font = 1,0,0
+menu.item.active.font = 2,0,0
+menu.item.spacing = 0,13
+menu.window.visibleitems = 5
+menu.window.margins.y = 12,8
+menu.boxcursor.visible = 1
+menu.boxcursor.coords = -58,-12,57,2
+cursor.move.snd = 100,0
+cursor.done.snd = 100,1
+cancel.snd = 100,2
+
+[Option Info]
+cursor.move.snd = 100,0
+
+[TitleBGdef]
+bgclearcolor = 0,0,0
+
+[TitleBG water]
+type = normal
+spriteno = 100,0
+start = 0,0
+tile = 1,1
+velocity = -1,0
+window = 0,10, 319,138
+
+[TitleBG menu]
+type = normal
+spriteno = 100,1
+start = 0,142
+tile = 1,0
+window = 40,142, 279,221
+
+[TitleBG logo]
+type = normal
+spriteno = 0,0
+start = 0,50
+mask = 1
+
+[Select Info]
+rows = 2
+columns = 5
+pos = 90,170
+cell.size = 27,27
+cell.spacing = 2
+cell.bg.spr = 150,0
+p1.cursor.active.spr = 160,0
+p1.cursor.done.spr = 161,0
+p1.cursor.move.snd = 100,0
+p1.cursor.done.snd = 100,1
+p2.cursor.active.spr = 170,0
+p2.cursor.done.spr = 171,0
+p2.cursor.move.snd = 100,0
+p2.cursor.done.snd = 100,1
+cancel.snd = 100,2
+stage.move.snd = 100,0
+stage.done.snd = 100,1
+title.offset = 159,13
+title.font = 2,0,0
+p1.face.offset = 18,13
+p2.face.offset = 301,13
+p1.name.offset = 10,162
+p1.name.font = 4,0,1
+p2.name.offset = 309,162
+p2.name.font = 5,0,-1
+stage.pos = 160,237
+stage.active.font = 3,0,0
+
+[SelectBGdef]
+
+[SelectBG back]
+type = normal
+spriteno = 100,0
+start = 0,0
+tile = 1,1
+velocity = -1,0
+
+[VS Screen]
+time = 150
+p1.offset = 20,31
+p2.offset = 299,31
+p2.facing = -1
+p1.name.offset = 78,190
+p1.name.font = 3,0,0
+p2.name.offset = 241,190
+match.offset = 159,12
+match.font = 3,0,0
+match.text = Match %i
+p2.name.font = 3,0,0
+
+[VersusBGdef]
+
+[VersusBG back]
+type = normal
+spriteno = 100,0
+start = 0,0
+tile = 1,1
+velocity = 0,1.5
+
+[VersusBG logo]
+type = normal
+spriteno = 200,0
+start = 0,110
+layerno = 1
+mask = 1
+
+[OptionBGdef]
+
+[OptionBG back]
+type = normal
+spriteno = 100,0
+start = 0,0
+tile = 1,1
+velocity = -1,0

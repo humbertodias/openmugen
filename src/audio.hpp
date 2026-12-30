@@ -1,0 +1,41 @@
+// OpenMugen: created in 2004 by Sahin Vardar, revived in 2025 by Humberto Dias.
+// C++20 engine, 2026, by TheVixcho.
+// SPDX-License-Identifier: MIT
+
+#pragma once
+
+#include <SDL.h>
+
+#include <map>
+#include <vector>
+
+#include "fighter.hpp"
+
+namespace om {
+
+class Audio {
+public:
+    Audio();
+    ~Audio();
+    Audio(const Audio&) = delete;
+    Audio& operator=(const Audio&) = delete;
+
+    void play(const Sound& sound);
+    int volume = 80;
+
+private:
+    struct Voice {
+        const std::vector<int16_t>* samples;
+        size_t at;
+    };
+
+    static void mix(void* user, Uint8* stream, int length);
+    const std::vector<int16_t>* decode(const Sound& sound);
+
+    SDL_AudioDeviceID device_ = 0;
+    SDL_AudioSpec spec_{};
+    std::map<std::tuple<const SoundFile*, int, int>, std::vector<int16_t>> cache_;
+    std::vector<Voice> voices_;
+};
+
+}
