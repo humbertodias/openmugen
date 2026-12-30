@@ -210,6 +210,68 @@ trigger1 = AnimTime = 0
 value = 0
 ctrl = 1
 
+; Run forward: entered from standing with F, F (the "FF" command). Keeps control, so attacks and jumps
+; (State 40 makes it a running jump) come out of it; stops when forward is let go.
+[Statedef 100]
+type = S
+physics = S
+anim = 100
+sprpriority = 1
+
+[State 100, speed]
+type = VelSet
+trigger1 = 1
+x = const(velocity.run.fwd.x)
+
+[State 100, no turning]
+type = AssertSpecial
+trigger1 = 1
+flag = noautoturn
+
+[State 100, stop]
+type = ChangeState
+trigger1 = command != "holdfwd"
+value = 0
+
+; Hop back: entered from standing with B, B (the "BB" command), a short jump backwards without control. On
+; touching the ground the engine moves it to 106.
+[Statedef 105]
+type = A
+physics = A
+ctrl = 0
+anim = 105
+sprpriority = 1
+
+[State 105, launch]
+type = VelSet
+trigger1 = Time = 0
+x = const(velocity.run.back.x)
+y = const(velocity.run.back.y)
+
+; Hop back landing.
+[Statedef 106]
+type = S
+physics = S
+ctrl = 0
+anim = 47
+
+[State 106, stop]
+type = VelSet
+trigger1 = Time = 0
+x = 0
+y = 0
+
+[State 106, ground]
+type = PosSet
+trigger1 = Time = 0
+y = 0
+
+[State 106, done]
+type = ChangeState
+trigger1 = AnimTime = 0
+value = 0
+ctrl = 1
+
 [Statedef 120]
 type = U
 physics = U
