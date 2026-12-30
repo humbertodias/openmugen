@@ -1,8 +1,5 @@
 ; Kung Fu Man - scripted move tests (ctest). Format: docs/testing.md.
 ; Expectations recorded with: build/om_fighter_tests --record tests/fighters/kfm.test
-;
-; No special moves yet: data/kfm/kfm.cmd defines the commands but has no [State -1] entries,
-; so the engine falls back to data/default.cmd, which only has the normal moves.
 
 [setup]
 p1 = kfm
@@ -50,8 +47,9 @@ expect.end = 0
 
 [case no run]
 input = 6 x2, 5 x2, 6 x20 ; F, F: KFM has no run animation (100), so it walks
+expect.nostate = 100
 expect.damage = 0
-expect.dx = 34..42
+expect.dx = 35..43
 expect.top = 0..4
 expect.len = 21..29
 expect.end = 0
@@ -156,4 +154,148 @@ expect.damage = 0
 expect.dx = -4..4
 expect.top = 0..4
 expect.len = 8..16
+expect.end = 0
+
+[case kung fu palm light]
+input = 2, 3, 6+x
+ticks = 150
+expect.state = 1000
+expect.damage = 90
+expect.dx = 13..21
+expect.top = 0..4
+expect.len = 50..58
+expect.end = 0
+
+[case kung fu palm strong]
+input = 2, 3, 6+y
+ticks = 150
+expect.state = 1010
+expect.damage = 90
+expect.dx = 42..50
+expect.top = 0..4
+expect.len = 54..62
+expect.end = 0
+
+[case fast kung fu palm]
+input = 2, 3, 6+x+y
+power = 330
+ticks = 150
+expect.state = 1020
+expect.damage = 95
+expect.dx = 78..86
+expect.top = 0..4
+expect.len = 49..57
+expect.end = 0
+
+[case fast kung fu palm without power]
+input = 2, 3, 6+x+y
+expect.nostate = 1020
+expect.state = 1000
+expect.damage = 90
+expect.dx = 13..21
+expect.top = 0..4
+expect.len = 50..58
+expect.end = 0
+
+[case kung fu upper light]
+input = 6, 2, 3+x
+ticks = 150
+expect.state = 1100
+expect.damage = 52
+expect.dx = -1..7
+expect.top = 0..4
+expect.len = 33..41
+expect.end = 0
+
+[case kung fu upper strong]
+input = 6, 2, 3+y
+ticks = 150
+expect.state = 1110
+expect.damage = 57
+expect.dx = -1..7
+expect.top = 0..4
+expect.len = 40..48
+expect.end = 0
+
+[case kung fu blow light]
+input = 2, 1, 4+x
+ticks = 150
+expect.state = 1200
+expect.damage = 100
+expect.dx = -10..-2
+expect.top = 0..4
+expect.len = 41..49
+expect.end = 0
+
+[case kung fu blow strong]
+input = 2, 1, 4+y
+ticks = 150
+expect.state = 1210
+expect.damage = 125
+expect.dx = -10..-2
+expect.top = 0..4
+expect.len = 46..54
+expect.end = 0
+
+[case kung fu knee light]
+input = 2, 3, 6+a
+ticks = 150
+expect.state = 1050 1051 1052
+expect.damage = 80
+expect.dx = 57..65
+expect.top = 33..41
+expect.len = 57..65
+expect.end = 0
+
+[case kung fu knee strong]
+input = 2, 3, 6+b
+ticks = 150
+expect.state = 1060 1061 1052
+expect.damage = 90
+expect.dx = 90..98
+expect.top = 55..63
+expect.len = 65..73
+expect.end = 0
+
+[case triple kung fu palm]
+input = 2, 3, 6, 2, 3, 6+x
+power = 1000
+ticks = 200
+expect.state = 3000
+expect.damage = 72
+expect.dx = 103..111
+expect.top = 0..4
+expect.len = 144..152
+expect.end = 0
+
+[case triple kung fu palm without power]
+input = 2, 3, 6, 2, 3, 6+x
+expect.nostate = 3000
+expect.state = 1100
+expect.damage = 52
+expect.dx = -4..4
+expect.top = 0..4
+expect.len = 36..44
+expect.end = 0
+
+[case smash kung fu upper]
+input = 2, 1, 4, 2, 1, 4+x
+power = 1000
+ticks = 200
+expect.state = 3050 3051
+expect.damage = 155
+expect.dx = -4..4
+expect.top = 0..4
+expect.len = 114..122
+expect.end = 0
+
+[case kung fu throw]
+input = 6 x3, 6+y
+distance = 20
+ticks = 150
+expect.state = 810
+expect.damage = 78
+expect.dx = 2..10
+expect.top = 0..4
+expect.len = 69..77
 expect.end = 0
