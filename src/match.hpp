@@ -36,7 +36,9 @@ public:
     void step(uint16_t firstKeys, uint16_t secondKeys);
     void reset();
 
-    Fighter& fighter(int i) { return *fighters_[i]; }
+    Fighter& fighter(int i) { return *entities_[i]; }  // the players: 0 and 1
+    // The players first, then everything else that fights (helpers).
+    const std::vector<std::unique_ptr<Fighter>>& entities() const { return entities_; }
     Events events;
     void useCommonSounds(const SoundFile* sounds) { events.common = sounds; common_ = sounds; }
     void useCommonAnimations(const std::map<int, Animation>* animations) {
@@ -56,12 +58,13 @@ public:
 
 private:
     void resolveHits();
+    bool reaches(const Fighter& attacker, const Fighter& defender) const;
     void separate();
     void constrain();
     bool guards(const Fighter& defender, const HitDef& hit) const;
     void applyHit(Fighter& attacker, Fighter& defender, bool guarded);
 
-    std::unique_ptr<Fighter> fighters_[2];
+    std::vector<std::unique_ptr<Fighter>> entities_;
     const SoundFile* common_ = nullptr;
     const std::map<int, Animation>* commonAnimations_ = nullptr;
 };

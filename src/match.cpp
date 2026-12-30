@@ -4,6 +4,7 @@
 
 #include "match.hpp"
 
+#include <algorithm>
 #include <cmath>
 
 namespace om {
@@ -34,10 +35,11 @@ bool overlaps(const Fighter& attacker, const Fighter& defender) {
 }
 
 Match::Match(const Character& first, const Character& second, Bounds b) : bounds(b) {
-    fighters_[0] = std::make_unique<Fighter>(first, events);
-    fighters_[1] = std::make_unique<Fighter>(second, events);
-    fighters_[0]->opponent = fighters_[1].get();
-    fighters_[1]->opponent = fighters_[0].get();
+    entities_.push_back(std::make_unique<Fighter>(first, events));
+    entities_.push_back(std::make_unique<Fighter>(second, events));
+    entities_[0]->opponent = entities_[1].get();
+    entities_[1]->opponent = entities_[0].get();
+    entities_[1]->side = 1;
     reset();
 }
 
@@ -51,8 +53,9 @@ void Match::reset() {
     events = {};
     events.common = common_;
     events.commonAnimations = commonAnimations_;
-    fighters_[0]->reset(bounds.startLeft, 1);
-    fighters_[1]->reset(bounds.startRight, -1);
+    entities_.resize(2);
+    entities_[0]->reset(bounds.startLeft, 1);
+    entities_[1]->reset(bounds.startRight, -1);
     constrain();
 }
 
@@ -62,23 +65,23 @@ void Match::step(uint16_t firstKeys, uint16_t secondKeys) {
     events.allPalFx.tick();
     events.bgPalFx.tick();
     if (events.envColor.time > 0) --events.envColor.time;
-    for (auto& f : fighters_) f->palFx.tick();
+    for (auto& f : entities_) f->palFx.tick();
     for (Spark& s : sparks) ++s.age;
     std::erase_if(sparks, [](const Spark& s) { return s.age > 60; });
 
     bool over = winner >= 0;
-    fighters_[0]->readInput(over ? 0 : firstKeys);
-    fighters_[1]->readInput(over ? 0 : secondKeys);
+    entities_[0]->readInput(over ? 0 : firstKeys);
+    entities_[1]->readInput(over ? 0 : secondKeys);
     if (superPause > 0) {
         --superPause;
-        for (auto& f : fighters_) f->updateExplods(true);
+        for (auto& f : entities_) f->updateExplods(true);
         return;
     }
-    for (auto& f : fighters_) f->update(false);
+    for (auto& f : entities_) f->update(false);
     resolveHits();
-    for (auto& f : fighters_) f->advance();
-    for (auto& f : fighters_) f->captureAfterImage();
-    for (auto& f : fighters_) f->updateExplods(false);
+    for (auto& f : entities_) f->advance();
+    for (auto& f : entities_) f->captureAfterImage();
+    for (auto& f : entities_) f->updateExplods(false);
     separate();
     constrain();
 
@@ -90,13 +93,13 @@ void Match::step(uint16_t firstKeys, uint16_t secondKeys) {
     }
     if (winner < 0) {
         if (timer > 0 && timeLimit > 0) --timer;
-        bool first = fighters_[0]->life <= 0;
-        bool second = fighters_[1]->life <= 0;
-        for (auto& f : fighters_)
-            if (f->life <= 0) events.sounds.push_back({&f->character.sounds, 11, 0});
+        bool first = entities_[0]->life <= 0;
+        bool second = entities_[1]->life <= 0;
+        for (int i = 0; i < 2; ++i)
+            if (entities_[i]->life <= 0) events.sounds.push_back({&entities_[i]->character.sounds, 11, 0});
         if (first || second) winner = first && second ? 2 : first ? 1 : 0;
         else if (timer == 0 && timeLimit > 0)
-            winner = fighters_[0]->life == fighters_[1]->life ? 2 : fighters_[0]->life > fighters_[1]->life ? 0 : 1;
+            winner = entities_[0]->life == entities_[1]->life ? 2 : entities_[0]->life > entities_[1]->life ? 0 : 1;
     } else {
         ++koTime;
     }
@@ -113,36 +116,45 @@ bool Match::guards(const Fighter& d, const HitDef& hit) const {
     return has('H') || has('M');
 }
 
+// Whether a's HitDef reaches d this tick, before priorities and guarding.
+bool Match::reaches(const Fighter& a, const Fighter& d) const {
+    if (a.side == d.side) return false;
+    if (!a.hitDefActive || a.hitDefUsed || d.notHitTime > 0 || d.life <= 0) return false;
+    const std::string& flag = a.hitDef.hitFlag;
+    auto has = [&](char c) { return flag.find(c) != std::string::npos; };
+    if (d.stateType == 'S' && !has('H') && !has('M')) return false;
+    if (d.stateType == 'C' && !has('L') && !has('M')) return false;
+    bool falling = d.stateType == 'A' && d.moveType == 'H' && d.getHit.fall;
+    if (d.stateType == 'A' && !has(falling ? 'F' : 'A')) return false;
+    if (falling && a.hitDef.juggle > d.jugglePoints) return false;
+    if (d.stateType == 'L' && !has('D')) return false;
+    return overlaps(a, d);
+}
+
 void Match::resolveHits() {
-    bool hits[2] = {false, false};
-    for (int i = 0; i < 2; ++i) {
-        Fighter& a = *fighters_[i];
-        Fighter& d = *fighters_[1 - i];
-        if (!a.hitDefActive || a.hitDefUsed || d.notHitTime > 0 || d.life <= 0) continue;
-        const std::string& flag = a.hitDef.hitFlag;
-        auto has = [&](char c) { return flag.find(c) != std::string::npos; };
-        if (d.stateType == 'S' && !has('H') && !has('M')) continue;
-        if (d.stateType == 'C' && !has('L') && !has('M')) continue;
-        bool falling = d.stateType == 'A' && d.moveType == 'H' && d.getHit.fall;
-        if (d.stateType == 'A' && !has(falling ? 'F' : 'A')) continue;
-        if (falling && a.hitDef.juggle > d.jugglePoints) continue;
-        if (d.stateType == 'L' && !has('D')) continue;
-        hits[i] = overlaps(a, d);
+    struct Hit {
+        Fighter* attacker;
+        Fighter* defender;
+        bool lands;
+    };
+    std::vector<Hit> hits;
+    for (auto& a : entities_)
+        for (auto& d : entities_)
+            if (reaches(*a, *d)) hits.push_back({a.get(), d.get(), true});
+    // Two fighters hitting each other on the same tick: the higher priority wins. On equal priorities two
+    // Hit types trade hits, Hit beats Miss, and any other pair misses. A HitDef that misses stays active.
+    for (Hit& h : hits) {
+        auto back = std::find_if(hits.begin(), hits.end(),
+                                 [&](const Hit& o) { return o.attacker == h.defender && o.defender == h.attacker; });
+        if (back == hits.end()) continue;
+        const HitDef& mine = h.attacker->hitDef;
+        const HitDef& theirs = h.defender->hitDef;
+        if (mine.priority != theirs.priority) h.lands = mine.priority > theirs.priority;
+        else h.lands = mine.priorityType == 'H' && (theirs.priorityType == 'H' || theirs.priorityType == 'M');
     }
-    if (hits[0] && hits[1]) {
-        // Both hit on the same tick: the higher priority wins. On equal priorities two Hit types trade
-        // hits, Hit beats Miss, and any other pair misses. A HitDef that misses stays active.
-        const HitDef& first = fighters_[0]->hitDef;
-        const HitDef& second = fighters_[1]->hitDef;
-        if (first.priority != second.priority) {
-            hits[first.priority > second.priority ? 1 : 0] = false;
-        } else {
-            hits[0] = first.priorityType == 'H' && (second.priorityType == 'H' || second.priorityType == 'M');
-            hits[1] = second.priorityType == 'H' && (first.priorityType == 'H' || first.priorityType == 'M');
-        }
-    }
-    for (int i = 0; i < 2; ++i)
-        if (hits[i]) applyHit(*fighters_[i], *fighters_[1 - i], guards(*fighters_[1 - i], fighters_[i]->hitDef));
+    for (const Hit& h : hits)
+        if (h.lands && !h.attacker->hitDefUsed)
+            applyHit(*h.attacker, *h.defender, guards(*h.defender, h.attacker->hitDef));
 }
 
 void Match::applyHit(Fighter& a, Fighter& d, bool guarded) {
@@ -152,7 +164,7 @@ void Match::applyHit(Fighter& a, Fighter& d, bool guarded) {
     a.moveContact = true;
     a.moveHit = !guarded;
     a.moveGuarded = guarded;
-    if (!guarded) ++landed[&a == fighters_[0].get() ? 0 : 1];
+    if (!guarded) ++landed[a.side];
     a.target = &d;
     a.hitPause = h.pauseSelf;
 
@@ -217,8 +229,8 @@ void Match::applyHit(Fighter& a, Fighter& d, bool guarded) {
 }
 
 void Match::separate() {
-    Fighter& a = *fighters_[0];
-    Fighter& b = *fighters_[1];
+    Fighter& a = *entities_[0];
+    Fighter& b = *entities_[1];
     if (a.noPush || b.noPush) return;
     if (a.y > b.y + 60 || b.y > a.y + 60) return;
     double direction = a.x <= b.x ? 1 : -1;
@@ -231,14 +243,14 @@ void Match::separate() {
 }
 
 void Match::constrain() {
-    Fighter& a = *fighters_[0];
-    Fighter& b = *fighters_[1];
+    Fighter& a = *entities_[0];
+    Fighter& b = *entities_[1];
     double half = bounds.halfScreen;
     double middle = (a.x + b.x) / 2;
     camera = std::max(bounds.left, std::min(bounds.right, middle));
     double left = camera - half;
     double right = camera + half;
-    for (auto& f : fighters_) {
+    for (auto& f : entities_) {
         f->boundLeft = left;
         f->boundRight = right;
         if (f->noScreenBound) continue;

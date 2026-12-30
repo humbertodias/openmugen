@@ -190,6 +190,7 @@ public:
     const Character& character;
     Events& events;
     Fighter* opponent = nullptr;
+    int side = 0;  // 0: player 1's side, 1: player 2's
     InputHistory input;
     std::set<std::string> active;
     std::set<std::string> unsupported;
