@@ -42,6 +42,9 @@ add_executable(openmugen
     src/round.cpp
     src/menu.cpp src/debug.cpp
     src/input.cpp)
+# Keep our own main: otherwise SDL.h renames it to SDL_main on Windows and SDL2main must provide
+# the entry point, which not every SDL2 package ships. startApp calls SDL_SetMainReady instead.
+target_compile_definitions(openmugen PRIVATE SDL_MAIN_HANDLED)
 if(EMSCRIPTEN)
     # Produces index.js, index.wasm and index.data (the data folder), next to web/index.html.
     set_target_properties(openmugen PROPERTIES OUTPUT_NAME index SUFFIX .js)
@@ -52,10 +55,6 @@ if(EMSCRIPTEN)
     add_custom_command(TARGET openmugen POST_BUILD
         COMMAND ${CMAKE_COMMAND} -E copy ${CMAKE_CURRENT_SOURCE_DIR}/web/index.html $<TARGET_FILE_DIR:openmugen>/index.html)
 elseif(TARGET SDL2::SDL2)
-    # On Windows SDL.h renames main to SDL_main, which SDL2main calls.
-    if(WIN32 AND TARGET SDL2::SDL2main)
-        target_link_libraries(openmugen PRIVATE SDL2::SDL2main)
-    endif()
     target_link_libraries(openmugen PRIVATE om_core SDL2::SDL2)
 else()
     target_include_directories(openmugen PRIVATE ${SDL2_INCLUDE_DIRS})

@@ -173,6 +173,7 @@ std::unique_ptr<App> startApp(const Options& options) {
         SDL_setenv("SDL_VIDEODRIVER", "dummy", 1);
         SDL_setenv("SDL_AUDIODRIVER", "dummy", 1);
     }
+    SDL_SetMainReady();  // main is our own (SDL_MAIN_HANDLED), so tell SDL it is set up
     if (SDL_Init(SDL_INIT_VIDEO | SDL_INIT_AUDIO | SDL_INIT_GAMECONTROLLER) != 0)
         throw std::runtime_error(SDL_GetError());
     return std::make_unique<App>(options, std::move(game));
