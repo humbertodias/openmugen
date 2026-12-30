@@ -4,6 +4,7 @@
 
 #pragma once
 
+#include <array>
 #include <filesystem>
 #include <functional>
 #include <map>
@@ -15,21 +16,11 @@
 #include "input.hpp"
 #include "round.hpp"
 #include "screenpack.hpp"
+#include "settings.hpp"
 #include "stage.hpp"
 #include "video.hpp"
 
 namespace om {
-
-struct Settings {
-    std::filesystem::path mugen;
-    std::filesystem::path motif;
-    std::filesystem::path engineData = "data";
-    std::filesystem::path games = "data";
-    int roundSeconds = 99;
-    int rounds = 2;
-    int difficulty = 4;
-    int volume = 80;
-};
 
 enum class Mode { Arcade, Versus, Training, Watch };
 
@@ -43,6 +34,9 @@ public:
     std::vector<Sound> takeSounds();
     bool quitting() const { return quit_; }
     void back();
+    // The key configuration screen waits for a key; bindKey gives it, by SDL scancode name.
+    bool bindingKey() const { return binding_; }
+    void bindKey(const std::string& name);
     void restart();
     Match* match() { return match_.get(); }
     // Draws a match this game does not own (openmugen --test) on the named stage, ticks frames in.
@@ -74,10 +68,12 @@ private:
     void stepTitle(uint16_t pressed);
     void stepSelect(uint16_t first, uint16_t second);
     void stepOptions(uint16_t pressed);
+    void stepKeys(uint16_t pressed);
     void drawTitle(Video& video);
     void drawSelect(Video& video);
     void drawVersus(Video& video);
     void drawOptions(Video& video);
+    void drawMenuBox(Video& video, const std::string& title, const std::vector<std::array<std::string, 2>>& rows);
     void go(std::function<void()> next);
     void portrait(Video& video, const Sprite& face, double x, double y, const std::string& key, bool flip);
     std::string stageName(int index) const;
@@ -106,6 +102,9 @@ private:
     int ticks_ = 0;
     int cursor_ = 0;
     int option_ = 0;
+    int keysPlayer_ = -1;  // the player whose keys Options shows, or -1 for the options themselves
+    bool binding_ = false;
+    bool justBound_ = false;
     int pick_[2] = {0, 0};
     bool chosen_[2] = {false, false};
     int stageIndex_ = 0;

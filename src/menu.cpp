@@ -265,6 +265,23 @@ void Game::back() {
         quit_ = true;
         return;
     }
+    if (screen_ == Screen::Options && keysPlayer_ >= 0) {
+        sound("title info.cancel.snd");
+        if (binding_) {
+            binding_ = false;
+        } else {
+            option_ = 4 + keysPlayer_;
+            keysPlayer_ = -1;
+        }
+        return;
+    }
+    if (screen_ == Screen::Options && !settings.config.empty()) {
+        try {
+            saveOptions(settings, settings.config);
+        } catch (const std::exception&) {
+            // A read-only folder only loses the saved options.
+        }
+    }
     sound(screen_ == Screen::Select ? "select info.cancel.snd" : "title info.cancel.snd");
     Screen from = screen_;
     go([this, from] {
@@ -362,6 +379,7 @@ void Game::stepTitle(uint16_t pressed) {
         go([this] {
             screen_ = Screen::Options;
             option_ = 0;
+            keysPlayer_ = -1;
             ticks_ = 0;
         });
     } else {
@@ -377,19 +395,58 @@ void Game::stepTitle(uint16_t pressed) {
 }
 
 void Game::stepOptions(uint16_t pressed) {
-    constexpr int count = 5;
+    if (keysPlayer_ >= 0) return stepKeys(pressed);
+    constexpr int count = 7;
     if (pressed & KeyUp) option_ = (option_ + count - 1) % count;
     if (pressed & KeyDown) option_ = (option_ + 1) % count;
     if (pressed & (KeyUp | KeyDown)) sound("option info.cursor.move.snd");
     int change = pressed & KeyRight ? 1 : pressed & KeyLeft ? -1 : 0;
-    if (change && option_ < count - 1) {
+    if (change && option_ < 4) {
         sound("option info.cursor.move.snd");
         if (option_ == 0) settings.difficulty = std::clamp(settings.difficulty + change, 1, 8);
         if (option_ == 1) settings.roundSeconds = std::clamp(settings.roundSeconds + change * 33, 0, 99);
         if (option_ == 2) settings.rounds = std::clamp(settings.rounds + change, 1, 5);
         if (option_ == 3) settings.volume = std::clamp(settings.volume + change * 10, 0, 100);
     }
-    if (option_ == count - 1 && (pressed & confirm)) back();
+    if (!(pressed & confirm)) return;
+    if (option_ == 4 || option_ == 5) {
+        sound("title info.cursor.done.snd");
+        keysPlayer_ = option_ - 4;
+        option_ = 0;
+    } else if (option_ == count - 1) {
+        back();
+    }
+}
+
+// Rows: each action, then Default and Back. Confirming an action waits for its new key.
+void Game::stepKeys(uint16_t pressed) {
+    if (binding_) return;
+    if (justBound_) {
+        justBound_ = false;
+        return;
+    }
+    int count = static_cast<int>(keyActions.size()) + 2;
+    if (pressed & KeyUp) option_ = (option_ + count - 1) % count;
+    if (pressed & KeyDown) option_ = (option_ + 1) % count;
+    if (pressed & (KeyUp | KeyDown)) sound("option info.cursor.move.snd");
+    if (!(pressed & confirm)) return;
+    sound("title info.cursor.done.snd");
+    if (option_ < static_cast<int>(keyActions.size())) {
+        binding_ = true;
+    } else if (option_ == count - 2) {
+        settings.keys[keysPlayer_] = {};
+    } else {
+        option_ = 4 + keysPlayer_;
+        keysPlayer_ = -1;
+    }
+}
+
+void Game::bindKey(const std::string& name) {
+    if (!binding_ || keysPlayer_ < 0) return;
+    settings.keys[keysPlayer_][option_] = name;
+    binding_ = false;
+    justBound_ = true;
+    sound("title info.cursor.done.snd");
 }
 
 void Game::stepSelect(uint16_t first, uint16_t second) {
@@ -525,30 +582,48 @@ void Game::drawTitle(Video& video) {
 
 void Game::drawOptions(Video& video) {
     video.layers(system_.sprites, system_.layers("optionbg"), 0, ticks_, 0, &system_.animations);
+    std::vector<std::array<std::string, 2>> rows;
+    if (keysPlayer_ < 0) {
+        rows = {{"Difficulty", std::to_string(settings.difficulty)},
+                {"Time Limit", settings.roundSeconds ? std::to_string(settings.roundSeconds) : "None"},
+                {"Rounds", std::to_string(settings.rounds)},
+                {"Master Volume", std::to_string(settings.volume)},
+                {"Key Config P1", ""},
+                {"Key Config P2", ""},
+                {"Return to Main Menu", ""}};
+        return drawMenuBox(video, "OPTIONS", rows);
+    }
+    for (size_t action = 0; action < keyActions.size(); ++action) {
+        bool waiting = binding_ && static_cast<int>(action) == option_;
+        std::string key = waiting ? "..." : keyLabel(keysPlayer_, action, settings.keys[keysPlayer_]);
+        rows.push_back({keyActions[action], key});
+    }
+    rows.push_back({"Default", ""});
+    rows.push_back({"Back", ""});
+    drawMenuBox(video, "KEYS P" + std::to_string(keysPlayer_ + 1), rows);
+}
+
+void Game::drawMenuBox(Video& video, const std::string& title, const std::vector<std::array<std::string, 2>>& rows) {
     double kx = video.width / 320.0;
     double ky = video.height / 240.0;
     auto x = [&](int v) { return static_cast<int>(v * kx); };
     auto y = [&](int v) { return static_cast<int>(v * ky); };
     int scale = static_cast<int>(ky) * 2;
+    int count = static_cast<int>(rows.size());
+    int step = count > 8 ? 13 : 15;  // the key list is longer: tighter rows keep it on screen
     video.fill(x(60), y(20), x(200), y(16), {0, 0, 0, 128});
-    video.fill(x(60), y(44), x(200), y(5 * 15 + 10), {0, 0, 0, 128});
-    video.fill(x(62), y(49 + option_ * 15), x(196), y(13),
+    video.fill(x(60), y(44), x(200), y(count * step + 10), {0, 0, 0, 128});
+    video.fill(x(62), y(49 + option_ * step), x(196), y(step - 2),
                {255, 255, 255, static_cast<Uint8>(48 + 32 * std::sin(ticks_ * 0.105))}, Blend::Add);
     auto write = [&](const std::string& key, const std::string& value, int px, int py, int align) {
         video.text(font(key), value, x(px), y(py), align, static_cast<int>(system_.number(key, 1, 0)),
                    {255, 255, 255, 255}, scale, tintOf(system_, key));
     };
-    write("title info.menu.item.font", "OPTIONS", 160, 32, 0);
-    const std::string rows[5][2] = {
-        {"Difficulty", std::to_string(settings.difficulty)},
-        {"Time Limit", settings.roundSeconds ? std::to_string(settings.roundSeconds) : "None"},
-        {"Rounds", std::to_string(settings.rounds)},
-        {"Master Volume", std::to_string(settings.volume)},
-        {"Return to Main Menu", ""}};
-    for (int i = 0; i < 5; ++i) {
+    write("title info.menu.item.font", title, 160, 32, 0);
+    for (int i = 0; i < count; ++i) {
         std::string key = i == option_ ? "title info.menu.item.active.font" : "title info.menu.item.font";
-        write(key, rows[i][0], 68, 59 + i * 15, 1);
-        write(key, rows[i][1], 252, 59 + i * 15, -1);
+        write(key, rows[i][0], 68, 59 + i * step, 1);
+        write(key, rows[i][1], 252, 59 + i * step, -1);
     }
 }
 

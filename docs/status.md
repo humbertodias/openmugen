@@ -13,7 +13,7 @@
 | Combat     | HitDef, hits, guarding, simple throws, falls, trips, ground bounce, air recovery, juggle points, hit priority, K.O., time over | Teams |
 | Stages     | Normal, parallax and animated BGs, shadows, reflections, vertical follow | Zoom |
 | Sound      | SND effects, announcer and K.O. sounds                     | Music |
-| Interface  | Title, select, VS, options, rounds, lifebars, combo counter, FNT v1/v2 fonts | Team and survival modes, key configuration |
+| Interface  | Title, select, VS, options, rounds, lifebars, combo counter, FNT v1/v2 fonts | Team and survival modes |
 | Extras     | Basic CPU opponent                                         | CNS AI, storyboards, HD characters and stages |
 
 ## Roadmap
@@ -27,6 +27,6 @@
 - [ ] Music
 - [x] Helpers, projectiles and explods
 - [ ] Team and survival modes
-- [ ] Key configuration
+- [x] Key configuration
 - [ ] HD characters and stages
 - [x] Web build for the new engine
