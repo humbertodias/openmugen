@@ -11,7 +11,7 @@
 | Animation  | AIR with Clsn1/Clsn2, flips, scale, angle, additive and subtractive blend | |
 | Characters | DEF, CNS, CMD, common triggers and state controllers, afterimages, PalFX/AllPalFX/BGPalFX, explods, helpers, projectiles, target controllers, reversals, trigger redirects, sound channels | Custom states: p2stateno uses the victim's own states, not the attacker's |
 | Combat     | HitDef, hits, guarding, simple throws, falls, trips, ground bounce, air recovery, juggle points, hit priority, K.O., time over, Simul teams | |
-| Stages     | Normal, parallax and animated BGs, shadows, reflections, vertical follow | Zoom |
+| Stages     | Normal, parallax and animated BGs, shadows, reflections, vertical follow, zoom (zoomin, zoomout, startzoom) | |
 | Sound      | SND effects, announcer and K.O. sounds                     | Music |
 | Interface  | Title, select, VS, options, rounds, lifebars, combo counter, FNT v1/v2 fonts | Survival co-op, Turns lifebar |
 | Extras     | Basic CPU opponent                                         | CNS AI, storyboards, HD characters and stages |

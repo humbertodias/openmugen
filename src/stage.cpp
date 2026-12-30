@@ -59,6 +59,9 @@ void Stage::load(const std::filesystem::path& def) {
             verticalFollow = number(s, "verticalfollow", 0, 0);
             boundHigh = number(s, "boundhigh", 0, 0);
             floorTension = number(s, "floortension", 0, 0);
+            bounds.zoomIn = std::clamp(number(s, "zoomin", 0, 1), 1.0, 4.0);
+            bounds.zoomOut = std::clamp(number(s, "zoomout", 0, 1), 0.25, 1.0);
+            bounds.startZoom = std::clamp(number(s, "startzoom", 0, 1), bounds.zoomOut, bounds.zoomIn);
         }
         if (s.title == "shadow") {
             shadowScale = number(s, "yscale", 0, shadowScale);

@@ -12,11 +12,11 @@ namespace om {
 
 namespace {
 
-void backdrop(Video& video, const Stage& stage, double camera) {
+void backdrop(Video& video, const Stage& stage, double camera, double lift) {
     for (int i = 0; i < 24; ++i)
         video.fill(0, i * 10, video.width, 10,
                    {static_cast<Uint8>(24 + i), static_cast<Uint8>(28 + i * 2), static_cast<Uint8>(52 + i * 3), 255});
-    int ground = static_cast<int>(stage.ground);
+    int ground = static_cast<int>(stage.ground + lift);
     video.fill(0, ground - 8, video.width, video.height - ground + 8, {46, 50, 62, 255});
     for (int i = -20; i <= 20; ++i) {
         int x = static_cast<int>(video.width / 2 + i * 40 - camera);
@@ -50,7 +50,7 @@ void drawFighter(Video& video, const Fighter& f, double originX, double originY)
 }
 
 void drawExplod(Video& video, const Fighter& owner, const Explod& e, double originX, double originY,
-                const Screenpack* effects) {
+                const Screenpack* effects, double zoom) {
     const Animation* animation = owner.explodAnimation(e);
     if (!animation || animation->frames.empty()) return;
     Frame frame = animation->sample(e.age);
@@ -67,8 +67,12 @@ void drawExplod(Video& video, const Fighter& owner, const Explod& e, double orig
     look.alpha = std::clamp(std::min(e.alpha, frame.alpha), 0, 255);
     double x = e.x + frame.x * e.facing * e.scaleX;
     double y = e.y + frame.y * e.scaleY;
-    if (e.screen) video.draw(*s, x, y, look);
-    else video.draw(*s, originX + x, originY + y, look);
+    if (e.screen) {
+        // Placed on the screen, so the zoom is undone.
+        look.scaleX /= zoom;
+        look.scaleY /= zoom;
+        video.draw(*s, video.width / 2.0 + (x - 160) / zoom, y / zoom, look);
+    } else video.draw(*s, originX + x, originY + y, look);
 }
 
 void drawProjectile(Video& video, const Fighter& owner, const Projectile& p, double originX, double originY) {
@@ -160,17 +164,21 @@ void drawScene(Video& video, Match& match, const Stage& stage, const Screenpack*
     double highest = 0;
     for (int i = 0; i < match.players(); ++i) highest = std::min(highest, match.fighter(i).y);
     double cameraY = std::max(stage.boundHigh, std::min(0.0, (highest + stage.floorTension) * stage.verticalFollow));
+    // The canvas is larger or smaller than 320x240 when zoomed: lift keeps the floor at the same screen height.
+    double zoom = match.zoom;
+    double lift = stage.ground / zoom - stage.ground;
+    int widen = video.width / 2 - 160;
     std::vector<const PalFx*> stageFx;
     for (const PalFx* fx : {&match.events.allPalFx, &match.events.bgPalFx})
         if (fx->active()) stageFx.push_back(fx);
     std::vector<const PalFx*> allFx;
     if (match.events.allPalFx.active()) allFx.push_back(&match.events.allPalFx);
     video.effects = stageFx;
-    if (stage.layers.empty()) backdrop(video, stage, match.camera);
-    else video.layers(stage.sprites, stage.layers, match.camera, ticks, cameraY, &stage.animations);
+    if (stage.layers.empty()) backdrop(video, stage, match.camera, lift);
+    else video.layers(stage.sprites, stage.layers, match.camera, ticks, cameraY, &stage.animations, false, lift, widen);
     video.effects = allFx;
     double originX = video.width / 2.0 - match.camera;
-    double originY = stage.ground - cameraY + shake;
+    double originY = stage.ground - cameraY + shake + lift;
     // Players in sprpriority order (in player order on a tie), then helpers as they were made.
     std::vector<const Fighter*> cast;
     for (int i = 0; i < match.players(); ++i) cast.push_back(&match.fighter(i));
@@ -205,7 +213,7 @@ void drawScene(Video& video, Match& match, const Stage& stage, const Screenpack*
     });
     for (const Drawable& d : order) {
         if (d.projectile) drawProjectile(video, *d.fighter, *d.projectile, originX, originY);
-        else if (d.explod) drawExplod(video, *d.fighter, *d.explod, originX, originY, effects);
+        else if (d.explod) drawExplod(video, *d.fighter, *d.explod, originX, originY, effects, zoom);
         else drawFighter(video, *d.fighter, originX, originY);
     }
     for (const Spark& s : match.sparks) {
@@ -252,11 +260,11 @@ void drawScene(Video& video, Match& match, const Stage& stage, const Screenpack*
     }
     video.effects = stageFx;
     if (!stage.layers.empty())
-        video.layers(stage.sprites, stage.layers, match.camera, ticks, cameraY, &stage.animations, true);
+        video.layers(stage.sprites, stage.layers, match.camera, ticks, cameraY, &stage.animations, true, lift, widen);
     video.effects = allFx;
     for (const Fighter* f : cast)
         for (const Explod& e : f->explods)
-            if (e.onTop) drawExplod(video, *f, e, originX, originY, effects);
+            if (e.onTop) drawExplod(video, *f, e, originX, originY, effects, zoom);
     video.effects.clear();
     if (env.time > 0 && !env.under) drawEnvColor(video, env);
     if (boxes) {
@@ -264,7 +272,7 @@ void drawScene(Video& video, Match& match, const Stage& stage, const Screenpack*
         for (int i = 0; i < 2; ++i) {
             const Fighter& f = match.fighter(i);
             video.text(nullptr, "S " + std::to_string(f.stateNo) + " A " + std::to_string(f.anim),
-                       i == 0 ? 6 : video.width - 6, 46, i == 0 ? 1 : -1, 0, {180, 255, 180, 255});
+                       i == 0 ? widen + 6 : video.width - widen - 6, static_cast<int>(46 / zoom), i == 0 ? 1 : -1, 0, {180, 255, 180, 255});
         }
     }
 }

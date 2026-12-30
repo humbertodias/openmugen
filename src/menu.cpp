@@ -259,7 +259,7 @@ void Game::drawMatch(Video& video, Match& match, const std::string& stage, int t
     for (const std::filesystem::path& def : stages_)
         if (def.stem() == stage || def == stage) where = &arena(def);
     video.resize(canvasWidth(), canvasHeight());
-    video.beginScene();
+    video.beginScene(match.zoom);
     drawScene(video, match, *where, &fight_, ticks, boxes);
     video.endScene();
 }
@@ -635,7 +635,7 @@ void Game::draw(Video& video, bool boxes) {
             drawVersus(video);
             break;
         case Screen::Fight:
-            video.beginScene();
+            video.beginScene(match_->zoom);
             drawScene(video, *match_, *stage_, &fight_, ticks_, boxes);
             video.endScene();
             rounds_->draw(video);

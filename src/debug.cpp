@@ -81,7 +81,7 @@ void drawDebug(Video& video, Match* match, const DebugInfo& info) {
         format("SCREEN %s  %dX%d  PAUSED %d  BOXES %d", info.screen, video.width, video.height, info.paused,
                info.boxes)};
     if (match) {
-        top.push_back(format("TIMER %d  CAMERA %.1f  WINNER %d", match->timer / 60, match->camera, match->winner));
+        top.push_back(format("TIMER %d  CAMERA %.1f  ZOOM %.2f  WINNER %d", match->timer / 60, match->camera, match->zoom, match->winner));
         top.push_back(format("DIST %.1f  SPARKS %d  SUPERPAUSE %d",
                              match->fighter(1).x - match->fighter(0).x, static_cast<int>(match->sparks.size()),
                              match->superPause));
