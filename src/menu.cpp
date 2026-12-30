@@ -177,6 +177,15 @@ std::string Game::stageName(int index) const {
 void Game::openSelect() {
     screen_ = Screen::Select;
     chosen_[0] = chosen_[1] = false;
+    for (Team& team : teams_) {
+        team = {};
+        team.decided = !teamPlay_;
+        if (coop_) {
+            team.mode = TeamMode::Simul;
+            team.size = 2;
+            team.decided = true;
+        }
+    }
     stageDone_ = false;
     error_.clear();
     ticks_ = 0;
@@ -187,28 +196,46 @@ void Game::beginVersus() {
     ticks_ = 0;
 }
 
-void Game::beginFight(bool intro) {
-    const Character* first = character(pick_[0], 1);
-    const Character* second = character(pick_[1], pick_[0] == pick_[1] ? 2 : 1);
-    if (!first || !second) {
-        std::string problem = error_;
-        openSelect();
-        error_ = problem;
-        return;
+void Game::beginFight(bool intro, bool nextTurn) {
+    // Simul puts the whole team on screen; Single and Turns the member whose turn it is.
+    std::vector<const Character*> cast[2];
+    std::map<int, int> uses;  // a character on screen more than once takes its next palette
+    for (int side = 0; side < 2; ++side) {
+        Team& team = teams_[side];
+        if (team.members.empty()) team.members = {pick_[side]};
+        std::vector<int> fighters = {team.members[std::min<size_t>(team.turn, team.members.size() - 1)]};
+        if (team.mode == TeamMode::Simul && team.members.size() > 1) fighters = team.members;
+        for (int index : fighters) cast[side].push_back(character(index, std::min(++uses[index], 4)));
     }
+    for (const auto& side : cast)
+        for (const Character* c : side)
+            if (!c) {
+                std::string problem = error_;
+                openSelect();
+                error_ = problem;
+                return;
+            }
     static const Stage plain;
     stage_ = &plain;
     if (!stages_.empty()) {
-        int chosen = stageIndex_ > 0 ? stageIndex_ - 1 : randomBelow(static_cast<int>(stages_.size()));
-        stage_ = &arena(stages_[chosen]);
+        if (!nextTurn)
+            arena_ = stageIndex_ > 0 ? stageIndex_ - 1 : randomBelow(static_cast<int>(stages_.size()));
+        stage_ = &arena(stages_[arena_]);
     }
-    match_ = std::make_unique<Match>(*first, *second, stage_->bounds);
+    rounds_.reset();
+    match_ = std::make_unique<Match>(*cast[0][0], *cast[1][0], stage_->bounds);
+    for (int side = 0; side < 2; ++side)
+        if (cast[side].size() > 1) match_->addPartner(*cast[side][1], side);
     if (!fight_.common.waves.empty()) match_->useCommonSounds(&fight_.common);
     match_->useCommonAnimations(&fight_.fxAnimations);
     match_->timeLimit = mode_ == Mode::Training ? 0 : settings.roundSeconds * 60;
-    int rounds = mode_ == Mode::Survival ? 1 : settings.rounds;
+    int rounds = mode_ == Mode::Survival || turnsMatch() ? 1 : settings.rounds;
     rounds_ = std::make_unique<Rounds>(fight_, *match_, rounds, intro, mode_ == Mode::Training);
     if (mode_ == Mode::Survival && opponent_ > 0) match_->fighter(0).life = survivorLife_;
+    for (int side = 0; side < 2 && turnsMatch(); ++side) {
+        if (teams_[side].life[0] > 0) match_->fighter(side).life = teams_[side].life[0];
+        if (Fighter* p = match_->partner(side); p && teams_[side].life[1] > 0) p->life = teams_[side].life[1];
+    }
     screen_ = Screen::Fight;
     ticks_ = 0;
 }
@@ -239,9 +266,28 @@ void Game::drawMatch(Video& video, Match& match, const std::string& stage, int t
 
 void Game::leaveFight() {
     int winner = rounds_->champion();
-    if (solo() && winner == 0 && opponent_ + 1 < static_cast<int>(roster_.size())) {
+    if (turnsMatch()) {
+        // The winner keeps its life into the next fight; the loser sends in its next member.
+        bool out[2];
+        for (int side = 0; side < 2; ++side) {
+            Team& team = teams_[side];
+            if (winner == side) {
+                team.life[0] = std::max(1, match_->fighter(side).life);
+                team.life[1] = match_->partner(side) ? std::max(1, match_->partner(side)->life) : 0;
+            } else {
+                team.life[0] = team.life[1] = 0;
+                ++team.turn;
+            }
+            out[side] = team.turn >= (team.mode == TeamMode::Turns ? team.size : 1);
+        }
+        if (!out[0] && !out[1]) return beginFight(true, true);
+        winner = out[0] && out[1] ? 2 : out[0] ? 1 : 0;
+    }
+    if (solo() && winner == 0 && rosterAt_ < static_cast<int>(roster_.size())) {
         survivorLife_ = match_->fighter(0).life;
         ++opponent_;
+        teams_[0].turn = 0;
+        teams_[0].life[0] = teams_[0].life[1] = 0;
         nextOpponent();
         beginVersus();
     } else if (solo()) {
@@ -253,9 +299,17 @@ void Game::leaveFight() {
     match_.reset();
 }
 
-// Arcade meets the roster in order, Survival in a random order; the stage is the opponent's own, if any.
+// Arcade meets the roster in order, Survival in a random order, a team of the player's size at a time;
+// the stage is the first opponent's own, if any.
 void Game::nextOpponent() {
-    pick_[1] = mode_ == Mode::Survival ? order_[opponent_] : opponent_;
+    Team& cpu = teams_[1];
+    cpu.members.clear();
+    cpu.turn = 0;
+    cpu.life[0] = cpu.life[1] = 0;
+    for (int k = 0; k < cpu.size; ++k)
+        cpu.members.push_back(order_[(rosterAt_ + k) % static_cast<int>(order_.size())]);
+    rosterAt_ += cpu.size;
+    pick_[1] = cpu.members[0];
     stageIndex_ = 0;
     const std::string& home = roster_[pick_[1]].stage;
     for (size_t i = 0; i < stages_.size(); ++i)
@@ -304,9 +358,12 @@ void Game::back() {
     });
 }
 
-uint16_t Game::think(int player) {
-    Fighter& me = match_->fighter(player);
-    Fighter& foe = match_->fighter(1 - player);
+uint16_t Game::think(int slot) {
+    Fighter* self = slot < 2 ? &match_->fighter(slot) : match_->partner(slot - 2);
+    if (!self || !self->opponent) return 0;
+    Fighter& me = *self;
+    Fighter& foe = *me.opponent;
+    int player = slot;
     if (--thinkTime_[player] > 0) return thought_[player];
     thinkTime_[player] = 4 + randomBelow(22 - settings.difficulty * 2);
     uint16_t towards = foe.x > me.x ? KeyRight : KeyLeft;
@@ -360,6 +417,9 @@ void Game::step(Keys keys) {
             uint16_t first = mode_ == Mode::Watch ? think(0) : keys.first;
             uint16_t second = keys.second;
             if (mode_ == Mode::Watch || solo()) second = think(1);
+            // Partners are played by the CPU, but in Team Co-op the second person plays player 1's partner.
+            match_->partnerKeys[0] = coop_ ? keys.second : think(2);
+            match_->partnerKeys[1] = think(3);
             rounds_->step(first, second);
             sounds_.insert(sounds_.end(), match_->events.sounds.begin(), match_->events.sounds.end());
             match_->events.sounds.clear();
@@ -379,7 +439,7 @@ void Game::stepTitle(uint16_t pressed) {
     }
     if (!(pressed & confirm)) return;
     std::string key = items[cursor_].key;
-    if (key.rfind("team", 0) == 0 || key == "survivalcoop") return;
+    if (key == "survivalcoop") return;
     sound("title info.cursor.done.snd");
     if (key == "exit") {
         quit_ = true;
@@ -391,13 +451,17 @@ void Game::stepTitle(uint16_t pressed) {
             ticks_ = 0;
         });
     } else {
-        Mode mode = key == "arcade"     ? Mode::Arcade
-                    : key == "versus"   ? Mode::Versus
+        Mode mode = key == "arcade" || key == "teamarcade" || key == "teamcoop" ? Mode::Arcade
+                    : key == "versus" || key == "teamversus"                ? Mode::Versus
                     : key == "survival" ? Mode::Survival
                     : key == "training" ? Mode::Training
                                         : Mode::Watch;
-        go([this, mode] {
+        bool team = key.rfind("team", 0) == 0;
+        bool coop = key == "teamcoop";
+        go([this, mode, team, coop] {
             mode_ = mode;
+            teamPlay_ = team;
+            coop_ = coop;
             pick_[0] = pick_[1] = 0;
             stageIndex_ = 0;
             openSelect();
@@ -463,7 +527,7 @@ void Game::bindKey(const std::string& name) {
 void Game::stepSelect(uint16_t first, uint16_t second) {
     int columns = std::max(1, static_cast<int>(system_.number("select info.columns", 0, 5)));
     int total = static_cast<int>(roster_.size());
-    if (mode_ != Mode::Versus) first |= second;
+    if (mode_ != Mode::Versus && !coop_) first |= second;
     auto move = [&](int player, uint16_t keys) {
         int& index = pick_[player];
         int before = index;
@@ -487,33 +551,60 @@ void Game::stepSelect(uint16_t first, uint16_t second) {
         }
         return;
     }
-    auto choose = [&](int player, uint16_t keys) {
-        if (chosen_[player]) return;
+    // A side first settles its team in the team menu, then picks its members with the cursor of player.
+    auto choose = [&](int side, uint16_t keys, int player) {
+        Team& team = teams_[side];
+        if (chosen_[side]) return;
+        if (!team.decided) return stepTeamMenu(side, keys);
         move(player, keys);
-        if (keys & confirm) {
-            chosen_[player] = true;
-            sound("select info.p" + std::to_string(player + 1) + ".cursor.done.snd");
-        }
+        if (!(keys & confirm)) return;
+        team.members.push_back(pick_[player]);
+        chosen_[side] = static_cast<int>(team.members.size()) >= team.size;
+        sound("select info.p" + std::to_string(player + 1) + ".cursor.done.snd");
     };
     if (mode_ == Mode::Versus) {
-        choose(0, first);
-        choose(1, second);
+        choose(0, first, 0);
+        choose(1, second, 1);
     } else if (!chosen_[0]) {
-        choose(0, first);
+        bool secondMember = coop_ && !teams_[0].members.empty();
+        choose(0, secondMember ? second : first, secondMember ? 1 : 0);
         if (chosen_[0] && solo()) {
             chosen_[1] = true;
+            teams_[1].mode = teams_[0].mode;
+            teams_[1].size = teams_[0].size;
             go([this] {
                 opponent_ = 0;
+                rosterAt_ = 0;
                 order_.resize(roster_.size());
                 for (size_t i = 0; i < order_.size(); ++i) order_[i] = static_cast<int>(i);
-                for (size_t i = order_.size(); i > 1; --i)
+                for (size_t i = order_.size(); i > 1 && mode_ == Mode::Survival; --i)
                     std::swap(order_[i - 1], order_[randomBelow(static_cast<int>(i))]);
                 nextOpponent();
                 beginVersus();
             });
         }
     } else {
-        choose(1, first);
+        choose(1, first, 1);
+    }
+}
+
+// Up and down change the team mode, left and right the number of members in Turns.
+void Game::stepTeamMenu(int side, uint16_t pressed) {
+    Team& team = teams_[side];
+    std::string who = "select info.p" + std::to_string(side + 1);
+    if (pressed & (KeyUp | KeyDown)) {
+        int mode = (static_cast<int>(team.mode) + (pressed & KeyDown ? 1 : 2)) % 3;
+        team.mode = static_cast<TeamMode>(mode);
+        team.size = team.mode == TeamMode::Single ? 1 : 2;
+        sound(who + ".teammenu.move.snd");
+    }
+    if (team.mode == TeamMode::Turns && (pressed & (KeyLeft | KeyRight))) {
+        team.size = std::clamp(team.size + (pressed & KeyRight ? 1 : -1), 2, 4);
+        sound(who + ".teammenu.value.snd");
+    }
+    if (pressed & confirm) {
+        team.decided = true;
+        sound(who + ".teammenu.done.snd");
     }
 }
 
@@ -704,7 +795,10 @@ void Game::drawSelect(Video& video) {
         if (mark && !(blink && (ticks_ / 6) % 2)) video.sprite(*mark, at.x, at.y);
     }
     static const int itemOf[] = {0, 1, 7, 8, 5};  // the title menu item of each Mode
-    const Item& title = items[itemOf[static_cast<int>(mode_)]];
+    int item = coop_ ? 4 : teamPlay_ ? (mode_ == Mode::Versus ? 3 : 2) : itemOf[static_cast<int>(mode_)];
+    const Item& title = items[item];
+    for (int p = 0; p < 2; ++p)
+        if (sides[p]) drawTeam(video, p, scale);
     label(video, "select info.title.font",
           system_.text(std::string("title info.menu.itemname.") + title.key, title.fallback),
           static_cast<int>(system_.number("select info.title.offset", 0, 159)),
@@ -723,6 +817,40 @@ void Game::drawSelect(Video& video) {
         video.text(nullptr, "COULD NOT LOAD", video.width / 2, video.height / 2, 0, 0, {255, 90, 90, 255}, 2 * scale);
 }
 
+// The team menu while a side settles its team, then the members picked so far above the name.
+void Game::drawTeam(Video& video, int side, int scale) {
+    const Team& team = teams_[side];
+    std::string who = "select info.p" + std::to_string(side + 1);
+    int x = static_cast<int>(system_.number(who + ".name.offset", 0, side ? 309 : 10));
+    int y = static_cast<int>(system_.number(who + ".name.offset", 1, 162));
+    if (!team.decided) {
+        static const char* names[] = {"Single", "Simul", "Turns"};
+        std::string key = who + ".name.font";
+        auto write = [&](const std::string& text, int px, int py, int align, SDL_Color color) {
+            video.text(font(key), text, px, py, align, static_cast<int>(system_.number(key, 1, 0)), color, scale,
+                       tintOf(system_, key));
+        };
+        int left = side ? x - 90 : x;
+        video.fill(left, 30, 90, 50, {0, 0, 0, 160});
+        write("TEAM MODE", left + 45, 40, 0, {255, 255, 255, 255});
+        for (int m = 0; m < 3; ++m) {
+            std::string text = names[m];
+            if (m == 2) text += " " + std::to_string(team.mode == TeamMode::Turns ? team.size : 2);
+            if (static_cast<int>(team.mode) == m)
+                video.fill(left + 4, 50 + m * 10, 82, 10,
+                           {255, 255, 255, static_cast<Uint8>(48 + 32 * std::sin(ticks_ * 0.105))}, Blend::Add);
+            write(text, left + 10, 54 + m * 10, 1, {255, 255, 255, 255});
+        }
+        return;
+    }
+    if (team.size < 2) return;
+    for (size_t k = 0; k < team.members.size(); ++k) {
+        if (const Character* c = character(team.members[k], 1))
+            label(video, who + ".name.font", std::to_string(k + 1) + ". " + c->name, x,
+                  y - 10 * static_cast<int>(team.members.size() - k), {200, 200, 200, 255}, scale);
+    }
+}
+
 void Game::drawVersus(Video& video) {
     std::vector<Layer> layers = system_.layers("versusbg");
     video.layers(system_.sprites, layers, 0, ticks_, 0, &system_.animations);
@@ -735,10 +863,18 @@ void Game::drawVersus(Video& video) {
             portrait(video, *big, system_.number("vs screen." + who + ".offset", 0, p ? 299 : 20),
                      system_.number("vs screen." + who + ".offset", 1, 31), "vs screen." + who + ".scale",
                      system_.number("vs screen." + who + ".facing", 0, p ? -1 : 1) < 0);
-        label(video, "vs screen." + who + ".name.font", c->name,
-              static_cast<int>(system_.number("vs screen." + who + ".name.offset", 0, p ? 241 : 78)),
-              static_cast<int>(system_.number("vs screen." + who + ".name.offset", 1, 190)), {255, 255, 255, 255},
-              2 * scale);
+        // A team lists every member under the first.
+        const std::vector<int>& members = teams_[p].members;
+        size_t count = std::max<size_t>(1, members.size());
+        for (size_t k = 0; k < count; ++k) {
+            const Character* member = members.empty() ? c : character(members[k], 1);
+            if (!member) continue;
+            label(video, "vs screen." + who + ".name.font", member->name,
+                  static_cast<int>(system_.number("vs screen." + who + ".name.offset", 0, p ? 241 : 78)),
+                  static_cast<int>(system_.number("vs screen." + who + ".name.offset", 1, 190)) +
+                      static_cast<int>(k) * 14,
+                  {255, 255, 255, 255}, 2 * scale);
+        }
     }
     video.layers(system_.sprites, layers, 0, ticks_, 0, &system_.animations, true);
     if (solo()) {

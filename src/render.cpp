@@ -157,7 +157,8 @@ void drawScene(Video& video, Match& match, const Stage& stage, const Screenpack*
     double shake = 0;
     if (match.events.shakeTime > 0)
         shake = (match.events.shakeTime & 1) ? match.events.shakeAmplitude : -match.events.shakeAmplitude;
-    double highest = std::min(match.fighter(0).y, match.fighter(1).y);
+    double highest = 0;
+    for (int i = 0; i < match.players(); ++i) highest = std::min(highest, match.fighter(i).y);
     double cameraY = std::max(stage.boundHigh, std::min(0.0, (highest + stage.floorTension) * stage.verticalFollow));
     std::vector<const PalFx*> stageFx;
     for (const PalFx* fx : {&match.events.allPalFx, &match.events.bgPalFx})
@@ -170,10 +171,12 @@ void drawScene(Video& video, Match& match, const Stage& stage, const Screenpack*
     video.effects = allFx;
     double originX = video.width / 2.0 - match.camera;
     double originY = stage.ground - cameraY + shake;
-    // Players in sprpriority order (player 1 first on a tie), then helpers as they were made.
-    int back = match.fighter(0).sprPriority > match.fighter(1).sprPriority ? 1 : 0;
-    std::vector<const Fighter*> cast = {&match.fighter(back), &match.fighter(1 - back)};
-    for (size_t i = 2; i < match.entities().size(); ++i) cast.push_back(match.entities()[i].get());
+    // Players in sprpriority order (in player order on a tie), then helpers as they were made.
+    std::vector<const Fighter*> cast;
+    for (int i = 0; i < match.players(); ++i) cast.push_back(&match.fighter(i));
+    std::stable_sort(cast.begin(), cast.end(),
+                     [](const Fighter* a, const Fighter* b) { return a->sprPriority < b->sprPriority; });
+    for (size_t i = match.players(); i < match.entities().size(); ++i) cast.push_back(match.entities()[i].get());
     for (const Fighter* f : cast) {
         drawCast(video, *f, originX, originY, 1.0, stage.reflection * 255 / 256, false);
         drawCast(video, *f, originX, originY, stage.shadowScale, stage.shadowAlpha, true);

@@ -84,7 +84,7 @@ void Rounds::step(uint16_t first, uint16_t second) {
 
     if (match_.winner < 0) return;
     if (!wasOver) {
-        bool both = match_.fighter(0).life <= 0 && match_.fighter(1).life <= 0;
+        bool both = match_.teamDown(0) && match_.teamDown(1);
         say(both ? "round.dko.snd" : match_.timeLimit > 0 && match_.timer == 0 ? "round.to.snd" : "round.ko.snd");
         for (int i = 0; i < 2; ++i)
             if (match_.winner == i || match_.winner == 2) ++wins_[i];
@@ -193,16 +193,36 @@ void Rounds::message(Video& video, const std::string& prefix, int animTicks, con
                tintOf(fight_, prefix + ".font"));
 }
 
+// A lifebar from fight.def: section is "lifebar" or "simul lifebar", side "p1" to "p4".
+void Rounds::lifebar(Video& video, const std::string& section, const std::string& side, double life, double drain) {
+    double x = fight_.number(section + "." + side + ".pos", 0);
+    double y = fight_.number(section + "." + side + ".pos", 1);
+    element(video, section + "." + side + ".bg0", x, y, tick_);
+    element(video, section + "." + side + ".bg1", x, y, tick_);
+    for (auto [name, amount] : {std::pair<const char*, double>{"mid", drain}, {"front", life}}) {
+        if (amount <= 0) continue;
+        double from = fight_.number(section + "." + side + ".range.x", 0);
+        double to = fight_.number(section + "." + side + ".range.x", 1);
+        double length = (to - from) * std::min(1.0, amount);
+        SDL_Rect area{static_cast<int>(x + std::min(from, from + length)), 0, static_cast<int>(std::fabs(length)) + 1,
+                      video.height};
+        video.clip(&area);
+        element(video, section + "." + side + "." + name, x, y, tick_);
+        video.clip(nullptr);
+    }
+}
+
 void Rounds::draw(Video& video) {
+    // Partners (Simul) use fight.def's [Simul Lifebar] when it has one, otherwise a thin bar under the powerbar.
+    bool simul = match_.partner(0) || match_.partner(1);
+    bool simulBars = simul && fight_.has("simul lifebar.p1.pos");
     for (int i = 0; i < 2; ++i) {
         const Fighter& f = match_.fighter(i);
         std::string side = i == 0 ? "p1" : "p2";
         double life = f.life / f.character.constant("data.life", 1000);
+        lifebar(video, simulBars ? "simul lifebar" : "lifebar", side, life, drain_[i]);
 
-        double x = fight_.number("lifebar." + side + ".pos", 0);
-        double y = fight_.number("lifebar." + side + ".pos", 1);
-        element(video, "lifebar." + side + ".bg0", x, y, tick_);
-        element(video, "lifebar." + side + ".bg1", x, y, tick_);
+        double x, y;
         auto part = [&](const std::string& section, const std::string& name, double amount) {
             std::string prefix = section + "." + side + "." + name;
             double px = fight_.number(section + "." + side + ".pos", 0);
@@ -217,9 +237,6 @@ void Rounds::draw(Video& video) {
             element(video, prefix, px, py, tick_);
             video.clip(nullptr);
         };
-        part("lifebar", "mid", drain_[i]);
-        part("lifebar", "front", life);
-
         x = fight_.number("powerbar." + side + ".pos", 0);
         y = fight_.number("powerbar." + side + ".pos", 1);
         element(video, "powerbar." + side + ".bg0", x, y, tick_);
@@ -269,6 +286,26 @@ void Rounds::draw(Video& video) {
         }
     }
 
+    for (int side = 0; side < 2 && simul; ++side) {
+        const Fighter* p = match_.partner(side);
+        if (!p) continue;
+        double life = std::max(0.0, p->life / p->character.constant("data.life", 1000));
+        if (simulBars) {
+            lifebar(video, "simul lifebar", side == 0 ? "p3" : "p4", life, life);
+            continue;
+        }
+        std::string bar = side == 0 ? "powerbar.p1" : "powerbar.p2";
+        double x = fight_.number(bar + ".pos", 0);
+        double y = fight_.number(bar + ".pos", 1) + 12;
+        double from = fight_.number(bar + ".range.x", 0);
+        double to = fight_.number(bar + ".range.x", 1);
+        double left = x + std::min(from, to);
+        int width = static_cast<int>(std::fabs(to - from));
+        video.fill(static_cast<int>(left) - 1, static_cast<int>(y) - 1, width + 2, 5, {0, 0, 0, 200});
+        int filled = static_cast<int>(width * std::min(1.0, life));
+        video.fill(static_cast<int>(from <= to ? left : left + width - filled), static_cast<int>(y), filled, 3,
+                   {240, 200, 40, 255});
+    }
     double x = fight_.number("time.pos", 0, 160);
     double y = fight_.number("time.pos", 1, 23);
     element(video, "time.bg", x, y, tick_);
@@ -290,7 +327,7 @@ void Rounds::draw(Video& video) {
             message(video, "round.fight", tick_ - fight, "FIGHT!", 1);
         return;
     }
-    bool both = match_.fighter(0).life <= 0 && match_.fighter(1).life <= 0;
+    bool both = match_.teamDown(0) && match_.teamDown(1);
     bool timeOver = match_.timeLimit > 0 && match_.timer == 0;
     if (overTick_ < value("round.slow.time", 60) + value("round.over.waittime", 45) + value("round.win.time", 60)) {
         message(video, both ? "round.dko" : timeOver ? "round.to" : "round.ko", overTick_,

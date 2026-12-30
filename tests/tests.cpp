@@ -548,6 +548,49 @@ int main() {
         check(wild.difficulty == 8 && wild.rounds == 1, "options out of range are clamped");
     }
 
+    // Simul: a partner per team, opponents by distance, a team loses when all its players are down.
+    {
+        const char* states = "[Statedef 9900]\ntype = S\nphysics = S\nctrl = 0\n"
+                             "[State 9900, count]\ntype = VarSet\ntrigger1 = 1\nv = 1\n"
+                             "value = NumPartner * 10 + NumEnemy\n"
+                             "[State 9900, partner]\ntype = VarSet\ntrigger1 = 1\nv = 2\nvalue = partner, ID\n"
+                             "[State 9900, second enemy]\ntype = VarSet\ntrigger1 = 1\nv = 3\nvalue = enemy(1), ID\n";
+        om::Character team;
+        team.load(testerDef("simul", states), {"data"}, 1);
+        om::Match fight(team, team);
+        fight.addPartner(team, 0);
+        fight.addPartner(team, 1);
+        om::Fighter& p1 = fight.fighter(0);
+        om::Fighter* p3 = fight.partner(0);
+        om::Fighter* p4 = fight.partner(1);
+        check(fight.players() == 4 && p3 && p4 && p3->side == 0 && p4->side == 1 && p3->playerId == 3 &&
+                  p4->playerId == 4 && p3->x < p1.x && p4->x > fight.fighter(1).x,
+              "partners join behind their leaders");
+        p1.changeState(9900, 0);
+        fight.step(0, 0);
+        check(p1.vars[1].toInt() == 12 && p1.vars[2].toInt() == 3 && p1.vars[3].toInt() == 4,
+              "numpartner, numenemy, partner and enemy(n) redirects");
+        check(p3->opponent == &fight.fighter(1) && p4->opponent == &p1, "each player faces the nearest enemy");
+        fight.fighter(1).life = 0;
+        for (int i = 0; i < 3; ++i) fight.step(0, 0);
+        check(fight.winner < 0 && p1.opponent == p4 && p3->opponent == p4,
+              "a team with a player standing goes on, facing the one left");
+        p4->life = 0;
+        fight.step(0, 0);
+        check(fight.winner == 0, "a team loses when all its players are down");
+        fight.reset();
+        check(fight.players() == 4 && fight.entities().size() == 4 && fight.partner(1)->life == 1000,
+              "a new round brings every player back");
+        fight.timeLimit = 2;
+        fight.reset();
+        p1.life = 100;
+        fight.partner(0)->life = 1000;
+        fight.fighter(1).life = 600;
+        fight.partner(1)->life = 600;
+        for (int i = 0; i < 3; ++i) fight.step(0, 0);
+        check(fight.winner == 1, "time over goes to the team with more life in all");
+    }
+
     std::printf("%d failure(s)\n", failures);
     return failures ? 1 : 0;
 }
