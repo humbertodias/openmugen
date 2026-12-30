@@ -128,6 +128,7 @@ const Character* Game::character(int index, int palette) {
     auto it = characters_.find(key);
     if (it != characters_.end()) return it->second.get();
     auto loaded = std::make_unique<Character>();
+    loaded->fitHeight = settings.hdMod;
     std::vector<std::filesystem::path> data;
     if (!settings.mugen.empty()) data.push_back(settings.mugen / "data");
     data.push_back(settings.engineData);
@@ -265,6 +266,7 @@ const Stage& Game::arena(const std::filesystem::path& def) {
     auto& loaded = arenas_[def];
     if (!loaded) {
         loaded = std::make_unique<Stage>();
+        loaded->wide = settings.hdMod;
         try {
             loaded->load(def);
         } catch (const std::exception&) {
@@ -284,7 +286,7 @@ void Game::drawMatch(Video& video, Match& match, const std::string& stage, int t
     const Stage* where = &plain;
     for (const std::filesystem::path& def : stages_)
         if (def.stem() == stage || def == stage) where = &arena(def);
-    video.resize(canvasHeight() * where->screenWidth / 240, canvasHeight(), detailFor(match, *where));
+    video.resize(canvasHeight() * where->screenWidth / 240, canvasHeight(), settings.hdMod ? detailFor(match, *where) : 1);
     video.beginScene(match.zoom, where->screenWidth);
     drawScene(video, match, *where, &fight_, ticks, boxes);
     video.endScene();
@@ -744,7 +746,7 @@ void Game::label(Video& video, const std::string& key, const std::string& value,
 void Game::draw(Video& video, bool boxes) {
     bool fighting = screen_ == Screen::Fight;
     int wide = fighting ? canvasHeight() * stage_->screenWidth / 240 : canvasWidth();
-    video.resize(wide, canvasHeight(), fighting ? detailFor(*match_, *stage_) : 1);
+    video.resize(wide, canvasHeight(), fighting && settings.hdMod ? detailFor(*match_, *stage_) : 1);
     switch (screen_) {
         case Screen::Title:
             drawTitle(video);

@@ -92,7 +92,9 @@ void Stage::load(const std::filesystem::path& def) {
         if (s.title == "stageinfo") {
             ground = number(s, "zoffset", 0, ground);
             double height = number(s, "localcoord", 1, number(s, "localcoord", 0, 320) * 3 / 4);
-            if (height > 0) {
+            double full = number(s, "localcoord", 0, 320);
+            if (!wide && full > 0) unit = 320 / full;
+            if (wide && height > 0) {
                 unit = 240 / height;
                 double wide = number(s, "localcoord", 0, 320) * unit;
                 screenWidth = std::clamp(2 * static_cast<int>(wide / 2), 320, 428);

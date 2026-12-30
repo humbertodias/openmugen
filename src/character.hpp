@@ -55,6 +55,7 @@ struct Character {
     bool hasAI = false;  // some trigger reads AILevel: the character plays as the CPU on its own
     // World pixels per character pixel: 320 over the width of [Info] localcoord, 0.5 for 640x480 characters.
     double unit = 1;
+    bool fitHeight = false;  // set before load: a localcoord is fitted by its height, for wide screens
     std::filesystem::path intro;   // [Arcade] intro.storyboard, played before the first Arcade match
     std::filesystem::path ending;  // [Arcade] ending.storyboard, played after the last one is won
 

@@ -31,6 +31,7 @@ struct Settings {
     int musicVolume = 80;  // 0 to 100, on top of volume
     int selectColumns = 0;  // the select screen's grid; 0: the motif's own
     int selectRows = 0;
+    bool hdMod = false;  // HD art at full resolution and 16:9 stages on a wide screen
     std::array<KeyNames, 2> keys;
 };
 
