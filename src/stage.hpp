@@ -41,6 +41,7 @@ struct Layer {
     bool front = false;
     double widthTop = 0;
     double widthBottom = 0;
+    double scale = 1;  // sprite pixels to world pixels: 320 over the width of the stage's localcoord
 };
 
 struct Section;
@@ -59,6 +60,7 @@ struct Stage {
     double shadowScale = 0.4;
     int shadowAlpha = 96;
     int reflection = 0;
+    double unit = 1;  // see Layer::scale
 
     void load(const std::filesystem::path& def);
 };

@@ -67,11 +67,11 @@ bool attrMatches(const std::string& attr, const std::string& list) {
 }
 
 double Fighter::widthFront() const {
-    return character.constant(stateType == 'A' ? "size.air.front" : "size.ground.front", 16) + extraFront;
+    return (character.constant(stateType == 'A' ? "size.air.front" : "size.ground.front", 16) + extraFront) * unit();
 }
 
 double Fighter::widthBack() const {
-    return character.constant(stateType == 'A' ? "size.air.back" : "size.ground.back", 15) + extraBack;
+    return (character.constant(stateType == 'A' ? "size.air.back" : "size.ground.back", 15) + extraBack) * unit();
 }
 
 double Fighter::edgeDistance(bool front) const {
@@ -131,8 +131,8 @@ void Fighter::changeState(int number, int newCtrl) {
     if (def.params.count("juggle")) juggle = static_cast<int>(defNumber(def, "juggle", 0, 0));
     else if (moveType != 'A') juggle = 0;
     if (def.params.count("velset")) {
-        vx = defNumber(def, "velset", 0, vx);
-        vy = defNumber(def, "velset", 1, vy);
+        vx = defNumber(def, "velset", 0, vx / unit()) * unit();
+        vy = defNumber(def, "velset", 1, vy / unit()) * unit();
     }
     if (def.params.count("ctrl")) ctrl = defNumber(def, "ctrl", 0, ctrl) != 0;
     if (def.params.count("anim")) changeAnim(static_cast<int>(defNumber(def, "anim", 0, anim)));
@@ -148,7 +148,7 @@ void Fighter::changeState(int number, int newCtrl) {
 
 bool Fighter::inGuardDistance() const {
     return opponent && opponent->moveType == 'A' &&
-           std::fabs(opponent->x - x) <= character.constant("size.attack.dist", 160);
+           std::fabs(opponent->x - x) <= character.constant("size.attack.dist", 160) * unit();
 }
 
 void Fighter::builtinTransitions() {
@@ -173,7 +173,7 @@ void Fighter::builtinTransitions() {
     if (stateType == 'A') {
         bool fresh = up && !(input.current() == 0) && command("holdup");
         int allowed = static_cast<int>(character.constant("movement.airjump.num", 0));
-        double height = character.constant("movement.airjump.height", 35);
+        double height = character.constant("movement.airjump.height", 35) * unit();
         if (stateNo == 50 && fresh && sysvars[9].truth() && airJumps < allowed && -y >= height) {
             ++airJumps;
             changeState(45);
@@ -416,7 +416,8 @@ void Fighter::captureAfterImage() {
     if (a.time > 0) --a.time;
     const Frame* f = frame();
     if (a.ticks++ % a.timeGap != 0 || !f || f->group < 0) return;
-    a.ghosts.push_front({x + f->x * facing, y + f->y, f->group, f->number, (facing < 0) != f->flipH, f->flipV});
+    a.ghosts.push_front(
+        {x + f->x * facing * unit(), y + f->y * unit(), f->group, f->number, (facing < 0) != f->flipH, f->flipV});
     while (static_cast<int>(a.ghosts.size()) > a.length) a.ghosts.pop_back();
 }
 
@@ -439,7 +440,7 @@ void Fighter::advance() {
     }
     if (physics == 'S') vx *= character.constant("movement.stand.friction", 0.85);
     if (physics == 'C') vx *= character.constant("movement.crouch.friction", 0.82);
-    if (physics == 'A') vy += character.constant("movement.yaccel", 0.44);
+    if (physics == 'A') vy += character.constant("movement.yaccel", 0.44) * unit();
     if ((physics == 'S' || physics == 'C') && std::fabs(vx) < 0.05) vx = 0;
     if (physics == 'A' && y >= 0 && vy > 0 && moveType != 'H') {
         y = vy = vx = 0;
@@ -474,7 +475,7 @@ Value Fighter::trigger(const std::string& name, const std::vector<Value>& args) 
     if (name == "parentdist.x" || name == "parentdist.y" || name == "rootdist.x" || name == "rootdist.y") {
         const Fighter* to = name[0] == 'p' ? parent : root;
         if (!to) return Value::of(0);
-        return Value::real(name.back() == 'x' ? (to->x - x) * facing : to->y - y);
+        return Value::real((name.back() == 'x' ? (to->x - x) * facing : to->y - y) / unit());
     }
     if (name == "numexplod") {
         if (args.empty()) return Value::of(static_cast<int>(explods.size()));
@@ -487,10 +488,11 @@ Value Fighter::trigger(const std::string& name, const std::vector<Value>& args) 
     if (name == "ctrl") return Value::of(ctrl);
     if (name == "statetype") return Value::of(static_cast<int>(stateType));
     if (name == "movetype") return Value::of(static_cast<int>(moveType));
-    if (name == "vel.x") return Value::real(vx);
-    if (name == "vel.y") return Value::real(vy);
-    if (name == "pos.x") return Value::real(x);
-    if (name == "pos.y") return Value::real(y);
+    // Positions, distances and velocities go back to the character's own units.
+    if (name == "vel.x") return Value::real(vx / unit());
+    if (name == "vel.y") return Value::real(vy / unit());
+    if (name == "pos.x") return Value::real(x / unit());
+    if (name == "pos.y") return Value::real(y / unit());
     if (name == "life") return Value::of(life);
     if (name == "ailevel") return Value::of(helper && root ? root->aiLevel : aiLevel);
     if (name == "power") return Value::of(power);
@@ -523,15 +525,15 @@ Value Fighter::trigger(const std::string& name, const std::vector<Value>& args) 
         if (first < 1 || first > static_cast<int>(a.frames.size())) return Value::of(-1000000);
         return Value::of(animTick - a.startOf(first - 1));
     }
-    if (name == "backedgedist") return Value::real(edgeDistance(false));
-    if (name == "frontedgedist") return Value::real(edgeDistance(true));
-    if (name == "backedgebodydist") return Value::real(edgeDistance(false) - widthBack());
-    if (name == "frontedgebodydist") return Value::real(edgeDistance(true) - widthFront());
+    if (name == "backedgedist") return Value::real(edgeDistance(false) / unit());
+    if (name == "frontedgedist") return Value::real(edgeDistance(true) / unit());
+    if (name == "backedgebodydist") return Value::real((edgeDistance(false) - widthBack()) / unit());
+    if (name == "frontedgebodydist") return Value::real((edgeDistance(true) - widthFront()) / unit());
     if (opponent) {
         double forward = (opponent->x - x) * facing;
-        if (name == "p2dist.x") return Value::real(forward);
-        if (name == "p2dist.y" || name == "p2bodydist.y") return Value::real(opponent->y - y);
-        if (name == "p2bodydist.x") return Value::real(forward - widthFront() - opponent->widthFront());
+        if (name == "p2dist.x") return Value::real(forward / unit());
+        if (name == "p2dist.y" || name == "p2bodydist.y") return Value::real((opponent->y - y) / unit());
+        if (name == "p2bodydist.x") return Value::real((forward - widthFront() - opponent->widthFront()) / unit());
         if (name == "p2statetype") return Value::of(static_cast<int>(opponent->stateType));
         if (name == "p2movetype") return Value::of(static_cast<int>(opponent->moveType));
         if (name == "p2stateno") return Value::of(opponent->stateNo);
@@ -541,8 +543,8 @@ Value Fighter::trigger(const std::string& name, const std::vector<Value>& args) 
     if (name == "numpartner") return Value::of(static_cast<int>(teamPlayers(false).size()));
     if (name.rfind("gethitvar.", 0) == 0) {
         std::string key = name.substr(10);
-        if (key == "xvel") return Value::real(getHit.xvel);
-        if (key == "yvel") return Value::real(getHit.yvel);
+        if (key == "xvel") return Value::real(getHit.xvel / unit());
+        if (key == "yvel") return Value::real(getHit.yvel / unit());
         if (key == "hittime") return Value::of(getHit.hitTime);
         if (key == "ctrltime") return Value::of(getHit.ctrlTime);
         if (key == "slidetime") return Value::of(getHit.slideTime);
@@ -552,12 +554,13 @@ Value Fighter::trigger(const std::string& name, const std::vector<Value>& args) 
         if (key == "isbound") return Value::of(boundTime > 0);
         if (key == "fall.recover") return Value::of(getHit.fallRecover);
         if (key == "fall.recovertime") return Value::of(std::max(getHit.fallRecoverTime, 0));
-        if (key == "fall.xvel") return Value::real(getHit.fallVelX);
-        if (key == "fall.yvel") return Value::real(getHit.fallVelY);
+        if (key == "fall.xvel") return Value::real(getHit.fallVelX / unit());
+        if (key == "fall.yvel") return Value::real(getHit.fallVelY / unit());
         if (key == "fall.damage") return Value::of(getHit.fallDamage);
         if (key == "fall") return Value::of(getHit.fall);
         if (key == "yaccel")
-            return Value::real(getHit.yaccel >= 0 ? getHit.yaccel : character.constant("movement.yaccel", 0.44));
+            return Value::real(getHit.yaccel >= 0 ? getHit.yaccel / unit()
+                                                  : character.constant("movement.yaccel", 0.44));
     }
     unsupported.insert("trigger " + name);
     return Value::of(0);
@@ -592,11 +595,12 @@ HitDef Fighter::readHitDef(const Controller& c) {
     d.groundHitTime = static_cast<int>(number(c, "ground.hittime", 0, 0));
     d.slideTime = static_cast<int>(number(c, "ground.slidetime", 0, 0));
     d.airHitTime = static_cast<int>(number(c, "air.hittime", 0, 20));
-    d.groundVelX = number(c, "ground.velocity", 0, 0);
-    d.groundVelY = number(c, "ground.velocity", 1, 0);
-    d.airVelX = number(c, "air.velocity", 0, 0);
-    d.airVelY = number(c, "air.velocity", 1, 0);
-    d.guardVelX = number(c, "guard.velocity", 0, d.groundVelX);
+    // Velocities and offsets in world pixels, so the victim gets them whatever its own units.
+    d.groundVelX = distance(c, "ground.velocity", 0, 0);
+    d.groundVelY = distance(c, "ground.velocity", 1, 0);
+    d.airVelX = distance(c, "air.velocity", 0, 0);
+    d.airVelY = distance(c, "air.velocity", 1, 0);
+    d.guardVelX = c.params.count("guard.velocity") ? distance(c, "guard.velocity", 0, 0) : d.groundVelX;
     d.guardHitTime = static_cast<int>(number(c, "guard.hittime", 0, d.groundHitTime));
     d.guardSlideTime = static_cast<int>(number(c, "guard.slidetime", 0, d.guardHitTime));
     d.guardCtrlTime = static_cast<int>(number(c, "guard.ctrltime", 0, d.guardSlideTime));
@@ -610,15 +614,15 @@ HitDef Fighter::readHitDef(const Controller& c) {
     d.hitSoundNumber = static_cast<int>(number(c, "hitsound", 1, 0));
     d.guardSoundGroup = static_cast<int>(number(c, "guardsound", 0, -1));
     d.guardSoundNumber = static_cast<int>(number(c, "guardsound", 1, 0));
-    d.sparkX = number(c, "sparkxy", 0, 0);
-    d.sparkY = number(c, "sparkxy", 1, 0);
+    d.sparkX = distance(c, "sparkxy", 0, 0);
+    d.sparkY = distance(c, "sparkxy", 1, 0);
     d.p1State = static_cast<int>(number(c, "p1stateno", 0, -1));
     d.p2State = static_cast<int>(number(c, "p2stateno", 0, -1));
-    d.fallVelY = number(c, "fall.yvelocity", 0, -4.5);
+    d.fallVelY = distance(c, "fall.yvelocity", 0, -4.5);
     d.fallKeepX = !c.params.count("fall.xvelocity");
-    d.fallVelX = number(c, "fall.xvelocity", 0, 0);
+    d.fallVelX = distance(c, "fall.xvelocity", 0, 0);
     d.fallDamage = static_cast<int>(number(c, "fall.damage", 0, 0));
-    d.yaccel = number(c, "yaccel", 0, -1);
+    d.yaccel = c.params.count("yaccel") ? distance(c, "yaccel", 0, 0) : -1;
     d.fallRecover = number(c, "fall.recover", 0, 1) != 0;
     d.fallRecoverTime = static_cast<int>(number(c, "fall.recovertime", 0, -1));
     auto resource = [&](const char* key, int& group, int& sample, bool& own) {
@@ -661,20 +665,20 @@ void Fighter::execute(const Controller& c) {
     } else if (type == "changeanim" || type == "changeanim2") {
         changeAnim(integer("value", anim), integer("elem", 1));
     } else if (type == "velset") {
-        if (has("x")) vx = number(c, "x", 0, vx);
-        if (has("y")) vy = number(c, "y", 0, vy);
+        if (has("x")) vx = distance(c, "x", 0, 0);
+        if (has("y")) vy = distance(c, "y", 0, 0);
     } else if (type == "veladd") {
-        vx += number(c, "x", 0, 0);
-        vy += number(c, "y", 0, 0);
+        vx += distance(c, "x", 0, 0);
+        vy += distance(c, "y", 0, 0);
     } else if (type == "velmul") {
         vx *= number(c, "x", 0, 1);
         vy *= number(c, "y", 0, 1);
     } else if (type == "posset") {
-        if (has("x")) x = number(c, "x", 0, x);
-        if (has("y")) y = number(c, "y", 0, y);
+        if (has("x")) x = distance(c, "x", 0, 0);
+        if (has("y")) y = distance(c, "y", 0, 0);
     } else if (type == "posadd") {
-        x += number(c, "x", 0, 0) * facing;
-        y += number(c, "y", 0, 0);
+        x += distance(c, "x", 0, 0) * facing;
+        y += distance(c, "y", 0, 0);
     } else if (type == "ctrlset") {
         ctrl = integer("value", 0) != 0;
     } else if (type == "turn") {
@@ -700,8 +704,8 @@ void Fighter::execute(const Controller& c) {
         s.player = this;
         s.channel = integer("channel", -1);
         s.lowPriority = integer("lowpriority", 0) != 0;
-        s.pan = has("abspan") ? std::clamp(number(c, "abspan", 0, 0) / 160, -1.0, 1.0)
-                              : screenPan(number(c, "pan", 0, 0));
+        s.pan = has("abspan") ? std::clamp(distance(c, "abspan", 0, 0) / 160, -1.0, 1.0)
+                              : screenPan(distance(c, "pan", 0, 0));
         s.volume = std::max(0.0, number(c, "volumescale", 0, 100) / 100);
         events.sounds.push_back(s);
     } else if (type == "statetypeset") {
@@ -764,7 +768,7 @@ void Fighter::execute(const Controller& c) {
         if (!has("y") || integer("y", 0)) vy = getHit.yvel;
     } else if (type == "envshake") {
         events.shakeTime = integer("time", 0);
-        events.shakeAmplitude = std::abs(integer("ampl", 4));
+        events.shakeAmplitude = std::abs(static_cast<int>(std::lround(distance(c, "ampl", 0, -4))));
     } else if (type == "superpause" || type == "pause") {
         events.superPause = integer("time", 30);
         if (has("poweradd")) power = std::max(0, std::min(3000, power + integer("poweradd", 0)));
@@ -776,8 +780,8 @@ void Fighter::execute(const Controller& c) {
         if (target) target->facing = integer("value", 1) > 0 ? facing : -facing;
     } else if (type == "targetbind") {
         if (target) {
-            target->x = x + number(c, "pos", 0, 0) * facing;
-            target->y = y + number(c, "pos", 1, 0);
+            target->x = x + distance(c, "pos", 0, 0) * facing;
+            target->y = y + distance(c, "pos", 1, 0);
             target->vx = target->vy = 0;
             target->boundTime = std::max(1, integer("time", 1)) + 1;  // +1: read before advance() counts it down
         }
@@ -851,6 +855,8 @@ void Fighter::execute(const Controller& c) {
                 int ry = static_cast<int>(number(c, "random", 1, 0));
                 if (rx > 0) px += randomBelow(rx + 1) - rx / 2.0;
                 if (ry > 0) py += randomBelow(ry + 1) - ry / 2.0;
+                px *= unit();
+                py *= unit();
                 e.anchor = nullptr;
                 e.screen = false;
                 if (where == "p2" || where == "p1") {
@@ -874,12 +880,12 @@ void Fighter::execute(const Controller& c) {
                 }
             }
             if (given("vel")) {
-                e.vx = number(c, "vel", 0, 0);
-                e.vy = number(c, "vel", 1, 0);
+                e.vx = distance(c, "vel", 0, 0);
+                e.vy = distance(c, "vel", 1, 0);
             }
             if (given("accel")) {
-                e.ax = number(c, "accel", 0, 0);
-                e.ay = number(c, "accel", 1, 0);
+                e.ax = distance(c, "accel", 0, 0);
+                e.ay = distance(c, "accel", 1, 0);
             }
             if (given("vfacing")) e.vfacing = integer("vfacing", 1) < 0 ? -1 : 1;
             if (given("bindtime")) e.bindTime = integer("bindtime", 0);
@@ -928,26 +934,26 @@ void Fighter::execute(const Controller& c) {
         p.scaleY = number(c, "projscale", 1, 1);
         p.removeOnHit = integer("projremove", 1) != 0;
         p.removeTime = integer("projremovetime", -1);
-        p.vx = number(c, "velocity", 0, 0);
-        p.vy = number(c, "velocity", 1, 0);
-        p.removeVx = number(c, "remvelocity", 0, 0);
-        p.removeVy = number(c, "remvelocity", 1, 0);
-        p.ax = number(c, "accel", 0, 0);
-        p.ay = number(c, "accel", 1, 0);
+        p.vx = distance(c, "velocity", 0, 0);
+        p.vy = distance(c, "velocity", 1, 0);
+        p.removeVx = distance(c, "remvelocity", 0, 0);
+        p.removeVy = distance(c, "remvelocity", 1, 0);
+        p.ax = distance(c, "accel", 0, 0);
+        p.ay = distance(c, "accel", 1, 0);
         p.mulX = number(c, "velmul", 0, 1);
         p.mulY = number(c, "velmul", 1, 1);
         p.hits = std::max(1, integer("projhits", 1));
         p.missTime = integer("projmisstime", 0);
         p.priority = integer("projpriority", 1);
         p.sprPriority = integer("projsprpriority", 3);
-        p.edgeBound = integer("projedgebound", 40);
-        p.stageBound = integer("projstagebound", 40);
-        p.heightLow = static_cast<int>(number(c, "projheightbound", 0, -240));
-        p.heightHigh = static_cast<int>(number(c, "projheightbound", 1, 1));
+        p.edgeBound = static_cast<int>(distance(c, "projedgebound", 0, 40));
+        p.stageBound = static_cast<int>(distance(c, "projstagebound", 0, 40));
+        p.heightLow = static_cast<int>(distance(c, "projheightbound", 0, -240));
+        p.heightHigh = static_cast<int>(distance(c, "projheightbound", 1, 1));
         p.superMoveTime = integer("supermovetime", 0);
         p.pauseMoveTime = integer("pausemovetime", 0);
-        double ox = number(c, "offset", 0, 0);
-        double oy = number(c, "offset", 1, 0);
+        double ox = distance(c, "offset", 0, 0);
+        double oy = distance(c, "offset", 1, 0);
         std::string where = lower(trim(text(c, "postype")));
         const Fighter* from = where == "p2" && opponent ? opponent : this;
         p.facing = facing;
@@ -958,8 +964,8 @@ void Fighter::execute(const Controller& c) {
     } else if (type == "helper") {
         std::string where = lower(trim(text(c, "postype")));
         int side = integer("facing", 1) < 0 ? -1 : 1;
-        double px = number(c, "pos", 0, 0);
-        double py = number(c, "pos", 1, 0);
+        double px = distance(c, "pos", 0, 0);
+        double py = distance(c, "pos", 1, 0);
         HelperSpawn h{this, integer("id", 0), integer("stateno", 0), 0, 0, facing * side, integer("keyctrl", 0) != 0};
         if (where == "p2" && opponent) {
             h.x = opponent->x + px * opponent->facing;
@@ -984,15 +990,15 @@ void Fighter::execute(const Controller& c) {
         if (to) {
             bindTo = to;
             bindToTime = integer("time", 1);
-            bindToX = number(c, "pos", 0, 0);
-            bindToY = number(c, "pos", 1, 0);
+            bindToX = distance(c, "pos", 0, 0);
+            bindToY = distance(c, "pos", 1, 0);
             bindToFacing = integer("facing", 0);
         }
     } else if (type == "targetvelset" || type == "targetveladd") {
         if (target) {
             bool add = type == "targetveladd";
-            if (has("x")) target->vx = (add ? target->vx : 0) + number(c, "x", 0, 0);
-            if (has("y")) target->vy = (add ? target->vy : 0) + number(c, "y", 0, 0);
+            if (has("x")) target->vx = (add ? target->vx : 0) + distance(c, "x", 0, 0);
+            if (has("y")) target->vy = (add ? target->vy : 0) + distance(c, "y", 0, 0);
         }
     } else if (type == "targetpoweradd") {
         if (target) target->power = std::clamp(target->power + integer("value", 0), 0, 3000);
@@ -1006,13 +1012,13 @@ void Fighter::execute(const Controller& c) {
             double baseX = 0, baseY = 0;
             if (where.find("mid") != std::string::npos || where.find("head") != std::string::npos) {
                 std::string key = where.find("mid") != std::string::npos ? "size.mid.pos" : "size.head.pos";
-                baseX = target->character.constant(key + ".x", 0);
-                baseY = target->character.constant(key + ".y", 0);
+                baseX = target->character.constant(key + ".x", 0) * target->unit();
+                baseY = target->character.constant(key + ".y", 0) * target->unit();
             }
             bindTo = target;
             bindToTime = integer("time", 1);
-            bindToX = baseX + number(c, "pos", 0, 0);
-            bindToY = baseY + number(c, "pos", 1, 0);
+            bindToX = baseX + distance(c, "pos", 0, 0);
+            bindToY = baseY + distance(c, "pos", 1, 0);
             bindToFacing = 0;
         }
     } else if (type == "hitadd") {
@@ -1075,8 +1081,8 @@ void Fighter::execute(const Controller& c) {
         trans = kind.rfind("add", 0) == 0 ? 'A' : kind.rfind("sub", 0) == 0 ? 'S' : 'N';
         transAlpha = kind == "add1" ? 128 : static_cast<int>(number(c, "alpha", 0, 256));
     } else if (type == "offset") {
-        offsetX = number(c, "x", 0, 0);
-        offsetY = number(c, "y", 0, 0);
+        offsetX = distance(c, "x", 0, 0);
+        offsetY = distance(c, "y", 0, 0);
     } else if (type == "envcolor") {
         events.envColor.time = integer("time", 1);
         events.envColor.red = static_cast<int>(number(c, "value", 0, 255));
@@ -1085,9 +1091,9 @@ void Fighter::execute(const Controller& c) {
         events.envColor.under = integer("under", 0) != 0;
     } else if (type == "makedust") {
         if (time % std::max(1, integer("spacing", 1)) == 0) {
-            events.dust.emplace_back(x + number(c, "pos", 0, 0) * facing, y + number(c, "pos", 1, 0));
+            events.dust.emplace_back(x + distance(c, "pos", 0, 0) * facing, y + distance(c, "pos", 1, 0));
             if (has("pos2"))
-                events.dust.emplace_back(x + number(c, "pos2", 0, 0) * facing, y + number(c, "pos2", 1, 0));
+                events.dust.emplace_back(x + distance(c, "pos2", 0, 0) * facing, y + distance(c, "pos2", 1, 0));
         }
     } else if (type == "victoryquote") {
         victoryQuote = integer("value", -1);
@@ -1096,8 +1102,8 @@ void Fighter::execute(const Controller& c) {
         s.player = this;
         s.channel = integer("channel", -1);
         s.action = type == "stopsnd" ? Sound::Action::Stop : Sound::Action::Pan;
-        s.pan = has("abspan") ? std::clamp(number(c, "abspan", 0, 0) / 160, -1.0, 1.0)
-                              : screenPan(number(c, "pan", 0, 0));
+        s.pan = has("abspan") ? std::clamp(distance(c, "abspan", 0, 0) / 160, -1.0, 1.0)
+                              : screenPan(distance(c, "pan", 0, 0));
         events.sounds.push_back(s);
     } else if (type == "defencemulset") {
         defence = number(c, "value", 0, 1);

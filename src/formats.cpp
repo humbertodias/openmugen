@@ -6,6 +6,7 @@
 
 #include <cstring>
 
+#include "png.hpp"
 #include "text.hpp"
 
 namespace om {
@@ -251,15 +252,31 @@ void SpriteFile::loadSecond(const std::string& data) {
             sprite.width = sprites_[linked].width;
             sprite.height = sprites_[linked].height;
             sprite.pixels = sprites_[linked].pixels;
+            sprite.rgba = sprites_[linked].rgba;
         } else if ((format == 0 || (format >= 2 && format <= 4)) && size <= 4096u * 4096u) {
             size_t skip = format == 0 ? 0 : 4;
             if (length >= skip) {
                 in.need(at, length);
                 sprite.pixels = expand(in, at + skip, length - skip, format, size);
             }
+        } else if (format >= 10 && format <= 12 && length > 8) {
+            // PNG8 keeps its indices for the SFF palette; PNG24 and PNG32 bring their own colors. The PNG
+            // usually follows the 4-byte raw size the other formats have, so it is found by its signature.
+            in.need(at, length);
+            const auto* bytes = reinterpret_cast<const uint8_t*>(data.data()) + at;
+            size_t skip = bytes[0] == 137 && bytes[1] == 'P' ? 0 : 4;
+            try {
+                PngImage png = decodePng(bytes + skip, length - skip);
+                if (png.width == sprite.width && png.height == sprite.height) {
+                    if (png.indexed) sprite.pixels = std::move(png.indices);
+                    else sprite.rgba = std::move(png.rgba);
+                }
+            } catch (const std::exception&) {
+                // An unreadable PNG leaves the sprite empty, like any other broken sprite.
+            }
         }
-        if (sprite.pixels.size() != static_cast<size_t>(sprite.width) * sprite.height)
-            sprite.width = sprite.height = 0;
+        size_t decoded = sprite.truecolor() ? sprite.rgba.size() : sprite.pixels.size();
+        if (decoded != static_cast<size_t>(sprite.width) * sprite.height) sprite.width = sprite.height = 0;
         index_.emplace(std::make_pair(sprite.group, sprite.number), sprites_.size());
         sprites_.push_back(std::move(sprite));
     }

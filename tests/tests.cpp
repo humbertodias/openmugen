@@ -10,6 +10,7 @@
 #include "character.hpp"
 #include "fighter_test.hpp"
 #include "match.hpp"
+#include "png.hpp"
 #include "random.hpp"
 #include "screenpack.hpp"
 #include "settings.hpp"
@@ -612,6 +613,79 @@ int main() {
         check(fight.winner == 1, "time over goes to the team with more life in all");
     }
 
+    // PNG: every color type and depth MUGEN content uses, all filters, stored, fixed and dynamic Huffman
+    // blocks and Adam7 interlacing; tests/png holds the files, made with Python's zlib.
+    {
+        auto png = [](const char* name) { return om::decodePng(om::readFile(std::string("tests/png/") + name)); };
+        auto every = [](int w, int h, auto test) {
+            for (int y = 0; y < h; ++y)
+                for (int x = 0; x < w; ++x)
+                    if (!test(x, y)) return false;
+            return true;
+        };
+        auto argb = [](int a, int r, int g, int b) {
+            return static_cast<uint32_t>(a) << 24 | static_cast<uint32_t>(r) << 16 | g << 8 | b;
+        };
+        om::PngImage i8 = png("indexed8.png");
+        check(i8.indexed && i8.width == 37 && i8.height == 23 && i8.palette.size() == 16 &&
+                  i8.palette[0] == argb(0, 0, 255, 0) && i8.palette[1] == argb(128, 16, 239, 1) &&
+                  every(37, 23, [&](int x, int y) { return i8.indices[y * 37 + x] == (x * 3 + y * 5) % 16; }),
+              "PNG: 8-bit palette with tRNS");
+        om::PngImage i4 = png("indexed4.png");
+        check(i4.indexed && every(13, 9, [&](int x, int y) { return i4.indices[y * 13 + x] == (x + y) % 16; }),
+              "PNG: 4-bit palette, stored blocks");
+        om::PngImage g16 = png("gray16.png");
+        check(!g16.indexed && every(11, 7, [&](int x, int y) {
+                  int v = ((x * 5000 + y * 300) % 65536) >> 8;
+                  return g16.rgba[y * 11 + x] == argb(255, v, v, v);
+              }),
+              "PNG: 16-bit gray, fixed Huffman");
+        om::PngImage rgb = png("rgb.png");
+        check(every(19, 17, [&](int x, int y) {
+                  return rgb.rgba[y * 19 + x] == argb(255, x * 13 % 256, y * 15 % 256, (x * y) % 256);
+              }),
+              "PNG: RGB with every filter");
+        om::PngImage rgba = png("rgba.png");
+        check(every(33, 21, [&](int x, int y) {
+                  return rgba.rgba[y * 33 + x] == argb(x * 40 % 256, x * 7 % 256, y * 11 % 256, (x + y) % 256);
+              }),
+              "PNG: RGBA");
+        om::PngImage laced = png("interlaced.png");
+        check(laced.width == 21 && every(21, 19, [&](int x, int y) {
+                  return laced.rgba[y * 21 + x] == argb(255, x * 7 % 256, y * 11 % 256, (x + y) % 256);
+              }),
+              "PNG: Adam7 interlacing");
+        std::string broken = om::readFile("tests/png/rgba.png");
+        broken.resize(broken.size() - 40);
+        bool threw = false;
+        try {
+            om::decodePng(broken);
+        } catch (const std::runtime_error&) {
+            threw = true;
+        }
+        check(threw, "PNG: a cut file is an error, not a crash");
+        std::string zeroDepth = om::readFile("tests/png/indexed8.png");
+        zeroDepth[24] = 0;  // IHDR bit depth
+        threw = false;
+        try {
+            om::decodePng(zeroDepth);
+        } catch (const std::runtime_error&) {
+            threw = true;
+        }
+        check(threw, "PNG: a bit depth of 0 is an error");
+
+        om::SpriteFile sff;
+        sff.load("tests/png/png_sprites.sff");
+        const om::Sprite* s8 = sff.find(0, 0);
+        const om::Sprite* s32 = sff.find(0, 1);
+        check(s8 && !s8->truecolor() && s8->width == 6 && s8->palette && s8->pixels[1 * 6 + 2] == 3 &&
+                  (*s8->palette)[3] == argb(255, 48, 207, 3) && s8->axisX == 1 && s8->axisY == 2,
+              "SFF v2: a PNG8 sprite keeps its indices and uses the SFF palette");
+        check(s32 && s32->truecolor() && s32->width == 5 && s32->height == 3 &&
+                  s32->rgba[2 * 5 + 4] == argb(200, 200, 200, 7),
+              "SFF v2: a PNG32 sprite has its own colors");
+    }
+
     // Stage zoom: read from [Camera], out as the players part, in as they meet, 1 without it.
     {
         om::Stage stage;
@@ -640,6 +714,62 @@ int main() {
         plain.fighter(0).x = -900;
         plain.step(0, 0);
         check(plain.zoom == 1 && plain.fighter(0).x > -360, "no zoom by default");
+    }
+
+    // HD characters: Kung Fu Man with localcoord 640,480 is a half-size Kung Fu Man, going through the same
+    // states with every position halved, its hits pushing at half the speed.
+    {
+        std::string def = om::readFile(testerDef("hd", ""));
+        def.replace(def.find("name = tester\n"), 14, "name = tester\nlocalcoord = 640,480\n");
+        om::Character hd, sd;
+        hd.load(sample("hd.def", def.c_str()), {"data"}, 1);
+        sd.load(testerDef("sd", ""), {"data"}, 1);
+        check(hd.unit == 0.5 && sd.unit == 1, "localcoord gives the unit");
+        om::Match big(sd, sd), half(hd, hd);
+        bool same = true;
+        double highest = 0;
+        for (int i = 0; i < 90; ++i) {
+            uint16_t keys = i < 20 ? om::KeyRight : i < 24 ? om::KeyUp : 0;  // walk, then a neutral jump
+            big.step(keys, 0);
+            half.step(keys, 0);
+            const om::Fighter& a = big.fighter(0);
+            const om::Fighter& b = half.fighter(0);
+            highest = std::min(highest, b.y);
+            same = same && a.stateNo == b.stateNo && std::fabs((a.x - big.bounds.startLeft) * 0.5 -
+                                                               (b.x - half.bounds.startLeft)) < 1e-6 &&
+                   std::fabs(a.y * 0.5 - b.y) < 1e-6;
+        }
+        check(same && highest < -20, "a 640x480 character walks and jumps at half the size");
+        auto push = [&](om::Character& attacker) {
+            om::Match m(attacker, sd);
+            m.fighter(1).x = m.fighter(0).x + 25;
+            m.step(om::KeyX, 0);  // standing light punch
+            for (int i = 0; i < 12 && m.fighter(1).moveType != 'H'; ++i) m.step(0, 0);
+            return m.fighter(1).moveType == 'H' ? m.fighter(1).getHit.xvel : 0.0;
+        };
+        double full = push(sd), small = push(hd);
+        check(full != 0 && std::fabs(small - full * 0.5) < 1e-6, "its hits push at half the speed");
+    }
+
+    // HD stages: the same dojo declared in 640x480 pixels is half the size in the world.
+    {
+        om::Stage plain, hd;
+        plain.load("data/stages/dojo.def");
+        std::string text = om::readFile("data/stages/dojo.def");
+        size_t info = om::lower(text).find("[stageinfo]");
+        text.insert(text.find('\n', info) + 1, "localcoord = 640,480\n");
+        std::filesystem::path copy = std::filesystem::absolute("data/stages") / "dojo_hd_test.def";
+        std::ofstream(copy, std::ios::binary) << text;
+        hd.load(copy);
+        std::filesystem::remove(copy);
+        bool layers = hd.layers.size() == plain.layers.size();
+        for (size_t i = 0; layers && i < hd.layers.size(); ++i)
+            layers = hd.layers[i].scale == 0.5 && hd.layers[i].startX == plain.layers[i].startX * 0.5 &&
+                     hd.layers[i].startY == plain.layers[i].startY * 0.5;
+        check(hd.unit == 0.5 && plain.unit == 1 && hd.ground == plain.ground * 0.5 &&
+                  hd.bounds.left == plain.bounds.left * 0.5 && hd.bounds.startRight == plain.bounds.startRight * 0.5 &&
+                  layers && !hd.layers.empty(),
+              "a 640x480 stage is scaled to the world");
     }
 
     std::printf("%d failure(s)\n", failures);
