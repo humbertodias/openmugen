@@ -14,10 +14,31 @@
 
 namespace om {
 
+namespace {
+
+// Folder with the engine's files: the working directory if it has a data folder, otherwise the
+// executable's folder, so the game also starts when it is not run from its own folder.
+std::filesystem::path installFolder() {
+    if (std::filesystem::exists("data")) return {};
+    std::filesystem::path folder;
+    if (char* base = SDL_GetBasePath()) {
+        folder = base;
+        SDL_free(base);
+    }
+    if (!folder.empty() && std::filesystem::exists(folder / "data")) return folder;
+    return {};
+}
+
+}
+
 Options parseOptions(int argc, char** argv) {
     Options o;
-    if (std::filesystem::exists("openmugen.cfg"))
-        for (const Section& s : parseIni("openmugen.cfg")) {
+    std::filesystem::path install = installFolder();
+    o.settings.engineData = install / o.settings.engineData;
+    o.settings.games = install / o.settings.games;
+    std::filesystem::path config = install / "openmugen.cfg";
+    if (std::filesystem::exists(config))
+        for (const Section& s : parseIni(config)) {
             if (!s.get("mugen").empty()) o.settings.mugen = unquote(s.get("mugen"));
             if (!s.get("motif").empty()) o.settings.motif = unquote(s.get("motif"));
         }
