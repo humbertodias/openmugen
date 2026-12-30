@@ -33,13 +33,26 @@ void drawFighter(Video& video, const Fighter& f, double originX, double originY)
     Look look;
     look.flipH = (f.facing < 0) != frame->flipH;
     look.flipV = frame->flipV;
-    look.blend = frame->additive ? Blend::Add : Blend::Normal;
+    look.blend = frame->additive || f.trans == 'A' ? Blend::Add : f.trans == 'S' ? Blend::Subtract : Blend::Normal;
+    look.alpha = std::clamp(f.transAlpha, 0, 255);
+    if (f.angleDraw) {
+        look.angle = f.angle * f.facing;
+        look.scaleX = f.drawScaleX;
+        look.scaleY = f.drawScaleY;
+    }
     Palette colors;
     if (f.palFx.active()) {
         for (int i = 0; i < 256; ++i) colors[i] = f.palFx.apply((*s->palette)[i]);
         look.palette = &colors;
     }
-    video.draw(*s, originX + f.x + frame->x * f.facing + shake, originY + f.y + frame->y, look);
+    video.draw(*s, originX + f.x + frame->x * f.facing + shake + f.offsetX, originY + f.y + frame->y + f.offsetY,
+               look);
+}
+
+void drawEnvColor(Video& video, const EnvColor& env) {
+    video.fill(0, 0, video.width, video.height,
+               {static_cast<Uint8>(std::clamp(env.red, 0, 255)), static_cast<Uint8>(std::clamp(env.green, 0, 255)),
+                static_cast<Uint8>(std::clamp(env.blue, 0, 255)), 255});
 }
 
 // Every frameGap-th earlier image, oldest first: palbright, palcontrast and palpostbright once, then
@@ -123,6 +136,8 @@ void drawScene(Video& video, Match& match, const Stage& stage, const Screenpack*
         drawCast(video, f, originX, originY, 1.0, stage.reflection * 255 / 256, false);
         drawCast(video, f, originX, originY, stage.shadowScale, stage.shadowAlpha, true);
     }
+    const EnvColor& env = match.events.envColor;
+    if (env.time > 0 && env.under) drawEnvColor(video, env);
     int back = match.fighter(0).sprPriority > match.fighter(1).sprPriority ? 1 : 0;
     drawAfterImage(video, match.fighter(back), originX, originY);
     drawAfterImage(video, match.fighter(1 - back), originX, originY);
@@ -163,6 +178,7 @@ void drawScene(Video& video, Match& match, const Stage& stage, const Screenpack*
     if (!stage.layers.empty())
         video.layers(stage.sprites, stage.layers, match.camera, ticks, cameraY, &stage.animations, true);
     video.effects.clear();
+    if (env.time > 0 && !env.under) drawEnvColor(video, env);
     if (boxes)
         for (int i = 0; i < 2; ++i) {
             const Fighter& f = match.fighter(i);

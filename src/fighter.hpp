@@ -83,9 +83,23 @@ struct GetHit {
 };
 
 struct Sound {
+    enum class Action { Play, Stop, Pan };
     const SoundFile* owner;
     int group;
     int number;
+    const void* player = nullptr;  // who plays it, for its channels
+    int channel = -1;              // a new sound on a channel stops the old one; -1: none
+    bool lowPriority = false;      // don't interrupt the channel's sound
+    double pan = 0;                // -1 left to 1 right
+    double volume = 1;
+    Action action = Action::Play;  // Stop and Pan act on the player's channel (-1: all its channels)
+};
+
+// A colour over the whole screen for a while (EnvColor).
+struct EnvColor {
+    int time = 0;
+    int red = 255, green = 255, blue = 255;
+    bool under = false;  // behind the fighters instead of over everything
 };
 
 // Earlier positions of a fighter, drawn behind it (AfterImage, AfterImageTime).
@@ -119,6 +133,7 @@ struct Events {
     const SoundFile* common = nullptr;
     PalFx allPalFx;  // AllPalFX: fighters and stage
     PalFx bgPalFx;   // BGPalFX: stage only
+    EnvColor envColor;
 };
 
 class Fighter : public Context {
@@ -180,7 +195,17 @@ public:
     int notHitTime = 0;
     PalFx palFx;
     AfterImage afterImage;
+    double attackMul = 1;  // AttackMulSet
+    double angle = 0;      // AngleSet, AngleAdd, AngleMul; drawn only on ticks with AngleDraw
+    int victoryQuote = -1;
+    // Set again by their controllers every tick they apply (AngleDraw, Trans, Offset).
+    bool angleDraw = false;
+    double drawScaleX = 1, drawScaleY = 1;
+    char trans = 'N';  // N(one), A(dd), S(ub)
+    int transAlpha = 256;
+    double offsetX = 0, offsetY = 0;
     void captureAfterImage();
+    double screenPan(double pan) const;
     int juggle = 0;        // the current state's juggle parameter
     int jugglePoints = 0;  // points left for the opponent to juggle this fighter (data.airjuggle at the start)
     int boundTime = 0;  // ticks left bound by the opponent's TargetBind (GetHitVar(isbound))

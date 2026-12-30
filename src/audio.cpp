@@ -33,8 +33,11 @@ void Audio::mix(void* user, Uint8* stream, int length) {
     int volume = self->volume.load();
     for (Voice& v : self->voices_) {
         size_t n = std::min(count, v.samples->size() - v.at);
+        double left = v.volume * std::min(1.0, 1 - v.pan) * volume / 100;  // samples are interleaved L, R
+        double right = v.volume * std::min(1.0, 1 + v.pan) * volume / 100;
         for (size_t i = 0; i < n; ++i) {
-            int sum = out[i] + (*v.samples)[v.at + i] * volume / 100;
+            double gain = (v.at + i) % 2 == 0 ? left : right;
+            int sum = out[i] + static_cast<int>((*v.samples)[v.at + i] * gain);
             out[i] = static_cast<int16_t>(std::max(-32768, std::min(32767, sum)));
         }
         v.at += n;
@@ -67,11 +70,32 @@ const std::vector<int16_t>* Audio::decode(const Sound& sound) {
 }
 
 void Audio::play(const Sound& sound) {
-    if (!device_ || !sound.owner) return;
+    if (!device_) return;
+    auto onChannel = [&](const Voice& v, bool any) {
+        return sound.player && v.player == sound.player && v.channel >= 0 &&
+               (v.channel == sound.channel || (any && sound.channel < 0));
+    };
+    if (sound.action != Sound::Action::Play) {
+        SDL_LockAudioDevice(device_);
+        if (sound.action == Sound::Action::Stop) {
+            std::erase_if(voices_, [&](const Voice& v) { return onChannel(v, true); });
+        } else {
+            for (Voice& v : voices_)
+                if (onChannel(v, true)) v.pan = sound.pan;
+        }
+        SDL_UnlockAudioDevice(device_);
+        return;
+    }
+    if (!sound.owner) return;
     const std::vector<int16_t>* samples = decode(sound);
     if (!samples || samples->empty()) return;
     SDL_LockAudioDevice(device_);
-    if (voices_.size() < 16) voices_.push_back({samples, 0});
+    bool busy = sound.channel >= 0 && std::any_of(voices_.begin(), voices_.end(), [&](const Voice& v) {
+        return onChannel(v, false);
+    });
+    if (busy && !sound.lowPriority) std::erase_if(voices_, [&](const Voice& v) { return onChannel(v, false); });
+    if ((!busy || !sound.lowPriority) && voices_.size() < 16)
+        voices_.push_back({samples, 0, sound.player, sound.channel, sound.pan, sound.volume});
     SDL_UnlockAudioDevice(device_);
 }
 

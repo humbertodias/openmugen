@@ -29,6 +29,10 @@ private:
     struct Voice {
         const std::vector<int16_t>* samples;
         size_t at;
+        const void* player;
+        int channel;
+        double pan;
+        double volume;
     };
 
     static void mix(void* user, Uint8* stream, int length);
