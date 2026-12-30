@@ -1,0 +1,177 @@
+// OpenMugen: created in 2004 by Sahin Vardar, revived in 2025 by Humberto Dias.
+// C++20 engine, 2026, by TheVixcho.
+// SPDX-License-Identifier: MIT
+
+#include "lua_script.hpp"
+
+#include <algorithm>
+#include <cstdio>
+#include <lua.hpp>
+#include <stdexcept>
+#include <vector>
+
+#include "fighter.hpp"
+#include "text.hpp"
+
+namespace om {
+
+namespace {
+
+// Enough for any state; stops a script that never returns.
+constexpr int instructionLimit = 1000000;
+
+void stopRunaway(lua_State* L, lua_Debug*) { luaL_error(L, "the script ran too long"); }
+
+std::string functionName(const char* prefix, int state) {
+    return prefix + (state < 0 ? "m" + std::to_string(-state) : std::to_string(state));
+}
+
+// A Lua value as CNS text: a list becomes "a,b".
+std::string cnsText(lua_State* L, int index, int depth = 0) {
+    index = lua_absindex(L, index);
+    switch (lua_type(L, index)) {
+        case LUA_TBOOLEAN: return lua_toboolean(L, index) ? "1" : "0";
+        case LUA_TSTRING: return lua_tostring(L, index);
+        case LUA_TNUMBER: {
+            if (lua_isinteger(L, index)) return std::to_string(lua_tointeger(L, index));
+            char buffer[32];
+            std::snprintf(buffer, sizeof buffer, "%.14g", lua_tonumber(L, index));
+            return buffer;
+        }
+        case LUA_TTABLE: {
+            std::string out;
+            lua_Integer count = static_cast<lua_Integer>(lua_rawlen(L, index));
+            for (lua_Integer i = 1; i <= count && depth < 4; ++i) {
+                lua_rawgeti(L, index, i);
+                out += (i > 1 ? "," : "") + cnsText(L, -1, depth + 1);
+                lua_pop(L, 1);
+            }
+            return out;
+        }
+        default: return "";
+    }
+}
+
+// The named fields of a table: ground_velocity is the CNS's ground.velocity.
+std::map<std::string, std::string> fields(lua_State* L, int index) {
+    std::map<std::string, std::string> out;
+    index = lua_absindex(L, index);
+    lua_pushnil(L);
+    while (lua_next(L, index)) {
+        if (lua_type(L, -2) == LUA_TSTRING) {
+            std::string key = lower(lua_tostring(L, -2));
+            std::replace(key.begin(), key.end(), '_', '.');
+            out[key] = cnsText(L, -1);
+        }
+        lua_pop(L, 1);
+    }
+    return out;
+}
+
+// self:name{...} is the controller of that name, self:name(...) the trigger. The name is the upvalue.
+int call(lua_State* L) {
+    Fighter& fighter = **static_cast<Fighter**>(lua_getextraspace(L));
+    std::string name = lower(lua_tostring(L, lua_upvalueindex(1)));
+    if (lua_istable(L, 2)) {
+        fighter.scriptController(name, fields(L, 2));
+        return 0;
+    }
+    if (name == "command") {
+        const char* command = lua_tostring(L, 2);
+        lua_pushboolean(L, command && fighter.command(command));
+        return 1;
+    }
+    std::replace(name.begin(), name.end(), '_', '.');
+    std::vector<Value> args;
+    for (int i = 2; i <= lua_gettop(L); ++i) args.push_back(Value::real(lua_tonumber(L, i)));
+    Value value = fighter.trigger(name, args);
+    if (name == "statetype" || name == "movetype" || name == "p2statetype" || name == "p2movetype") {
+        char letter = static_cast<char>(value.v);
+        lua_pushlstring(L, &letter, 1);
+    } else if (value.integer) {
+        lua_pushinteger(L, static_cast<lua_Integer>(value.v));
+    } else {
+        lua_pushnumber(L, value.v);
+    }
+    return 1;
+}
+
+int member(lua_State* L) {
+    lua_settop(L, 2);
+    lua_pushcclosure(L, call, 1);  // the name
+    return 1;
+}
+
+}
+
+LuaScript::LuaScript(const std::filesystem::path& path) {
+    std::string source = readFile(path);
+    lua_ = luaL_newstate();
+    if (!lua_) throw std::runtime_error("cannot start Lua");
+    // Characters are downloaded from anywhere: no files, processes or loading of more code.
+    const luaL_Reg libraries[] = {{LUA_GNAME, luaopen_base},
+                                  {LUA_MATHLIBNAME, luaopen_math},
+                                  {LUA_STRLIBNAME, luaopen_string},
+                                  {LUA_TABLIBNAME, luaopen_table}};
+    for (const luaL_Reg& library : libraries) {
+        luaL_requiref(lua_, library.name, library.func, 1);
+        lua_pop(lua_, 1);
+    }
+    for (const char* name : {"dofile", "loadfile", "load", "require"}) {
+        lua_pushnil(lua_);
+        lua_setglobal(lua_, name);
+    }
+    // self: every member is made when asked for.
+    lua_newtable(lua_);
+    lua_newtable(lua_);
+    lua_pushcfunction(lua_, member);
+    lua_setfield(lua_, -2, "__index");
+    lua_setmetatable(lua_, -2);
+    lua_setfield(lua_, LUA_REGISTRYINDEX, "om.self");
+
+    lua_sethook(lua_, stopRunaway, LUA_MASKCOUNT, instructionLimit);
+    // "t": source text only, bytecode can crash the interpreter.
+    if (luaL_loadbufferx(lua_, source.data(), source.size(), path.filename().string().c_str(), "t") != LUA_OK ||
+        lua_pcall(lua_, 0, 0, 0) != LUA_OK) {
+        std::string error = lua_tostring(lua_, -1) ? lua_tostring(lua_, -1) : "error";
+        lua_close(lua_);
+        throw std::runtime_error(error);
+    }
+
+    lua_pushglobaltable(lua_);
+    lua_pushnil(lua_);
+    while (lua_next(lua_, -2)) {
+        if (lua_type(lua_, -2) == LUA_TSTRING && lua_isfunction(lua_, -1)) {
+            std::string name = lua_tostring(lua_, -2);
+            if (name.rfind("state_", 0) == 0) {
+                std::string number = name.substr(6);
+                bool negative = !number.empty() && number[0] == 'm';
+                if (negative) number.erase(0, 1);
+                if (!number.empty() && number.size() < 10 && number.find_first_not_of("0123456789") == number.npos)
+                    states_[(negative ? -1 : 1) * std::stoi(number)] = {};
+            }
+        }
+        lua_pop(lua_, 1);
+    }
+    lua_pop(lua_, 1);
+    for (auto& [state, def] : states_) {
+        if (lua_getglobal(lua_, functionName("statedef_", state).c_str()) == LUA_TTABLE) def = fields(lua_, -1);
+        lua_pop(lua_, 1);
+    }
+}
+
+LuaScript::~LuaScript() { lua_close(lua_); }
+
+std::string LuaScript::run(int state, Fighter& fighter) {
+    if (!states_.count(state)) return "";
+    *static_cast<Fighter**>(lua_getextraspace(lua_)) = &fighter;
+    lua_sethook(lua_, stopRunaway, LUA_MASKCOUNT, instructionLimit);  // restarts the count
+    lua_getglobal(lua_, functionName("state_", state).c_str());
+    lua_getfield(lua_, LUA_REGISTRYINDEX, "om.self");
+    if (lua_pcall(lua_, 1, 0, 0) == LUA_OK) return "";
+    std::string error = lua_tostring(lua_, -1) ? lua_tostring(lua_, -1) : "error";
+    lua_pop(lua_, 1);
+    return error;
+}
+
+}

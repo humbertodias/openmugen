@@ -41,6 +41,15 @@ target_include_directories(om_core PUBLIC src)
 set_source_files_properties(src/decoders.cpp PROPERTIES COMPILE_OPTIONS -w)
 target_compile_options(om_core PUBLIC -Wall -Wextra ${OM_WEB_FLAGS})
 
+option(OM_LUA "Characters can have states written in Lua (needs Lua 5.3 or later)" OFF)
+if(OM_LUA)
+    find_package(Lua 5.3 REQUIRED)
+    target_sources(om_core PRIVATE src/lua_script.cpp)
+    target_compile_definitions(om_core PUBLIC OM_LUA)
+    target_include_directories(om_core PUBLIC ${LUA_INCLUDE_DIR})
+    target_link_libraries(om_core PUBLIC ${LUA_LIBRARIES})
+endif()
+
 add_executable(openmugen
     ${OM_MAIN}
     src/app.cpp

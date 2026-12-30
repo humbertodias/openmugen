@@ -6,6 +6,7 @@
 
 #include <filesystem>
 #include <map>
+#include <memory>
 #include <set>
 #include <string>
 #include <vector>
@@ -36,6 +37,11 @@ struct StateDef {
     std::vector<Controller> controllers;
 };
 
+class LuaScript;
+
+// A controller parameter as CNS text, compiled.
+Param makeParam(const std::string& raw);
+
 struct Character {
     std::string name;
     std::map<int, Animation> animations;
@@ -45,6 +51,7 @@ struct Character {
     SpriteFile sprites;
     SoundFile sounds;
     std::set<std::string> problems;
+    std::shared_ptr<LuaScript> script;  // the states in the Lua file named in [Files], if any
     bool hasAI = false;  // some trigger reads AILevel: the character plays as the CPU on its own
     // World pixels per character pixel: 320 over the width of [Info] localcoord, 0.5 for 640x480 characters.
     double unit = 1;

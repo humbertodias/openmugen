@@ -6,6 +6,9 @@
 
 #include <iterator>
 
+#ifdef OM_LUA
+#include "lua_script.hpp"
+#endif
 #include "text.hpp"
 
 namespace om {
@@ -32,6 +35,8 @@ bool redirectHead(const std::string& part) {
     return numbered && (open == std::string::npos || s.back() == ')');
 }
 
+}
+
 Param makeParam(const std::string& raw) {
     Param p;
     p.raw = raw;
@@ -42,8 +47,6 @@ Param makeParam(const std::string& raw) {
         p.values.push_back(part.empty() ? nullptr : tryCompile(part, nullptr));
     }
     return p;
-}
-
 }
 
 double Character::constant(const std::string& key, double fallback) const {
@@ -153,6 +156,21 @@ void Character::load(const std::filesystem::path& def, const std::vector<std::fi
     }
     loadStates(resolveFile(data.back(), "common1.cns"));
     if (!states.count(-1)) loadStates(resolveFile(data.back(), "default.cmd"));
+
+    if (!files["lua"].empty()) {
+#ifdef OM_LUA
+        // A state only written in Lua gets its statedef from the script; one in the CNS keeps the CNS's.
+        script = std::make_shared<LuaScript>(resolveFile(base, files["lua"]));
+        for (const auto& [number, statedef] : script->states()) {
+            if (states.count(number)) continue;
+            StateDef& def = states[number];
+            def.number = number;
+            for (const auto& e : statedef) def.params.emplace(e.first, makeParam(e.second));
+        }
+#else
+        problems.insert("Lua states ignored: built without OM_LUA");
+#endif
+    }
 
     constants.emplace("movement.down.bounce.offset", "0,20");
     constants.emplace("movement.down.bounce.yaccel", ".4");
