@@ -1,0 +1,32 @@
+# Status and roadmap
+
+- [What works](#what-works)
+- [Roadmap](#roadmap)
+
+## What works
+
+| Area       | Working                                                    | Missing |
+|------------|------------------------------------------------------------|---------|
+| Sprites    | SFF v1, SFF v2 (raw, RLE8, RLE5, LZ5), ACT palettes        | PNG sprites in SFF v2 |
+| Animation  | AIR with Clsn1/Clsn2, flips, scale, angle, additive and subtractive blend | |
+| Characters | DEF, CNS, CMD, common triggers and state controllers       | Helpers, projectiles, explods, afterimage, palfx, redirects |
+| Combat     | HitDef, hits, guarding, simple throws, K.O., time over     | Hit priority, juggling, air recovery, teams |
+| Stages     | Normal, parallax and animated BGs, shadows, reflections, vertical follow | Zoom |
+| Sound      | SND effects, announcer and K.O. sounds                     | Music |
+| Interface  | Title, select, VS, options, rounds, lifebars, combo counter, FNT v1/v2 fonts | Team and survival modes, key configuration |
+| Extras     | Basic CPU opponent                                         | CNS AI, storyboards, HD characters and stages |
+
+## Roadmap
+
+- [x] Player movement
+- [x] Hitbox and collision system
+- [x] Sound effects
+- [x] Character animations and scripting
+- [x] Basic AI opponent
+- [x] Classic title, character select and VS screens
+- [ ] Music
+- [ ] Helpers, projectiles and explods
+- [ ] Team and survival modes
+- [ ] Key configuration
+- [ ] HD characters and stages
+- [x] Web build for the new engine
