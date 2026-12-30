@@ -93,6 +93,33 @@ std::vector<uint16_t> parseScript(const std::string& script) {
     return out;
 }
 
-uint16_t readKeyboard(int player) { return keyboardFrom(player == 0 ? firstKeys : secondKeys); }
+// The default bindings above, in keyActions order, with the configured names replacing them.
+std::vector<Binding> bindings(int player, const KeyNames& names) {
+    static const uint16_t order[] = {KeyUp, KeyDown, KeyLeft, KeyRight, KeyA, KeyB, KeyC, KeyX, KeyY, KeyZ, KeyStart};
+    std::vector<Binding> out;
+    for (size_t action = 0; action < names.size(); ++action) {
+        SDL_Scancode code = SDL_SCANCODE_UNKNOWN;
+        if (!names[action].empty()) code = SDL_GetScancodeFromName(names[action].c_str());
+        if (code == SDL_SCANCODE_UNKNOWN)
+            for (const Binding& b : player == 0 ? firstKeys : secondKeys)
+                if (b.key == order[action]) code = b.code;
+        out.push_back({code, order[action]});
+    }
+    return out;
+}
+
+uint16_t readKeyboard(int player, const KeyNames& names) {
+    static KeyNames last[2];
+    static std::vector<Binding> cached[2] = {firstKeys, secondKeys};
+    if (names != last[player]) {
+        last[player] = names;
+        cached[player] = bindings(player, names);
+    }
+    return keyboardFrom(cached[player]);
+}
+
+std::string keyLabel(int player, size_t action, const KeyNames& names) {
+    return SDL_GetScancodeName(bindings(player, names)[action].code);
+}
 
 }

@@ -32,6 +32,7 @@ Gamepads are supported soon.
 |----------|--------------------------------------------|
 | Arcade   | Fights against the CPU, one per character  |
 | VS Mode  | Two players                                |
+| Survival | One round against each character in a random order, life carries over; one loss ends the run |
 | Training | No timer and no K.O., life refills         |
 | Watch    | CPU against CPU                            |
-| Options  | Time, rounds, difficulty and volume        |
+| Options  | Time, rounds, difficulty, volume and keyboard keys, saved to `openmugen.cfg` |

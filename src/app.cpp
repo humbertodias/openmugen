@@ -43,6 +43,8 @@ Options parseOptions(int argc, char** argv) {
             if (!s.get("mugen").empty()) o.settings.mugen = unquote(s.get("mugen"));
             if (!s.get("motif").empty()) o.settings.motif = unquote(s.get("motif"));
         }
+    o.settings.config = config;
+    loadOptions(o.settings, config);
     if (const char* directory = std::getenv("MUGEN_DIR"); directory && *directory) o.settings.mugen = directory;
     for (int i = 1; i < argc; ++i) {
         std::string a = argv[i];
@@ -99,7 +101,10 @@ bool App::frame() {
             std::erase(pads_, gone);
             if (gone) SDL_GameControllerClose(gone);
         }
-        if (e.type == SDL_KEYDOWN && !e.key.repeat) {
+        if (e.type == SDL_KEYDOWN && !e.key.repeat && game.bindingKey()) {
+            if (e.key.keysym.scancode == SDL_SCANCODE_ESCAPE) game.back();
+            else game.bindKey(SDL_GetScancodeName(e.key.keysym.scancode));
+        } else if (e.type == SDL_KEYDOWN && !e.key.repeat) {
             switch (e.key.keysym.scancode) {
                 case SDL_SCANCODE_ESCAPE:
                     if (test_) running_ = false;
@@ -120,8 +125,8 @@ bool App::frame() {
     }
     if (!paused_ || single_) {
         Keys keys;
-        keys.first = readKeyboard(0) | readPad(pads_.empty() ? nullptr : pads_[0]);
-        keys.second = readKeyboard(1) | readPad(pads_.size() > 1 ? pads_[1] : nullptr);
+        keys.first = readKeyboard(0, game.settings.keys[0]) | readPad(pads_.empty() ? nullptr : pads_[0]);
+        keys.second = readKeyboard(1, game.settings.keys[1]) | readPad(pads_.size() > 1 ? pads_[1] : nullptr);
         if (!script_.empty()) keys = {frame_ < static_cast<int>(script_.size()) ? script_[frame_] : uint16_t{0}, 0};
         audio_.volume = game.settings.volume;
         if (test_) {

@@ -12,6 +12,7 @@
 #include "match.hpp"
 #include "random.hpp"
 #include "screenpack.hpp"
+#include "settings.hpp"
 #include "stage.hpp"
 
 namespace {
@@ -515,6 +516,36 @@ int main() {
         fight.step(0, 0);
         check(other.stateNo == 9701 && other.life == 990 && f.unsupported.empty() && other.unsupported.empty(),
               "hitoverride");
+    }
+
+    // Saved options: read back as written, the rest of openmugen.cfg kept, bad values clamped.
+    {
+        // Written with \r\n line ends, as on Windows, which saving turns into \n.
+        std::filesystem::path config = std::filesystem::temp_directory_path() / "options.cfg";
+        std::ofstream(config, std::ios::binary) << "; my install\r\nmugen = \"/games/mugen\"\r\n"
+                                                   "[Options]\r\nvolume = 10\r\n[Other]\r\nkeep = 1\r\n";
+        om::Settings saved;
+        om::loadOptions(saved, config);
+        check(saved.volume == 10 && saved.rounds == 2, "options load, missing ones keep their default");
+        saved.difficulty = 7;
+        saved.roundSeconds = 0;
+        saved.keys[1][4] = "Keypad 7";
+        saved.keys[0][10] = ";";
+        om::saveOptions(saved, config);
+        om::Settings loaded;
+        loaded.volume = 55;
+        om::loadOptions(loaded, config);
+        std::string text = om::readFile(config);
+        check(loaded.difficulty == 7 && loaded.roundSeconds == 0 && loaded.volume == 10 &&
+                  loaded.keys[1][4] == "Keypad 7" && loaded.keys[0][10] == ";" && loaded.keys[0][0].empty(),
+              "options and keys saved and loaded");
+        bool kept = text.find("; my install\nmugen = \"/games/mugen\"\n") == 0 &&
+                    text.find("[Other]\nkeep = 1") != std::string::npos;
+        check(kept && text.find("[Options]") == text.rfind("[Options]"),
+              "saving keeps the rest of the file");
+        om::Settings wild;
+        om::loadOptions(wild, sample("wild.cfg", "[options]\ndifficulty = 40\nrounds = -2\n"));
+        check(wild.difficulty == 8 && wild.rounds == 1, "options out of range are clamped");
     }
 
     std::printf("%d failure(s)\n", failures);

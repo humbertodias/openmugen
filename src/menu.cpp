@@ -206,7 +206,9 @@ void Game::beginFight(bool intro) {
     if (!fight_.common.waves.empty()) match_->useCommonSounds(&fight_.common);
     match_->useCommonAnimations(&fight_.fxAnimations);
     match_->timeLimit = mode_ == Mode::Training ? 0 : settings.roundSeconds * 60;
-    rounds_ = std::make_unique<Rounds>(fight_, *match_, settings.rounds, intro, mode_ == Mode::Training);
+    int rounds = mode_ == Mode::Survival ? 1 : settings.rounds;
+    rounds_ = std::make_unique<Rounds>(fight_, *match_, rounds, intro, mode_ == Mode::Training);
+    if (mode_ == Mode::Survival && opponent_ > 0) match_->fighter(0).life = survivorLife_;
     screen_ = Screen::Fight;
     ticks_ = 0;
 }
@@ -237,21 +239,27 @@ void Game::drawMatch(Video& video, Match& match, const std::string& stage, int t
 
 void Game::leaveFight() {
     int winner = rounds_->champion();
-    if (mode_ == Mode::Arcade && winner == 0 && opponent_ + 1 < static_cast<int>(roster_.size())) {
-        pick_[1] = ++opponent_;
-        stageIndex_ = 0;
-        for (size_t i = 0; i < stages_.size(); ++i)
-            if (!roster_[opponent_].stage.empty() &&
-                stages_[i] == resolveFile(settings.mugen, roster_[opponent_].stage))
-                stageIndex_ = static_cast<int>(i) + 1;
+    if (solo() && winner == 0 && opponent_ + 1 < static_cast<int>(roster_.size())) {
+        survivorLife_ = match_->fighter(0).life;
+        ++opponent_;
+        nextOpponent();
         beginVersus();
-    } else if (mode_ == Mode::Arcade) {
+    } else if (solo()) {
         screen_ = Screen::Title;
     } else {
         openSelect();
     }
     rounds_.reset();
     match_.reset();
+}
+
+// Arcade meets the roster in order, Survival in a random order; the stage is the opponent's own, if any.
+void Game::nextOpponent() {
+    pick_[1] = mode_ == Mode::Survival ? order_[opponent_] : opponent_;
+    stageIndex_ = 0;
+    const std::string& home = roster_[pick_[1]].stage;
+    for (size_t i = 0; i < stages_.size(); ++i)
+        if (!home.empty() && stages_[i] == resolveFile(settings.mugen, home)) stageIndex_ = static_cast<int>(i) + 1;
 }
 
 void Game::restart() {
@@ -264,6 +272,23 @@ void Game::back() {
         sound("title info.cancel.snd");
         quit_ = true;
         return;
+    }
+    if (screen_ == Screen::Options && keysPlayer_ >= 0) {
+        sound("title info.cancel.snd");
+        if (binding_) {
+            binding_ = false;
+        } else {
+            option_ = 4 + keysPlayer_;
+            keysPlayer_ = -1;
+        }
+        return;
+    }
+    if (screen_ == Screen::Options && !settings.config.empty()) {
+        try {
+            saveOptions(settings, settings.config);
+        } catch (const std::exception&) {
+            // A read-only folder only loses the saved options.
+        }
     }
     sound(screen_ == Screen::Select ? "select info.cancel.snd" : "title info.cancel.snd");
     Screen from = screen_;
@@ -334,7 +359,7 @@ void Game::step(Keys keys) {
         case Screen::Fight: {
             uint16_t first = mode_ == Mode::Watch ? think(0) : keys.first;
             uint16_t second = keys.second;
-            if (mode_ == Mode::Watch || mode_ == Mode::Arcade) second = think(1);
+            if (mode_ == Mode::Watch || solo()) second = think(1);
             rounds_->step(first, second);
             sounds_.insert(sounds_.end(), match_->events.sounds.begin(), match_->events.sounds.end());
             match_->events.sounds.clear();
@@ -354,7 +379,7 @@ void Game::stepTitle(uint16_t pressed) {
     }
     if (!(pressed & confirm)) return;
     std::string key = items[cursor_].key;
-    if (key.rfind("team", 0) == 0 || key.rfind("survival", 0) == 0) return;
+    if (key.rfind("team", 0) == 0 || key == "survivalcoop") return;
     sound("title info.cursor.done.snd");
     if (key == "exit") {
         quit_ = true;
@@ -362,11 +387,15 @@ void Game::stepTitle(uint16_t pressed) {
         go([this] {
             screen_ = Screen::Options;
             option_ = 0;
+            keysPlayer_ = -1;
             ticks_ = 0;
         });
     } else {
-        Mode mode = key == "arcade" ? Mode::Arcade : key == "versus" ? Mode::Versus
-                    : key == "training" ? Mode::Training : Mode::Watch;
+        Mode mode = key == "arcade"     ? Mode::Arcade
+                    : key == "versus"   ? Mode::Versus
+                    : key == "survival" ? Mode::Survival
+                    : key == "training" ? Mode::Training
+                                        : Mode::Watch;
         go([this, mode] {
             mode_ = mode;
             pick_[0] = pick_[1] = 0;
@@ -377,19 +406,58 @@ void Game::stepTitle(uint16_t pressed) {
 }
 
 void Game::stepOptions(uint16_t pressed) {
-    constexpr int count = 5;
+    if (keysPlayer_ >= 0) return stepKeys(pressed);
+    constexpr int count = 7;
     if (pressed & KeyUp) option_ = (option_ + count - 1) % count;
     if (pressed & KeyDown) option_ = (option_ + 1) % count;
     if (pressed & (KeyUp | KeyDown)) sound("option info.cursor.move.snd");
     int change = pressed & KeyRight ? 1 : pressed & KeyLeft ? -1 : 0;
-    if (change && option_ < count - 1) {
+    if (change && option_ < 4) {
         sound("option info.cursor.move.snd");
         if (option_ == 0) settings.difficulty = std::clamp(settings.difficulty + change, 1, 8);
         if (option_ == 1) settings.roundSeconds = std::clamp(settings.roundSeconds + change * 33, 0, 99);
         if (option_ == 2) settings.rounds = std::clamp(settings.rounds + change, 1, 5);
         if (option_ == 3) settings.volume = std::clamp(settings.volume + change * 10, 0, 100);
     }
-    if (option_ == count - 1 && (pressed & confirm)) back();
+    if (!(pressed & confirm)) return;
+    if (option_ == 4 || option_ == 5) {
+        sound("title info.cursor.done.snd");
+        keysPlayer_ = option_ - 4;
+        option_ = 0;
+    } else if (option_ == count - 1) {
+        back();
+    }
+}
+
+// Rows: each action, then Default and Back. Confirming an action waits for its new key.
+void Game::stepKeys(uint16_t pressed) {
+    if (binding_) return;
+    if (justBound_) {
+        justBound_ = false;
+        return;
+    }
+    int count = static_cast<int>(keyActions.size()) + 2;
+    if (pressed & KeyUp) option_ = (option_ + count - 1) % count;
+    if (pressed & KeyDown) option_ = (option_ + 1) % count;
+    if (pressed & (KeyUp | KeyDown)) sound("option info.cursor.move.snd");
+    if (!(pressed & confirm)) return;
+    sound("title info.cursor.done.snd");
+    if (option_ < static_cast<int>(keyActions.size())) {
+        binding_ = true;
+    } else if (option_ == count - 2) {
+        settings.keys[keysPlayer_] = {};
+    } else {
+        option_ = 4 + keysPlayer_;
+        keysPlayer_ = -1;
+    }
+}
+
+void Game::bindKey(const std::string& name) {
+    if (!binding_ || keysPlayer_ < 0) return;
+    settings.keys[keysPlayer_][option_] = name;
+    binding_ = false;
+    justBound_ = true;
+    sound("title info.cursor.done.snd");
 }
 
 void Game::stepSelect(uint16_t first, uint16_t second) {
@@ -432,15 +500,15 @@ void Game::stepSelect(uint16_t first, uint16_t second) {
         choose(1, second);
     } else if (!chosen_[0]) {
         choose(0, first);
-        if (chosen_[0] && mode_ == Mode::Arcade) {
+        if (chosen_[0] && solo()) {
             chosen_[1] = true;
             go([this] {
                 opponent_ = 0;
-                pick_[1] = 0;
-                stageIndex_ = 0;
-                for (size_t i = 0; i < stages_.size(); ++i)
-                    if (!roster_[0].stage.empty() && stages_[i] == resolveFile(settings.mugen, roster_[0].stage))
-                        stageIndex_ = static_cast<int>(i) + 1;
+                order_.resize(roster_.size());
+                for (size_t i = 0; i < order_.size(); ++i) order_[i] = static_cast<int>(i);
+                for (size_t i = order_.size(); i > 1; --i)
+                    std::swap(order_[i - 1], order_[randomBelow(static_cast<int>(i))]);
+                nextOpponent();
                 beginVersus();
             });
         }
@@ -525,30 +593,48 @@ void Game::drawTitle(Video& video) {
 
 void Game::drawOptions(Video& video) {
     video.layers(system_.sprites, system_.layers("optionbg"), 0, ticks_, 0, &system_.animations);
+    std::vector<std::array<std::string, 2>> rows;
+    if (keysPlayer_ < 0) {
+        rows = {{"Difficulty", std::to_string(settings.difficulty)},
+                {"Time Limit", settings.roundSeconds ? std::to_string(settings.roundSeconds) : "None"},
+                {"Rounds", std::to_string(settings.rounds)},
+                {"Master Volume", std::to_string(settings.volume)},
+                {"Key Config P1", ""},
+                {"Key Config P2", ""},
+                {"Return to Main Menu", ""}};
+        return drawMenuBox(video, "OPTIONS", rows);
+    }
+    for (size_t action = 0; action < keyActions.size(); ++action) {
+        bool waiting = binding_ && static_cast<int>(action) == option_;
+        std::string key = waiting ? "..." : keyLabel(keysPlayer_, action, settings.keys[keysPlayer_]);
+        rows.push_back({keyActions[action], key});
+    }
+    rows.push_back({"Default", ""});
+    rows.push_back({"Back", ""});
+    drawMenuBox(video, "KEYS P" + std::to_string(keysPlayer_ + 1), rows);
+}
+
+void Game::drawMenuBox(Video& video, const std::string& title, const std::vector<std::array<std::string, 2>>& rows) {
     double kx = video.width / 320.0;
     double ky = video.height / 240.0;
     auto x = [&](int v) { return static_cast<int>(v * kx); };
     auto y = [&](int v) { return static_cast<int>(v * ky); };
     int scale = static_cast<int>(ky) * 2;
+    int count = static_cast<int>(rows.size());
+    int step = count > 8 ? 13 : 15;  // the key list is longer: tighter rows keep it on screen
     video.fill(x(60), y(20), x(200), y(16), {0, 0, 0, 128});
-    video.fill(x(60), y(44), x(200), y(5 * 15 + 10), {0, 0, 0, 128});
-    video.fill(x(62), y(49 + option_ * 15), x(196), y(13),
+    video.fill(x(60), y(44), x(200), y(count * step + 10), {0, 0, 0, 128});
+    video.fill(x(62), y(49 + option_ * step), x(196), y(step - 2),
                {255, 255, 255, static_cast<Uint8>(48 + 32 * std::sin(ticks_ * 0.105))}, Blend::Add);
     auto write = [&](const std::string& key, const std::string& value, int px, int py, int align) {
         video.text(font(key), value, x(px), y(py), align, static_cast<int>(system_.number(key, 1, 0)),
                    {255, 255, 255, 255}, scale, tintOf(system_, key));
     };
-    write("title info.menu.item.font", "OPTIONS", 160, 32, 0);
-    const std::string rows[5][2] = {
-        {"Difficulty", std::to_string(settings.difficulty)},
-        {"Time Limit", settings.roundSeconds ? std::to_string(settings.roundSeconds) : "None"},
-        {"Rounds", std::to_string(settings.rounds)},
-        {"Master Volume", std::to_string(settings.volume)},
-        {"Return to Main Menu", ""}};
-    for (int i = 0; i < 5; ++i) {
+    write("title info.menu.item.font", title, 160, 32, 0);
+    for (int i = 0; i < count; ++i) {
         std::string key = i == option_ ? "title info.menu.item.active.font" : "title info.menu.item.font";
-        write(key, rows[i][0], 68, 59 + i * 15, 1);
-        write(key, rows[i][1], 252, 59 + i * 15, -1);
+        write(key, rows[i][0], 68, 59 + i * step, 1);
+        write(key, rows[i][1], 252, 59 + i * step, -1);
     }
 }
 
@@ -585,7 +671,7 @@ void Game::drawSelect(Video& video) {
         if (const Sprite* face = c->sprites.find(9000, 0))
             portrait(video, *face, at.x, at.y, "select info.portrait.scale", false);
     }
-    bool sides[2] = {true, mode_ == Mode::Versus || (mode_ != Mode::Arcade && chosen_[0])};
+    bool sides[2] = {true, mode_ == Mode::Versus || (!solo() && chosen_[0])};
     for (int p = 0; p < 2; ++p) {
         if (!sides[p]) continue;
         std::string who = "p" + std::to_string(p + 1);
@@ -617,12 +703,13 @@ void Game::drawSelect(Video& video) {
                      pick_[0] == pick_[1];
         if (mark && !(blink && (ticks_ / 6) % 2)) video.sprite(*mark, at.x, at.y);
     }
-    const Item& title = items[mode_ == Mode::Arcade ? 0 : mode_ == Mode::Versus ? 1 : mode_ == Mode::Training ? 7 : 8];
+    static const int itemOf[] = {0, 1, 7, 8, 5};  // the title menu item of each Mode
+    const Item& title = items[itemOf[static_cast<int>(mode_)]];
     label(video, "select info.title.font",
           system_.text(std::string("title info.menu.itemname.") + title.key, title.fallback),
           static_cast<int>(system_.number("select info.title.offset", 0, 159)),
           static_cast<int>(system_.number("select info.title.offset", 1, 13)), {255, 255, 255, 255}, 2 * scale);
-    if (chosen_[0] && chosen_[1] && mode_ != Mode::Arcade) {
+    if (chosen_[0] && chosen_[1] && !solo()) {
         std::string value = stageIndex_ == 0 ? "Stage: Random"
                                              : "Stage " + std::to_string(stageIndex_) + ": " + stageName(stageIndex_);
         std::string key = "select info.stage.active.font";
@@ -654,7 +741,7 @@ void Game::drawVersus(Video& video) {
               2 * scale);
     }
     video.layers(system_.sprites, layers, 0, ticks_, 0, &system_.animations, true);
-    if (mode_ == Mode::Arcade) {
+    if (solo()) {
         std::string match = system_.text("vs screen.match.text", "Match %i");
         size_t mark = match.find("%i");
         if (mark != std::string::npos) match.replace(mark, 2, std::to_string(opponent_ + 1));
