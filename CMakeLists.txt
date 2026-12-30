@@ -70,3 +70,14 @@ target_link_libraries(om_tests PRIVATE om_core)
 
 enable_testing()
 add_test(NAME engine COMMAND om_tests WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR})
+
+# Scripted move tests, one ctest per tests/fighters/*.test file (see docs/testing.md).
+# A new .test file needs CMake to run again (cmake -S . -B build) to be picked up.
+add_executable(om_fighter_tests tests/fighter_tests.cpp)
+target_link_libraries(om_fighter_tests PRIVATE om_core)
+file(GLOB OM_FIGHTER_TESTS CONFIGURE_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/tests/fighters/*.test)
+foreach(test_file ${OM_FIGHTER_TESTS})
+    get_filename_component(test_name ${test_file} NAME_WE)
+    add_test(NAME fighter_${test_name} COMMAND om_fighter_tests ${test_file}
+             WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR})
+endforeach()

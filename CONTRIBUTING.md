@@ -3,7 +3,7 @@
 Pull requests are welcome!  
 If you find a bug or have a feature suggestion, feel free to [open an issue](https://github.com/humbertodias/openmugen/issues).
 
-To build the engine and run the tests, see [Building and running](docs/building.md).
+To build the engine, see [Building and running](docs/building.md). To run and write tests, see [Testing](docs/testing.md).
 
 ## Project layout
 
