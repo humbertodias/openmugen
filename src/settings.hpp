@@ -15,6 +15,9 @@ constexpr std::array<const char*, 11> keyActions = {"Up", "Down", "Left", "Right
                                                     "C",  "X",    "Y",    "Z",     "Start"};
 using KeyNames = std::array<std::string, keyActions.size()>;  // SDL scancode names; empty: the default
 
+constexpr int maxSelectColumns = 12;
+constexpr int maxSelectRows = 6;
+
 struct Settings {
     std::filesystem::path mugen;
     std::filesystem::path motif;
@@ -25,6 +28,8 @@ struct Settings {
     int rounds = 2;
     int difficulty = 4;
     int volume = 80;
+    int selectColumns = 0;  // the select screen's grid; 0: the motif's own
+    int selectRows = 0;
     std::array<KeyNames, 2> keys;
 };
 
