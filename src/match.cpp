@@ -119,6 +119,18 @@ void Match::resolveHits() {
         if (d.stateType == 'L' && !has('D')) continue;
         hits[i] = overlaps(a, d);
     }
+    if (hits[0] && hits[1]) {
+        // Both hit on the same tick: the higher priority wins. On equal priorities two Hit types trade
+        // hits, Hit beats Miss, and any other pair misses. A HitDef that misses stays active.
+        const HitDef& first = fighters_[0]->hitDef;
+        const HitDef& second = fighters_[1]->hitDef;
+        if (first.priority != second.priority) {
+            hits[first.priority > second.priority ? 1 : 0] = false;
+        } else {
+            hits[0] = first.priorityType == 'H' && (second.priorityType == 'H' || second.priorityType == 'M');
+            hits[1] = second.priorityType == 'H' && (first.priorityType == 'H' || first.priorityType == 'M');
+        }
+    }
     for (int i = 0; i < 2; ++i)
         if (hits[i]) applyHit(*fighters_[i], *fighters_[1 - i], guards(*fighters_[1 - i], fighters_[i]->hitDef));
 }

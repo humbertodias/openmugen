@@ -423,6 +423,11 @@ void Fighter::startHitDef(const Controller& c) {
     d.spark = spark("sparkno", "data.sparkno", 2);
     d.guardSpark = spark("guard.sparkno", "data.guard.sparkno", 40);
     d.juggle = juggle;
+    d.priority = static_cast<int>(number(c, "priority", 0, 4));
+    std::string priorityType = lower(trim(text(c, "priority")));
+    size_t comma = priorityType.find(',');
+    priorityType = comma == std::string::npos ? "" : trim(priorityType.substr(comma + 1));
+    d.priorityType = priorityType.empty() ? 'H' : priorityType[0] == 'm' ? 'M' : priorityType[0] == 'd' ? 'D' : 'H';
     hitDef = d;
     hitDefActive = true;
     hitDefUsed = false;

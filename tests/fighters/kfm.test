@@ -147,6 +147,42 @@ expect.len = 52..60
 expect.end = 0
 expect.p2state = 5000 5001
 
+[case light punches trade]
+input = 5, x
+input2 = 5, x
+ticks = 60
+expect.state = 200 5000 5001
+expect.damage = 23
+expect.dx = -30..-22
+expect.top = 0..4
+expect.len = 19..27
+expect.end = 0
+expect.p2state = 200 5000 5001
+
+[case strong punch beats light punch]
+input = 5, y
+input2 = 5 x6, x
+ticks = 60
+expect.state = 210
+expect.damage = 57
+expect.dx = -8..0
+expect.top = 0..4
+expect.len = 31..39
+expect.end = 0
+expect.p2state = 200 5000 5001
+
+[case light punch loses to strong punch]
+input = 5 x6, x
+input2 = 5, y
+ticks = 60
+expect.state = 200 5000 5001
+expect.damage = 0
+expect.dx = -44..-36
+expect.top = 0..4
+expect.len = 31..39
+expect.end = 0
+expect.p2state = 210
+
 [case light punch guarded]
 input = x
 input2 = 4 x30          ; P2 holds back

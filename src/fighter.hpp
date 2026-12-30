@@ -56,6 +56,8 @@ struct HitDef {
     bool fallRecover = true;   // fall.recover: P2 may recover from the fall
     int fallRecoverTime = -1;  // fall.recovertime; negative: not given
     int juggle = 0;            // juggle points of the state the HitDef started in
+    int priority = 4;          // 0 to 7; on simultaneous hits the higher one wins
+    char priorityType = 'H';   // H(it), M(iss) or D(odge): breaks ties of equal priority
 };
 
 struct GetHit {
