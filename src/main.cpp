@@ -13,9 +13,10 @@ int main(int argc, char** argv) {
         std::unique_ptr<om::App> app = om::startApp(om::parseOptions(argc, argv));
         while (app->frame()) app->wait();
         app->finish();
+        int status = app->exitCode();
         app.reset();
         SDL_Quit();
-        return 0;
+        return status;
     } catch (const std::exception& e) {
         std::cerr << "OpenMugen: " << e.what() << '\n';
         return 1;

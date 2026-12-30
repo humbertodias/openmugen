@@ -45,6 +45,9 @@ public:
     void back();
     void restart();
     Match* match() { return match_.get(); }
+    // Draws a match this game does not own (openmugen --test) on the named stage, ticks frames in.
+    void drawMatch(Video& video, Match& match, const std::string& stage, int ticks, bool boxes);
+    const SoundFile* commonSounds() const { return fight_.common.waves.empty() ? nullptr : &fight_.common; }
     const char* screenName() const {
         const char* names[] = {"TITLE", "SELECT", "VERSUS", "FIGHT", "OPTIONS"};
         return names[static_cast<int>(screen_)];
@@ -63,6 +66,7 @@ private:
 
     void scan();
     const Character* character(int index, int palette);
+    const Stage& arena(const std::filesystem::path& def);
     void openSelect();
     void beginVersus();
     void beginFight(bool intro);

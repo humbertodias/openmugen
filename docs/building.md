@@ -35,6 +35,7 @@ If you have your own M.U.G.E.N folder you can also load its content with `--muge
 |--------|-------------|
 | `--p1 kfm --p2 kfm --stage dojo` | Go straight to a fight |
 | `--fullscreen` | Start in fullscreen |
+| `--test tests/fighters/kfm.test` | Watch a fighter test file on screen, add `--fast` to run it unthrottled (see [Testing](testing.md)) |
 | `--seed 42` | Repeat the same random choices (CPU, `random` trigger, stage) on every run |
 
 ## Web
