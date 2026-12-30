@@ -1,5 +1,5 @@
 
-[![CI](https://github.com/TheVixcho/openmugen/actions/workflows/ci.yml/badge.svg)](https://github.com/TheVixcho/openmugen/actions/workflows/ci.yml)
+[![CI](https://github.com/humbertodias/openmugen/actions/workflows/ci.yml/badge.svg)](https://github.com/humbertodias/openmugen/actions/workflows/ci.yml)
 
 
 # 🥋 OpenMugen
@@ -159,7 +159,7 @@ See [CREDITS.md](CREDITS.md) and [CHANGELOG.md](CHANGELOG.md).
 ## 🤝 Contributing
 
 Pull requests are welcome!  
-If you find a bug or have a feature suggestion, feel free to [open an issue](https://github.com/TheVixcho/openmugen/issues).
+If you find a bug or have a feature suggestion, feel free to [open an issue](https://github.com/humbertodias/openmugen/issues).
 
 
 ## 📄 License
