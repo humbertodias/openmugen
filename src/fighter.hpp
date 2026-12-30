@@ -4,12 +4,14 @@
 
 #pragma once
 
+#include <deque>
 #include <map>
 #include <set>
 #include <string>
 #include <vector>
 
 #include "character.hpp"
+#include "palfx.hpp"
 
 namespace om {
 
@@ -86,12 +88,37 @@ struct Sound {
     int number;
 };
 
+// Earlier positions of a fighter, drawn behind it (AfterImage, AfterImageTime).
+struct AfterImage {
+    struct Ghost {
+        double x, y;  // where the sprite's axis was
+        int group, number;
+        bool flipH, flipV;
+    };
+    int time = 0;  // ticks left capturing; negative: until AfterImageTime stops it
+    int length = 20;
+    int timeGap = 1;
+    int frameGap = 4;
+    char trans = 'N';  // N(one), A(dd) or S(ub)
+    int color = 256;
+    bool invert = false;
+    double bright[3] = {30, 30, 30};
+    double contrast[3] = {120, 120, 220};
+    double postBright[3] = {0, 0, 0};
+    double add[3] = {10, 10, 25};
+    double mul[3] = {.65, .65, .75};
+    int ticks = 0;
+    std::deque<Ghost> ghosts;  // newest first
+};
+
 struct Events {
     std::vector<Sound> sounds;
     int shakeTime = 0;
     int shakeAmplitude = 0;
     int superPause = 0;
     const SoundFile* common = nullptr;
+    PalFx allPalFx;  // AllPalFX: fighters and stage
+    PalFx bgPalFx;   // BGPalFX: stage only
 };
 
 class Fighter : public Context {
@@ -151,6 +178,9 @@ public:
     GetHit getHit;
     Fighter* target = nullptr;
     int notHitTime = 0;
+    PalFx palFx;
+    AfterImage afterImage;
+    void captureAfterImage();
     int juggle = 0;        // the current state's juggle parameter
     int jugglePoints = 0;  // points left for the opponent to juggle this fighter (data.airjuggle at the start)
     int boundTime = 0;  // ticks left bound by the opponent's TargetBind (GetHitVar(isbound))

@@ -2,6 +2,7 @@
 // C++20 engine, 2026, by TheVixcho.
 // SPDX-License-Identifier: MIT
 
+#include <algorithm>
 #include <cstdio>
 #include <fstream>
 
@@ -203,6 +204,33 @@ int main() {
     int twoHits = knee(false);
     int oneHit = knee(true);
     check(twoHits > oneHit && oneHit > 0, "a falling fighter is juggled only while it has juggle points");
+
+    om::PalFx tint;
+    tint.time = 5;
+    tint.add[0] = 32;
+    tint.mul[2] = 128;
+    check(tint.apply(0xFF102030u) == 0xFF302018u, "palfx adds, then multiplies by mul / 256");
+    tint = {};
+    tint.color = 0;
+    check(tint.apply(0xFFFF0000u) == 0xFF4C4C4Cu, "palfx color 0 grays");
+    tint = {};
+    tint.invert = true;
+    check(tint.apply(0xFF0000FFu) == 0xFFFFFF00u && !tint.active(), "palfx invertall, inactive without time");
+
+    // Fast Kung Fu Palm blinks yellow (PalFX) and leaves a trail (AfterImage).
+    om::TestFile palm = om::loadTestFile(sample(
+        "palm.test", "[setup]\np1 = kfm\np2 = kfm\n[case palm]\ninput = 2, 3, 6+x+y\npower = 330\nticks = 40\n"));
+    {
+        om::Match fight(kfm, kfm);
+        om::CaseRun run(fight, palm.cases.at(0));
+        bool tinted = false;
+        size_t trail = 0;
+        while (run.step()) {
+            tinted = tinted || fight.fighter(0).palFx.active();
+            trail = std::max(trail, fight.fighter(0).afterImage.ghosts.size());
+        }
+        check(tinted && trail >= 4 && fight.fighter(0).unsupported.empty(), "fast kung fu palm effects");
+    }
 
     std::printf("%d failure(s)\n", failures);
     return failures ? 1 : 0;

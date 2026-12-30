@@ -28,10 +28,47 @@ void drawFighter(Video& video, const Fighter& f, double originX, double originY)
     const Frame* frame = f.frame();
     if (!frame || frame->group < 0) return;
     const Sprite* s = f.character.sprites.find(frame->group, frame->number);
-    if (!s) return;
+    if (!s || !s->palette) return;
     double shake = f.hitShake > 0 && f.moveType == 'H' ? ((f.hitShake & 1) ? 1 : -1) : 0;
-    video.sprite(*s, originX + f.x + frame->x * f.facing + shake, originY + f.y + frame->y,
-                 (f.facing < 0) != frame->flipH, frame->flipV, frame->additive ? Blend::Add : Blend::Normal);
+    Look look;
+    look.flipH = (f.facing < 0) != frame->flipH;
+    look.flipV = frame->flipV;
+    look.blend = frame->additive ? Blend::Add : Blend::Normal;
+    Palette colors;
+    if (f.palFx.active()) {
+        for (int i = 0; i < 256; ++i) colors[i] = f.palFx.apply((*s->palette)[i]);
+        look.palette = &colors;
+    }
+    video.draw(*s, originX + f.x + frame->x * f.facing + shake, originY + f.y + frame->y, look);
+}
+
+// Every frameGap-th earlier image, oldest first: palbright, palcontrast and palpostbright once, then
+// palmul and paladd once more for each step back in time.
+void drawAfterImage(Video& video, const Fighter& f, double originX, double originY) {
+    const AfterImage& a = f.afterImage;
+    for (int i = static_cast<int>(a.ghosts.size()) - 1; i > 0; --i) {
+        if (i % a.frameGap != 0) continue;
+        const AfterImage::Ghost& g = a.ghosts[i];
+        const Sprite* s = f.character.sprites.find(g.group, g.number);
+        if (!s || !s->palette) continue;
+        int steps = i / a.frameGap;
+        Palette colors;
+        for (int k = 0; k < 256; ++k) {
+            uint32_t c = desaturate((*s->palette)[k], a.color, a.invert);
+            c = mapChannels(c, [&](int n, double v) {
+                v = (v + a.bright[n]) * a.contrast[n] / 100 + a.postBright[n];
+                for (int step = 0; step < steps; ++step) v = std::clamp(v * a.mul[n] + a.add[n], 0.0, 255.0);
+                return v;
+            });
+            colors[k] = c;
+        }
+        Look look;
+        look.flipH = g.flipH;
+        look.flipV = g.flipV;
+        look.blend = a.trans == 'A' ? Blend::Add : a.trans == 'S' ? Blend::Subtract : Blend::Normal;
+        look.palette = &colors;
+        video.draw(*s, originX + g.x, originY + g.y, look);
+    }
 }
 
 void drawCast(Video& video, const Fighter& f, double originX, double originY, double scale, int alpha, bool dark) {
@@ -70,8 +107,15 @@ void drawScene(Video& video, Match& match, const Stage& stage, const Screenpack*
         shake = (match.events.shakeTime & 1) ? match.events.shakeAmplitude : -match.events.shakeAmplitude;
     double highest = std::min(match.fighter(0).y, match.fighter(1).y);
     double cameraY = std::max(stage.boundHigh, std::min(0.0, (highest + stage.floorTension) * stage.verticalFollow));
+    std::vector<const PalFx*> stageFx;
+    for (const PalFx* fx : {&match.events.allPalFx, &match.events.bgPalFx})
+        if (fx->active()) stageFx.push_back(fx);
+    std::vector<const PalFx*> allFx;
+    if (match.events.allPalFx.active()) allFx.push_back(&match.events.allPalFx);
+    video.effects = stageFx;
     if (stage.layers.empty()) backdrop(video, stage, match.camera);
     else video.layers(stage.sprites, stage.layers, match.camera, ticks, cameraY, &stage.animations);
+    video.effects = allFx;
     double originX = video.width / 2.0 - match.camera;
     double originY = stage.ground - cameraY + shake;
     for (int i = 0; i < 2; ++i) {
@@ -80,6 +124,8 @@ void drawScene(Video& video, Match& match, const Stage& stage, const Screenpack*
         drawCast(video, f, originX, originY, stage.shadowScale, stage.shadowAlpha, true);
     }
     int back = match.fighter(0).sprPriority > match.fighter(1).sprPriority ? 1 : 0;
+    drawAfterImage(video, match.fighter(back), originX, originY);
+    drawAfterImage(video, match.fighter(1 - back), originX, originY);
     drawFighter(video, match.fighter(back), originX, originY);
     drawFighter(video, match.fighter(1 - back), originX, originY);
     for (const Spark& s : match.sparks) {
@@ -113,8 +159,10 @@ void drawScene(Video& video, Match& match, const Stage& stage, const Screenpack*
                        color, true);
         }
     }
+    video.effects = stageFx;
     if (!stage.layers.empty())
         video.layers(stage.sprites, stage.layers, match.camera, ticks, cameraY, &stage.animations, true);
+    video.effects.clear();
     if (boxes)
         for (int i = 0; i < 2; ++i) {
             const Fighter& f = match.fighter(i);

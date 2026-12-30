@@ -23,6 +23,8 @@ void Fighter::reset(double startX, int startFacing) {
     defence = 1;
     target = nullptr;
     getHit = {};
+    palFx = {};
+    afterImage = {};
     vars.clear();
     fvars.clear();
     sysvars.clear();
@@ -238,6 +240,19 @@ void Fighter::update(bool frozen) {
         runState(stateNo, frozen);
         if (!stateChanged_ || stateNo == before) break;
     }
+}
+
+void Fighter::captureAfterImage() {
+    AfterImage& a = afterImage;
+    if (a.time == 0) {
+        if (!a.ghosts.empty()) a.ghosts.pop_back();  // the trail shrinks away once capturing stops
+        return;
+    }
+    if (a.time > 0) --a.time;
+    const Frame* f = frame();
+    if (a.ticks++ % a.timeGap != 0 || !f || f->group < 0) return;
+    a.ghosts.push_front({x + f->x * facing, y + f->y, f->group, f->number, (facing < 0) != f->flipH, f->flipV});
+    while (static_cast<int>(a.ghosts.size()) > a.length) a.ghosts.pop_back();
 }
 
 void Fighter::advance() {
@@ -571,6 +586,38 @@ void Fighter::execute(const Controller& c) {
         }
     } else if (type == "hitfallset") {
         if (has("value") && integer("value", -1) >= 0) getHit.fall = integer("value", 0) != 0;
+    } else if (type == "palfx" || type == "allpalfx" || type == "bgpalfx") {
+        PalFx fx;
+        fx.time = integer("time", 0);
+        for (int i = 0; i < 3; ++i) {
+            fx.add[i] = static_cast<int>(number(c, "add", i, 0));
+            fx.mul[i] = static_cast<int>(number(c, "mul", i, 256));
+            fx.sinAdd[i] = static_cast<int>(number(c, "sinadd", i, 0));
+        }
+        fx.period = static_cast<int>(number(c, "sinadd", 3, 0));
+        fx.color = integer("color", 256);
+        fx.invert = integer("invertall", 0) != 0;
+        (type == "palfx" ? palFx : type == "allpalfx" ? events.allPalFx : events.bgPalFx) = fx;
+    } else if (type == "afterimage") {
+        AfterImage& a = afterImage;
+        a = {};
+        a.time = integer("time", 1);
+        a.length = std::clamp(integer("length", 20), 1, 60);
+        a.timeGap = std::max(1, integer("timegap", 1));
+        a.frameGap = std::max(1, integer("framegap", 4));
+        std::string trans = lower(trim(text(c, "trans")));
+        a.trans = trans.rfind("add", 0) == 0 ? 'A' : trans.rfind("sub", 0) == 0 ? 'S' : 'N';
+        a.color = integer("palcolor", 256);
+        a.invert = integer("palinvertall", 0) != 0;
+        for (int i = 0; i < 3; ++i) {
+            a.bright[i] = number(c, "palbright", i, a.bright[i]);
+            a.contrast[i] = number(c, "palcontrast", i, a.contrast[i]);
+            a.postBright[i] = number(c, "palpostbright", i, a.postBright[i]);
+            a.add[i] = number(c, "paladd", i, a.add[i]);
+            a.mul[i] = number(c, "palmul", i, a.mul[i]);
+        }
+    } else if (type == "afterimagetime") {
+        afterImage.time = has("time") ? integer("time", 0) : integer("value", 0);
     } else if (type == "defencemulset") {
         defence = number(c, "value", 0, 1);
     } else if (type != "null" && type != "forcefeedback") {

@@ -58,6 +58,9 @@ void Match::reset() {
 void Match::step(uint16_t firstKeys, uint16_t secondKeys) {
     events.sounds.clear();
     if (events.shakeTime > 0) --events.shakeTime;
+    events.allPalFx.tick();
+    events.bgPalFx.tick();
+    for (auto& f : fighters_) f->palFx.tick();
     for (Spark& s : sparks) ++s.age;
     std::erase_if(sparks, [](const Spark& s) { return s.age > 60; });
 
@@ -71,6 +74,7 @@ void Match::step(uint16_t firstKeys, uint16_t secondKeys) {
     for (auto& f : fighters_) f->update(false);
     resolveHits();
     for (auto& f : fighters_) f->advance();
+    for (auto& f : fighters_) f->captureAfterImage();
     separate();
     constrain();
 
