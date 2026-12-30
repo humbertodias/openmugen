@@ -71,6 +71,7 @@ private:
     void hurt(Fighter& attacker, const HitDef& hit, double fromX, double fromY, int fromFacing, Fighter& defender,
               bool guarded);
     void resolveProjectiles();
+    void resolveReversals();
 
     std::vector<std::unique_ptr<Fighter>> entities_;
     int nextPlayerId_ = 3;

@@ -157,6 +157,27 @@ struct Projectile {
     int superMoveTime = 0, pauseMoveTime = 0;
 };
 
+// ReversalDef: an attack of these attributes meeting this fighter's Clsn1 is turned back on its attacker.
+struct Reversal {
+    std::string attr;
+    int p1State = -1, p2State = -1;
+    int pauseSelf = 0, pauseOther = 0;
+    int spark = -1;
+    int soundGroup = -1, soundNumber = 0;
+    bool soundOwn = false;
+};
+
+// HitOverride: a hit of these attributes sends this fighter to stateNo instead of the usual gethit states.
+struct HitOverrideSlot {
+    std::string attr;
+    int stateNo = -1;
+    int time = 0;  // ticks left; negative: until replaced
+    bool forceAir = false;
+};
+
+// Whether a HitDef attr ("S, NA") is in a list like "SCA, NA, SA".
+bool attrMatches(const std::string& attr, const std::string& list);
+
 // A Helper controller's request; Match makes the helper once the fighters have run.
 struct HelperSpawn {
     Fighter* parent;
@@ -285,6 +306,11 @@ public:
     GetHit getHit;
     Fighter* target = nullptr;
     int notHitTime = 0;
+    bool reversalActive = false;
+    Reversal reversal;
+    bool moveReversed = false;  // this fighter's attack was reversed in its current state
+    HitOverrideSlot hitOverrides[8];
+    int hitAdd = 0;  // HitAdd this tick, for the combo counter
     PalFx palFx;
     AfterImage afterImage;
     double attackMul = 1;  // AttackMulSet

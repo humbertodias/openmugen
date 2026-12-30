@@ -27,6 +27,9 @@ void Fighter::reset(double startX, int startFacing) {
     afterImage = {};
     explods.clear();
     projectiles.clear();
+    reversalActive = false;
+    for (HitOverrideSlot& slot : hitOverrides) slot = {};
+    hitAdd = 0;
     for (auto& since : projSince) since.clear();
     attackMul = 1;
     angle = 0;
@@ -53,9 +56,10 @@ bool Fighter::command(const std::string& name) { return active.count(name) != 0;
 
 Value Fighter::constant(const std::string& name) { return Value::real(character.constant(name)); }
 
-bool Fighter::hitAttr(const std::string& list) {
-    if (!hitDefActive) return false;
-    auto mine = splitList(lower(hitDef.attr));
+bool Fighter::hitAttr(const std::string& list) { return hitDefActive && attrMatches(hitDef.attr, list); }
+
+bool attrMatches(const std::string& attr, const std::string& list) {
+    auto mine = splitList(lower(attr));
     auto wanted = splitList(lower(list));
     if (mine.size() < 2 || wanted.size() < 2 || wanted[0].find(mine[0]) == std::string::npos) return false;
     return std::find(wanted.begin() + 1, wanted.end(), mine[1]) != wanted.end();
@@ -110,8 +114,8 @@ void Fighter::changeState(int number, int newCtrl) {
     time = 0;
     stateChanged_ = true;
     fired_.clear();
-    moveContact = moveHit = moveGuarded = false;
-    hitDefActive = hitDefUsed = false;
+    moveContact = moveHit = moveGuarded = moveReversed = false;
+    hitDefActive = hitDefUsed = reversalActive = false;
 
     auto letter = [&](const char* key, char current) {
         auto p = def.params.find(key);
@@ -402,6 +406,8 @@ void Fighter::advance() {
         return;
     }
     if (notHitTime > 0) --notHitTime;
+    for (HitOverrideSlot& slot : hitOverrides)
+        if (slot.time > 0) --slot.time;
     if (boundTime > 0) --boundTime;
     if (!posFrozen) {
         x += vx * facing;
@@ -467,6 +473,7 @@ Value Fighter::trigger(const std::string& name, const std::vector<Value>& args) 
     if (name == "facing") return Value::of(facing);
     if (name == "movecontact") return Value::of(moveContact);
     if (name == "movehit") return Value::of(moveHit);
+    if (name == "movereversed") return Value::of(moveReversed);
     if (name == "moveguarded") return Value::of(moveGuarded);
     if (name == "inguarddist") return Value::of(inGuardDistance());
     if (name == "roundstate") return Value::of(2);
@@ -955,6 +962,59 @@ void Fighter::execute(const Controller& c) {
             bindToY = number(c, "pos", 1, 0);
             bindToFacing = integer("facing", 0);
         }
+    } else if (type == "targetvelset" || type == "targetveladd") {
+        if (target) {
+            bool add = type == "targetveladd";
+            if (has("x")) target->vx = (add ? target->vx : 0) + number(c, "x", 0, 0);
+            if (has("y")) target->vy = (add ? target->vy : 0) + number(c, "y", 0, 0);
+        }
+    } else if (type == "targetpoweradd") {
+        if (target) target->power = std::clamp(target->power + integer("value", 0), 0, 3000);
+    } else if (type == "targetdrop") {
+        if (target) target->boundTime = 0;
+        target = nullptr;
+    } else if (type == "bindtotarget") {
+        if (target) {
+            // pos from the target's feet, or from its size.mid.pos or size.head.pos with postype Mid or Head.
+            std::string where = lower(trim(text(c, "pos")));
+            double baseX = 0, baseY = 0;
+            if (where.find("mid") != std::string::npos || where.find("head") != std::string::npos) {
+                std::string key = where.find("mid") != std::string::npos ? "size.mid.pos" : "size.head.pos";
+                baseX = target->character.constant(key + ".x", 0);
+                baseY = target->character.constant(key + ".y", 0);
+            }
+            bindTo = target;
+            bindToTime = integer("time", 1);
+            bindToX = baseX + number(c, "pos", 0, 0);
+            bindToY = baseY + number(c, "pos", 1, 0);
+            bindToFacing = 0;
+        }
+    } else if (type == "hitadd") {
+        hitAdd += integer("value", 0);
+    } else if (type == "reversaldef") {
+        Reversal r;
+        r.attr = text(c, "reversal.attr");
+        r.p1State = static_cast<int>(number(c, "p1stateno", 0, -1));
+        r.p2State = static_cast<int>(number(c, "p2stateno", 0, -1));
+        r.pauseSelf = static_cast<int>(number(c, "pausetime", 0, 0));
+        r.pauseOther = static_cast<int>(number(c, "pausetime", 1, 0));
+        r.spark = static_cast<int>(number(c, "sparkno", 0, -1));
+        std::string sound = trim(text(c, "hitsound"));
+        if (!sound.empty()) {
+            r.soundOwn = sound[0] == 'S' || sound[0] == 's';
+            if (r.soundOwn || sound[0] == 'F' || sound[0] == 'f') sound = sound.substr(1);
+            auto list = splitList(sound);
+            r.soundGroup = static_cast<int>(numberAt(list, 0, -1));
+            r.soundNumber = static_cast<int>(numberAt(list, 1, 0));
+        }
+        reversal = r;
+        reversalActive = true;
+    } else if (type == "hitoverride") {
+        HitOverrideSlot& slot = hitOverrides[std::clamp(integer("slot", 0), 0, 7)];
+        slot.attr = text(c, "attr");
+        slot.stateNo = integer("stateno", -1);
+        slot.time = integer("time", 1);
+        slot.forceAir = integer("forceair", 0) != 0;
     } else if (type == "lifeset") {
         life = std::clamp(integer("value", life), 0, static_cast<int>(character.constant("data.life", 1000)));
     } else if (type == "powerset") {

@@ -467,6 +467,56 @@ int main() {
               "a projectile leaving the screen is removed");
     }
 
+    // Target controllers, ReversalDef and HitOverride, with a reach of 50 pixels in front.
+    {
+        const char* reach = "[Begin Action 9902]\nClsn2Default: 1\n Clsn2[0] = -10,-60, 10, 0\n"
+                            "Clsn1Default: 1\n Clsn1[0] = 0,-60, 50, 0\n0,0, 0,0, 5\n0,0, 0,0, 5\n";
+        const char* states =
+            "[Statedef 9500]\ntype = S\nphysics = N\nctrl = 0\nanim = 9902\n"
+            "[State 9500, hit]\ntype = HitDef\ntrigger1 = Time = 0\nattr = S, NA\ndamage = 10\npausetime = 0,30\n"
+            "[State 9500, vel]\ntype = TargetVelSet\ntrigger1 = MoveHit\nx = -3\ny = -2\n"
+            "[State 9500, power]\ntype = TargetPowerAdd\ntrigger1 = MoveHit\npersistent = 0\nvalue = 500\n"
+            "[State 9500, combo]\ntype = HitAdd\ntrigger1 = MoveHit\npersistent = 0\nvalue = 2\n"
+            "[State 9500, push]\ntype = PlayerPush\ntrigger1 = 1\nvalue = 0\n"
+            "[State 9500, bind]\ntype = BindToTarget\ntrigger1 = MoveHit\npos = 10,-30\n"
+            "[State 9500, drop]\ntype = TargetDrop\ntrigger1 = Time = 8\n"
+            "[Statedef 9600]\ntype = S\nphysics = N\nctrl = 0\nanim = 9902\n"
+            "[State 9600, reverse]\ntype = ReversalDef\ntrigger1 = 1\nreversal.attr = SCA, NA, SA\n"
+            "p1stateno = 9601\npausetime = 5,5\n"
+            "[Statedef 9601]\ntype = S\nphysics = N\nctrl = 0\n"
+            "[Statedef 9700]\ntype = S\nphysics = N\nctrl = 0\n"
+            "[State 9700, override]\ntype = HitOverride\ntrigger1 = 1\nattr = SCA, NA\nstateno = 9701\n"
+            "[Statedef 9701]\ntype = S\nphysics = N\nctrl = 0\n";
+        om::Character tester;
+        tester.load(testerDef("targets", states, reach), {"data"}, 1);
+        om::Match fight(tester, tester);
+        om::Fighter& f = fight.fighter(0);
+        om::Fighter& other = fight.fighter(1);
+        auto start = [&](int second) {
+            fight.reset();
+            other.x = f.x + 40;
+            other.changeState(second, 0);
+            f.changeState(9500, 0);
+        };
+        start(0);
+        for (int i = 0; i < 3; ++i) fight.step(0, 0);
+        check(other.life == 990 && other.vx == -3 && other.vy == -2 && other.power == 505 && fight.landed[0] == 3,
+              "targetvelset, targetpoweradd and hitadd");
+        check(f.x == other.x + 10 * other.facing && f.y == other.y - 30, "bindtotarget");
+        for (int i = 0; i < 8; ++i) fight.step(0, 0);
+        check(!f.target, "targetdrop");
+        start(9600);
+        fight.step(0, 0);
+        check(other.stateNo == 9601 && other.life == 1000 && f.moveReversed && other.target == &f &&
+                  other.hitPause == 4,
+              "reversaldef turns the attack back");
+        start(9700);
+        fight.step(0, 0);
+        fight.step(0, 0);
+        check(other.stateNo == 9701 && other.life == 990 && f.unsupported.empty() && other.unsupported.empty(),
+              "hitoverride");
+    }
+
     std::printf("%d failure(s)\n", failures);
     return failures ? 1 : 0;
 }

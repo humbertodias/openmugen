@@ -108,6 +108,10 @@ void Match::step(uint16_t firstKeys, uint16_t secondKeys) {
         return;
     }
     for (auto& f : entities_) f->update(false);
+    for (auto& f : entities_) {
+        landed[f->side] += f->hitAdd;
+        f->hitAdd = 0;
+    }
     resolveHits();
     resolveProjectiles();
     for (auto& f : entities_) f->advance();
@@ -262,7 +266,41 @@ void Match::resolveProjectiles() {
     }
 }
 
+// An attack meeting a ReversalDef (attack box against attack box) goes back to its attacker.
+void Match::resolveReversals() {
+    for (auto& a : entities_) {
+        if (!a->hitDefActive || a->hitDefUsed) continue;
+        const Frame* attack = a->frame();
+        if (!attack) continue;
+        for (auto& d : entities_) {
+            if (d->side == a->side || !d->reversalActive || !attrMatches(a->hitDef.attr, d->reversal.attr)) continue;
+            const Frame* guard = d->frame();
+            if (!guard) continue;
+            auto placeAttack = [&](const Box& b) { return place(b, *a, *attack); };
+            auto placeGuard = [&](const Box& b) { return place(b, *d, *guard); };
+            if (!meet(attack->attack, guard->attack, placeAttack, placeGuard)) continue;
+            const Reversal r = d->reversal;
+            // The states first: changing state clears the flags set after it.
+            if (r.p2State >= 0) a->changeState(r.p2State, 0);
+            if (r.p1State >= 0) d->changeState(r.p1State);
+            a->hitDefUsed = true;
+            a->moveReversed = true;
+            a->ctrl = false;
+            a->hitShake = r.pauseOther;
+            d->reversalActive = false;
+            d->moveContact = d->moveHit = true;
+            d->target = a.get();
+            d->hitPause = r.pauseSelf;
+            if (r.spark >= 0) sparks.push_back({a->x, a->y - 40, 0, false, r.spark, d->facing});
+            const SoundFile* sounds = r.soundOwn || !events.common ? &d->character.sounds : events.common;
+            if (r.soundGroup >= 0) events.sounds.push_back({sounds, r.soundGroup, r.soundNumber});
+            break;
+        }
+    }
+}
+
 void Match::resolveHits() {
+    resolveReversals();
     struct Hit {
         Fighter* attacker;
         Fighter* defender;
@@ -306,7 +344,11 @@ void Match::hurt(Fighter& a, const HitDef& h, double fromX, double fromY, int fr
     std::erase_if(d.explods, [](const Explod& e) { return e.removeOnGetHit; });
     if (!guarded) ++landed[a.side];
 
-    bool air = d.stateType == 'A' || d.stateType == 'L';
+    const HitOverrideSlot* override = nullptr;
+    for (const HitOverrideSlot& slot : d.hitOverrides)
+        if (!guarded && !override && slot.time != 0 && slot.stateNo >= 0 && attrMatches(h.attr, slot.attr))
+            override = &slot;
+    bool air = d.stateType == 'A' || d.stateType == 'L' || (override && override->forceAir);
     // A fighter hit while falling pays the move's juggle points; any other hit starts a new juggle.
     bool juggled = d.stateType == 'A' && d.moveType == 'H' && d.getHit.fall;
     if (juggled && !guarded) d.jugglePoints -= h.juggle;
@@ -356,7 +398,8 @@ void Match::hurt(Fighter& a, const HitDef& h, double fromX, double fromY, int fr
         d.getHit.xvel = air ? h.airVelX : h.groundVelX;
         d.getHit.yvel = air ? h.airVelY : h.groundVelY;
         if (launched && d.getHit.yvel == 0) d.getHit.yvel = h.airVelY != 0 ? h.airVelY : -4;
-        if (h.p2State >= 0) d.changeState(h.p2State, 0);
+        if (override) d.changeState(override->stateNo, 0);
+        else if (h.p2State >= 0) d.changeState(h.p2State, 0);
         else if (h.groundType == 3 && !air) d.changeState(5070, 0);
         else d.changeState(launched ? 5020 : d.stateType == 'C' ? 5010 : 5000, 0);
     }
