@@ -24,6 +24,18 @@ namespace om {
 
 enum class Mode { Arcade, Versus, Training, Watch, Survival };
 
+enum class TeamMode { Single, Simul, Turns };
+
+// One side's team: Single is one character, Simul two fighting together, Turns two to four one after another.
+struct Team {
+    TeamMode mode = TeamMode::Single;
+    int size = 1;
+    bool decided = true;       // the team menu of the select screen is done
+    std::vector<int> members;  // roster indices, in order
+    int turn = 0;              // Turns: the member fighting now; past the last one, the team is out
+    int life[2] = {0, 0};      // life carried into the next turn by the leader and partner; 0: full
+};
+
 class Game {
 public:
     Game(Settings settings);
@@ -63,7 +75,7 @@ private:
     const Stage& arena(const std::filesystem::path& def);
     void openSelect();
     void beginVersus();
-    void beginFight(bool intro);
+    void beginFight(bool intro, bool nextTurn = false);
     void leaveFight();
     void stepTitle(uint16_t pressed);
     void stepSelect(uint16_t first, uint16_t second);
@@ -79,7 +91,7 @@ private:
     std::string stageName(int index) const;
     void sound(const std::string& key);
     int fadeTime(const char* side) const;
-    uint16_t think(int player);
+    uint16_t think(int slot);  // slot 0 and 1: the leaders; 2 and 3: the partners
     const Font* font(const std::string& key) const;
     void label(Video& video, const std::string& key, const std::string& text, int x, int y, SDL_Color color,
                int scale = 1);
@@ -109,13 +121,21 @@ private:
     bool chosen_[2] = {false, false};
     int stageIndex_ = 0;
     int opponent_ = 0;              // matches won in a row in Arcade and Survival
-    std::vector<int> order_;        // Survival's opponents, the roster shuffled
+    std::vector<int> order_;        // the opponents of Arcade (the roster) and Survival (shuffled)
     int survivorLife_ = 0;          // player 1's life carried from one Survival match to the next
     bool solo() const { return mode_ == Mode::Arcade || mode_ == Mode::Survival; }
     void nextOpponent();
     uint16_t previous_[2] = {0, 0};
-    int thinkTime_[2] = {0, 0};
-    uint16_t thought_[2] = {0, 0};
+    int thinkTime_[4] = {0, 0, 0, 0};
+    uint16_t thought_[4] = {0, 0, 0, 0};
+    Team teams_[2];
+    bool teamPlay_ = false;  // Team Arcade, Team VS or Team Co-op
+    bool coop_ = false;      // Team Co-op: both people on the left team, in Simul
+    int rosterAt_ = 0;       // Arcade and Survival: the next opponent's place in order_
+    int arena_ = 0;          // the stage of the current fight, kept between turns
+    bool turnsMatch() const { return teams_[0].mode == TeamMode::Turns || teams_[1].mode == TeamMode::Turns; }
+    void stepTeamMenu(int side, uint16_t pressed);
+    void drawTeam(Video& video, int side, int scale);
     std::string error_;
     bool quit_ = false;
     std::function<void()> pending_;

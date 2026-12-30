@@ -32,7 +32,16 @@ Gamepads are supported soon.
 |----------|--------------------------------------------|
 | Arcade   | Fights against the CPU, one per character  |
 | VS Mode  | Two players                                |
+| Team Arcade | Arcade with a team, against CPU teams of the same kind |
+| Team VS  | Two players, each with a team                |
+| Team Co-op | Both players in one Simul team against CPU teams |
 | Survival | One round against each character in a random order, life carries over; one loss ends the run |
 | Training | No timer and no K.O., life refills         |
 | Watch    | CPU against CPU                            |
 | Options  | Time, rounds, difficulty, volume and keyboard keys, saved to `openmugen.cfg` |
+
+In the team modes each side first picks a team in the select screen with up and down, then its members:
+
+- **Single**: one character, as in Arcade.
+- **Simul**: two characters fighting together; the second is played by the CPU, or by player 2 in Team Co-op. A team loses the round when both are down.
+- **Turns**: two to four characters (left and right), one at a time, one round each. The winner keeps its life for the next one; a team is out when its last member falls.
