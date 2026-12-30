@@ -247,6 +247,7 @@ void Fighter::advance() {
         return;
     }
     if (notHitTime > 0) --notHitTime;
+    if (boundTime > 0) --boundTime;
     if (!posFrozen) {
         x += vx * facing;
         y += vy;
@@ -291,7 +292,10 @@ Value Fighter::trigger(const std::string& name, const std::vector<Value>& args) 
     if (name == "hitshakeover") return Value::of(hitShake <= 0);
     if (name == "hitover") return Value::of(getHit.elapsed >= getHit.hitTime);
     if (name == "hitfall") return Value::of(getHit.fall);
-    if (name == "canrecover") return Value::of(getHit.fall && getHit.elapsed > 20);
+    if (name == "canrecover") {
+        bool waited = getHit.fallRecoverTime >= 0 ? getHit.elapsed >= getHit.fallRecoverTime : getHit.elapsed > 20;
+        return Value::of(getHit.fall && getHit.fallRecover && waited);
+    }
     if (name == "var") return vars[first];
     if (name == "fvar") return fvars[first];
     if (name == "sysvar") return sysvars[first];
@@ -330,12 +334,15 @@ Value Fighter::trigger(const std::string& name, const std::vector<Value>& args) 
         if (key == "animtype") return Value::of(getHit.animType);
         if (key == "groundtype" || key == "airtype") return Value::of(getHit.groundType);
         if (key == "damage") return Value::of(getHit.damage);
-        if (key == "isbound") return Value::of(false);
+        if (key == "isbound") return Value::of(boundTime > 0);
+        if (key == "fall.recover") return Value::of(getHit.fallRecover);
+        if (key == "fall.recovertime") return Value::of(std::max(getHit.fallRecoverTime, 0));
         if (key == "fall.xvel") return Value::real(getHit.fallVelX);
         if (key == "fall.yvel") return Value::real(getHit.fallVelY);
         if (key == "fall.damage") return Value::of(getHit.fallDamage);
         if (key == "fall") return Value::of(getHit.fall);
-        if (key == "yaccel") return Value::real(character.constant("movement.yaccel", 0.44));
+        if (key == "yaccel")
+            return Value::real(getHit.yaccel >= 0 ? getHit.yaccel : character.constant("movement.yaccel", 0.44));
     }
     unsupported.insert("trigger " + name);
     return Value::of(0);
@@ -390,6 +397,9 @@ void Fighter::startHitDef(const Controller& c) {
     d.fallKeepX = !c.params.count("fall.xvelocity");
     d.fallVelX = number(c, "fall.xvelocity", 0, 0);
     d.fallDamage = static_cast<int>(number(c, "fall.damage", 0, 0));
+    d.yaccel = number(c, "yaccel", 0, -1);
+    d.fallRecover = number(c, "fall.recover", 0, 1) != 0;
+    d.fallRecoverTime = static_cast<int>(number(c, "fall.recovertime", 0, -1));
     auto resource = [&](const char* key, int& group, int& sample, bool& own) {
         std::string raw = trim(text(c, key));
         if (raw.empty()) return;
@@ -533,6 +543,7 @@ void Fighter::execute(const Controller& c) {
             target->x = x + number(c, "pos", 0, 0) * facing;
             target->y = y + number(c, "pos", 1, 0);
             target->vx = target->vy = 0;
+            target->boundTime = std::max(1, integer("time", 1)) + 1;  // +1: read before advance() counts it down
         }
     } else if (type == "fallenvshake") {
         if (getHit.fall) {

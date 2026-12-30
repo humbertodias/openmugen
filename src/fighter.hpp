@@ -52,6 +52,9 @@ struct HitDef {
     double fallVelX = 0;
     bool fallKeepX = true;
     int fallDamage = 0;
+    double yaccel = -1;        // negative: not given, P2 falls with its own movement.yaccel
+    bool fallRecover = true;   // fall.recover: P2 may recover from the fall
+    int fallRecoverTime = -1;  // fall.recovertime; negative: not given
 };
 
 struct GetHit {
@@ -69,6 +72,9 @@ struct GetHit {
     double fallVelX = 0;
     double fallVelY = 0;
     int fallDamage = 0;
+    double yaccel = -1;
+    bool fallRecover = true;
+    int fallRecoverTime = -1;
 };
 
 struct Sound {
@@ -142,6 +148,7 @@ public:
     GetHit getHit;
     Fighter* target = nullptr;
     int notHitTime = 0;
+    int boundTime = 0;  // ticks left bound by the opponent's TargetBind (GetHitVar(isbound))
     bool posFrozen = false;
     bool noAutoTurn = false;
     bool noScreenBound = false;

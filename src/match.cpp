@@ -171,6 +171,9 @@ void Match::applyHit(Fighter& a, Fighter& d, bool guarded) {
         d.getHit.fallVelY = h.fallVelY;
         d.getHit.fallVelX = h.fallKeepX ? (air ? h.airVelX : h.groundVelX) : h.fallVelX;
         d.getHit.fallDamage = h.fallDamage;
+        d.getHit.yaccel = h.yaccel;
+        d.getHit.fallRecover = h.fallRecover;
+        d.getHit.fallRecoverTime = h.fallRecoverTime;
         d.getHit.xvel = air ? h.airVelX : h.groundVelX;
         d.getHit.yvel = air ? h.airVelY : h.groundVelY;
         if (launched && d.getHit.yvel == 0) d.getHit.yvel = h.airVelY != 0 ? h.airVelY : -4;
