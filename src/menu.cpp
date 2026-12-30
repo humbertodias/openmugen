@@ -204,6 +204,7 @@ void Game::beginFight(bool intro) {
     }
     match_ = std::make_unique<Match>(*first, *second, stage_->bounds);
     if (!fight_.common.waves.empty()) match_->useCommonSounds(&fight_.common);
+    match_->useCommonAnimations(&fight_.fxAnimations);
     match_->timeLimit = mode_ == Mode::Training ? 0 : settings.roundSeconds * 60;
     rounds_ = std::make_unique<Rounds>(fight_, *match_, settings.rounds, intro, mode_ == Mode::Training);
     screen_ = Screen::Fight;

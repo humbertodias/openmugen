@@ -45,6 +45,20 @@ std::filesystem::path sample(const char* name, const char* text) {
     return path;
 }
 
+// A character made of Kung Fu Man's files plus the states in cns.
+std::filesystem::path testerDef(const char* name, const char* cns) {
+    std::filesystem::path kfm = std::filesystem::absolute("data/kfm");
+    std::string def = "[Info]\nname = tester\n[Files]\n";
+    for (const char* entry : {"cmd = kfm.cmd", "cns = kfm.cns", "st = kfm.cns", "sprite = kfm.sff", "anim = kfm.air",
+                              "sound = kfm.snd"}) {
+        std::string line = entry;
+        size_t at = line.find("= ") + 2;
+        def += line.substr(0, at) + (kfm / line.substr(at)).string() + "\n";
+    }
+    def += "st1 = " + sample((std::string(name) + ".cns").c_str(), cns).string() + "\n";
+    return sample((std::string(name) + ".def").c_str(), def.c_str());
+}
+
 void idle(om::Match& match, int ticks, uint16_t first = 0, uint16_t second = 0) {
     for (int i = 0; i < ticks; ++i) match.step(first, second);
 }
@@ -235,40 +249,32 @@ int main() {
 
     // The simple controllers, from a state added to Kung Fu Man.
     {
-        std::filesystem::path kfmFolder = std::filesystem::absolute("data/kfm");
-        std::string files;
-        for (const char* entry : {"cmd = kfm.cmd", "cns = kfm.cns", "st = kfm.cns", "sprite = kfm.sff",
-                                  "anim = kfm.air", "sound = kfm.snd"}) {
-            std::string line = entry;
-            size_t at = line.find("= ") + 2;
-            files += line.substr(0, at) + (kfmFolder / line.substr(at)).string() + "\n";
-        }
-        files += "st1 = " + sample("controllers.cns",
-                                   "[Statedef 9000]\ntype = S\nphysics = S\nctrl = 0\n"
-                                   "[State 9000, 1]\ntype = LifeSet\ntrigger1 = Time = 0\nvalue = 500\n"
-                                   "[State 9000, 2]\ntype = PowerSet\ntrigger1 = Time = 0\nvalue = 1234\n"
-                                   "[State 9000, 3]\ntype = VarRandom\ntrigger1 = Time = 0\nv = 5\nrange = 10,12\n"
-                                   "[State 9000, 4]\ntype = VarRangeSet\ntrigger1 = Time = 0\nfirst = 10\nlast = 12\n"
-                                   "value = 7\n"
-                                   "[State 9000, 5]\ntype = AttackMulSet\ntrigger1 = Time = 0\nvalue = 2\n"
-                                   "[State 9000, 6]\ntype = AngleSet\ntrigger1 = Time = 0\nvalue = 30\n"
-                                   "[State 9000, 7]\ntype = AngleAdd\ntrigger1 = Time = 0\nvalue = 15\n"
-                                   "[State 9000, 8]\ntype = AngleMul\ntrigger1 = Time = 0\nvalue = 2\n"
-                                   "[State 9000, 9]\ntype = AngleDraw\ntrigger1 = 1\nscale = 2,1\n"
-                                   "[State 9000, 10]\ntype = Trans\ntrigger1 = 1\ntrans = add\nalpha = 128,128\n"
-                                   "[State 9000, 11]\ntype = Offset\ntrigger1 = 1\nx = 5\ny = -3\n"
-                                   "[State 9000, 12]\ntype = EnvColor\ntrigger1 = Time = 0\nvalue = 255,0,0\n"
-                                   "time = 10\nunder = 1\n"
-                                   "[State 9000, 13]\ntype = VictoryQuote\ntrigger1 = Time = 0\nvalue = 3\n"
-                                   "[State 9000, 14]\ntype = PlaySnd\ntrigger1 = Time = 0\nvalue = 0,0\nchannel = 1\n"
-                                   "abspan = 160\nvolumescale = 50\n"
-                                   "[State 9000, 15]\ntype = StopSnd\ntrigger1 = Time = 0\nchannel = 1\n"
-                                   "[State 9000, 16]\ntype = MakeDust\ntrigger1 = 1\npos = 10,0\npos2 = -10,0\n"
-                                   "spacing = 3\n")
-                     .string() +
-                 "\n";
+        std::filesystem::path def = testerDef("controllers",
+                                       "[Statedef 9000]\ntype = S\nphysics = S\nctrl = 0\n"
+                                       "[State 9000, 1]\ntype = LifeSet\ntrigger1 = Time = 0\nvalue = 500\n"
+                                       "[State 9000, 2]\ntype = PowerSet\ntrigger1 = Time = 0\nvalue = 1234\n"
+                                       "[State 9000, 3]\ntype = VarRandom\ntrigger1 = Time = 0\nv = 5\nrange = 10,12\n"
+                                       "[State 9000, 4]\ntype = VarRangeSet\ntrigger1 = Time = 0\nfirst = 10\n"
+                                       "last = 12\n"
+                                       "value = 7\n"
+                                       "[State 9000, 5]\ntype = AttackMulSet\ntrigger1 = Time = 0\nvalue = 2\n"
+                                       "[State 9000, 6]\ntype = AngleSet\ntrigger1 = Time = 0\nvalue = 30\n"
+                                       "[State 9000, 7]\ntype = AngleAdd\ntrigger1 = Time = 0\nvalue = 15\n"
+                                       "[State 9000, 8]\ntype = AngleMul\ntrigger1 = Time = 0\nvalue = 2\n"
+                                       "[State 9000, 9]\ntype = AngleDraw\ntrigger1 = 1\nscale = 2,1\n"
+                                       "[State 9000, 10]\ntype = Trans\ntrigger1 = 1\ntrans = add\nalpha = 128,128\n"
+                                       "[State 9000, 11]\ntype = Offset\ntrigger1 = 1\nx = 5\ny = -3\n"
+                                       "[State 9000, 12]\ntype = EnvColor\ntrigger1 = Time = 0\nvalue = 255,0,0\n"
+                                       "time = 10\nunder = 1\n"
+                                       "[State 9000, 13]\ntype = VictoryQuote\ntrigger1 = Time = 0\nvalue = 3\n"
+                                       "[State 9000, 14]\ntype = PlaySnd\ntrigger1 = Time = 0\nvalue = 0,0\n"
+                                       "channel = 1\n"
+                                       "abspan = 160\nvolumescale = 50\n"
+                                       "[State 9000, 15]\ntype = StopSnd\ntrigger1 = Time = 0\nchannel = 1\n"
+                                       "[State 9000, 16]\ntype = MakeDust\ntrigger1 = 1\npos = 10,0\npos2 = -10,0\n"
+                                       "spacing = 3\n");
         om::Character tester;
-        tester.load(sample("tester.def", ("[Info]\nname = tester\n[Files]\n" + files).c_str()), {"data"}, 1);
+        tester.load(def, {"data"}, 1);
         om::Match fight(tester, kfm);
         om::Fighter& f = fight.fighter(0);
         f.changeState(9000, 0);
@@ -293,6 +299,55 @@ int main() {
         fight.step(0, 0);
         check(puffs && spaced && fight.sparks.size() == 4, "makedust at pos and pos2, every spacing ticks");
         check(f.unsupported.empty(), "no unsupported controller");
+    }
+
+    // Explods: placed by player 1 or 2, moving, bound, modified, counted and removed.
+    {
+        om::Character tester;
+        tester.load(testerDef("explods", "[Statedef 9100]\ntype = S\nphysics = S\nctrl = 0\n"
+                                         "[State 9100, moving]\ntype = Explod\ntrigger1 = Time = 0\nanim = 0\n"
+                                         "id = 7\npos = 10,-20\nvel = 1,0\nremovetime = 5\n"
+                                         "[State 9100, bound]\ntype = Explod\ntrigger1 = Time = 0\nanim = 0\n"
+                                         "id = 8\npostype = p2\npos = 0,-50\nbindtime = -1\n"
+                                         "[State 9100, until the end]\ntype = Explod\ntrigger1 = Time = 0\n"
+                                         "anim = 0\nid = 9\n"
+                                         "[State 9100, bigger]\ntype = ModifyExplod\ntrigger1 = Time = 1\nid = 8\n"
+                                         "scale = 2,2\n"
+                                         "[State 9100, count]\ntype = VarSet\ntrigger1 = 1\nv = 1\n"
+                                         "value = NumExplod(7) * 10 + NumExplod\n"
+                                         "[State 9100, remove]\ntype = RemoveExplod\ntrigger1 = Time = 3\nid = 8\n"),
+                    {"data"}, 1);
+        om::Match fight(tester, kfm);
+        om::Fighter& f = fight.fighter(0);
+        const om::Fighter& other = fight.fighter(1);
+        auto find = [&](int id) -> const om::Explod* {
+            for (const om::Explod& e : f.explods)
+                if (e.id == id) return &e;
+            return nullptr;
+        };
+        double startX = f.x;
+        f.changeState(9100, 0);
+        fight.step(0, 0);
+        const om::Explod* moving = find(7);
+        const om::Explod* bound = find(8);
+        check(f.explods.size() == 3 && f.vars[1].toInt() == 13, "explods created and counted by NumExplod");
+        check(moving && moving->x == startX + 11 && moving->y == -20, "an explod starts at pos and moves by vel");
+        check(bound && bound->x == other.x && bound->y == other.y - 50, "postype = p2 places it on player 2");
+        fight.step(0, 0);
+        bound = find(8);
+        check(bound && bound->scaleX == 2 && bound->x == other.x, "modifyexplod, and bindtime keeps it on player 2");
+        fight.step(0, 0);
+        fight.step(0, 0);
+        check(!find(8) && find(7), "removeexplod by id");
+        fight.step(0, 0);
+        check(!find(7), "removetime");
+        int length = kfm.animations.at(0).totalTime();
+        int ticks = 5;
+        while (find(9) && ticks < 1000) {
+            fight.step(0, 0);
+            ++ticks;
+        }
+        check(length > 5 && ticks == length && f.unsupported.empty(), "removetime = -2 waits for the animation to end");
     }
 
     std::printf("%d failure(s)\n", failures);

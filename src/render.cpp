@@ -49,6 +49,28 @@ void drawFighter(Video& video, const Fighter& f, double originX, double originY)
                look);
 }
 
+void drawExplod(Video& video, const Fighter& owner, const Explod& e, double originX, double originY,
+                const Screenpack* effects) {
+    const Animation* animation = owner.explodAnimation(e);
+    if (!animation || animation->frames.empty()) return;
+    Frame frame = animation->sample(e.age);
+    if (frame.group < 0) return;
+    const SpriteFile* sprites = e.common ? (effects ? &effects->fxSprites : nullptr) : &owner.character.sprites;
+    const Sprite* s = sprites ? sprites->find(frame.group, frame.number) : nullptr;
+    if (!s) return;
+    Look look;
+    look.flipH = (e.facing < 0) != frame.flipH;
+    look.flipV = (e.vfacing < 0) != frame.flipV;
+    look.scaleX = e.scaleX;
+    look.scaleY = e.scaleY;
+    look.blend = frame.additive || e.trans == 'A' ? Blend::Add : e.trans == 'S' ? Blend::Subtract : Blend::Normal;
+    look.alpha = std::clamp(std::min(e.alpha, frame.alpha), 0, 255);
+    double x = e.x + frame.x * e.facing * e.scaleX;
+    double y = e.y + frame.y * e.scaleY;
+    if (e.screen) video.draw(*s, x, y, look);
+    else video.draw(*s, originX + x, originY + y, look);
+}
+
 void drawEnvColor(Video& video, const EnvColor& env) {
     video.fill(0, 0, video.width, video.height,
                {static_cast<Uint8>(std::clamp(env.red, 0, 255)), static_cast<Uint8>(std::clamp(env.green, 0, 255)),
@@ -141,8 +163,26 @@ void drawScene(Video& video, Match& match, const Stage& stage, const Screenpack*
     int back = match.fighter(0).sprPriority > match.fighter(1).sprPriority ? 1 : 0;
     drawAfterImage(video, match.fighter(back), originX, originY);
     drawAfterImage(video, match.fighter(1 - back), originX, originY);
-    drawFighter(video, match.fighter(back), originX, originY);
-    drawFighter(video, match.fighter(1 - back), originX, originY);
+    // Fighters and explods by sprpriority; on a tie the fighter goes first, behind.
+    struct Drawable {
+        int priority;
+        const Fighter* fighter;
+        const Explod* explod;
+    };
+    std::vector<Drawable> order;
+    for (int i : {back, 1 - back}) {
+        const Fighter& f = match.fighter(i);
+        order.push_back({f.sprPriority, &f, nullptr});
+        for (const Explod& e : f.explods)
+            if (!e.onTop) order.push_back({e.sprPriority, &f, &e});
+    }
+    std::stable_sort(order.begin(), order.end(), [](const Drawable& a, const Drawable& b) {
+        return a.priority < b.priority || (a.priority == b.priority && !a.explod && b.explod);
+    });
+    for (const Drawable& d : order) {
+        if (d.explod) drawExplod(video, *d.fighter, *d.explod, originX, originY, effects);
+        else drawFighter(video, *d.fighter, originX, originY);
+    }
     for (const Spark& s : match.sparks) {
         int x = static_cast<int>(originX + s.x);
         int y = static_cast<int>(originY + s.y);
@@ -188,6 +228,10 @@ void drawScene(Video& video, Match& match, const Stage& stage, const Screenpack*
     video.effects = stageFx;
     if (!stage.layers.empty())
         video.layers(stage.sprites, stage.layers, match.camera, ticks, cameraY, &stage.animations, true);
+    video.effects = allFx;
+    for (int i = 0; i < 2; ++i)
+        for (const Explod& e : match.fighter(i).explods)
+            if (e.onTop) drawExplod(video, match.fighter(i), e, originX, originY, effects);
     video.effects.clear();
     if (env.time > 0 && !env.under) drawEnvColor(video, env);
     if (boxes)
