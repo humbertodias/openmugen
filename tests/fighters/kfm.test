@@ -62,6 +62,7 @@ expect.dx = -4..4
 expect.top = 0..4
 expect.len = 16..24
 expect.end = 0
+expect.p2state = 5000 5001
 
 [case strong punch]
 input = y
@@ -71,6 +72,7 @@ expect.dx = -8..0
 expect.top = 0..4
 expect.len = 30..38
 expect.end = 0
+expect.p2state = 5000 5001
 
 [case light kick]
 input = a
@@ -80,6 +82,7 @@ expect.dx = -4..4
 expect.top = 0..4
 expect.len = 23..31
 expect.end = 0
+expect.p2state = 5000 5001
 
 [case strong kick]
 input = b
@@ -89,6 +92,7 @@ expect.dx = 8..16
 expect.top = 0..4
 expect.len = 33..41
 expect.end = 0
+expect.p2state = 5000 5001
 
 [case crouching light punch]
 input = 2 x3, 2+x
@@ -98,6 +102,7 @@ expect.dx = -4..4
 expect.top = 0..4
 expect.len = 25..33
 expect.end = 0
+expect.p2state = 5000 5001
 
 [case crouching strong punch]
 input = 2 x3, 2+y
@@ -107,6 +112,7 @@ expect.dx = -4..4
 expect.top = 0..4
 expect.len = 37..45
 expect.end = 0
+expect.p2state = 5000 5001
 
 [case crouching light kick]
 input = 2 x3, 2+a
@@ -116,6 +122,7 @@ expect.dx = -4..4
 expect.top = 0..4
 expect.len = 32..40
 expect.end = 0
+expect.p2state = 5000 5001
 
 [case crouching strong kick]
 input = 2 x3, 2+b
@@ -125,6 +132,9 @@ expect.dx = -4..4
 expect.top = 0..4
 expect.len = 45..53
 expect.end = 0
+expect.p2state = 5070 5071 5100 5101 5110 5120
+expect.p2top = 19..27
+expect.p2end = 5120
 
 [case jumping strong kick]
 input = 9 x3, 5 x2, b
@@ -135,6 +145,43 @@ expect.dx = 87..95
 expect.top = 80..88
 expect.len = 52..60
 expect.end = 0
+expect.p2state = 5000 5001
+
+[case light punches trade]
+input = 5, x
+input2 = 5, x
+ticks = 60
+expect.state = 200 5000 5001
+expect.damage = 23
+expect.dx = -30..-22
+expect.top = 0..4
+expect.len = 19..27
+expect.end = 0
+expect.p2state = 200 5000 5001
+
+[case strong punch beats light punch]
+input = 5, y
+input2 = 5 x6, x
+ticks = 60
+expect.state = 210
+expect.damage = 57
+expect.dx = -8..0
+expect.top = 0..4
+expect.len = 31..39
+expect.end = 0
+expect.p2state = 200 5000 5001
+
+[case light punch loses to strong punch]
+input = 5 x6, x
+input2 = 5, y
+ticks = 60
+expect.state = 200 5000 5001
+expect.damage = 0
+expect.dx = -44..-36
+expect.top = 0..4
+expect.len = 31..39
+expect.end = 0
+expect.p2state = 210
 
 [case light punch guarded]
 input = x
@@ -145,6 +192,7 @@ expect.dx = -4..4
 expect.top = 0..4
 expect.len = 16..24
 expect.end = 0
+expect.p2state = 130 150 151 140
 
 [case light punch out of reach]
 input = x
@@ -165,6 +213,8 @@ expect.dx = 13..21
 expect.top = 0..4
 expect.len = 50..58
 expect.end = 0
+expect.p2state = 5020 5030 5100 5101 5110 5120
+expect.p2top = 19..27
 
 [case kung fu palm strong]
 input = 2, 3, 6+y
@@ -175,6 +225,8 @@ expect.dx = 42..50
 expect.top = 0..4
 expect.len = 54..62
 expect.end = 0
+expect.p2state = 5020 5030 5100 5101 5110 5120
+expect.p2top = 19..27
 
 [case fast kung fu palm]
 input = 2, 3, 6+x+y
@@ -182,10 +234,12 @@ power = 330
 ticks = 150
 expect.state = 1020
 expect.damage = 95
-expect.dx = 78..86
+expect.dx = 81..89
 expect.top = 0..4
 expect.len = 49..57
 expect.end = 0
+expect.p2state = 1025 1026 5100 5101 5110 5120
+expect.p2top = 47..55
 
 [case fast kung fu palm without power]
 input = 2, 3, 6+x+y
@@ -196,6 +250,9 @@ expect.dx = 13..21
 expect.top = 0..4
 expect.len = 50..58
 expect.end = 0
+expect.p2state = 5020 5030 5100 5101 5110
+expect.p2top = 19..27
+expect.p2end = 5110
 
 [case kung fu upper light]
 input = 6, 2, 3+x
@@ -206,6 +263,7 @@ expect.dx = -1..7
 expect.top = 0..4
 expect.len = 33..41
 expect.end = 0
+expect.p2state = 5000 5001
 
 [case kung fu upper strong]
 input = 6, 2, 3+y
@@ -216,6 +274,7 @@ expect.dx = -1..7
 expect.top = 0..4
 expect.len = 40..48
 expect.end = 0
+expect.p2state = 5000 5001
 
 [case kung fu blow light]
 input = 2, 1, 4+x
@@ -226,6 +285,7 @@ expect.dx = -10..-2
 expect.top = 0..4
 expect.len = 41..49
 expect.end = 0
+expect.p2state = 5000 5001
 
 [case kung fu blow strong]
 input = 2, 1, 4+y
@@ -236,6 +296,7 @@ expect.dx = -10..-2
 expect.top = 0..4
 expect.len = 46..54
 expect.end = 0
+expect.p2state = 5000 5001
 
 [case kung fu knee light]
 input = 2, 3, 6+a
@@ -246,6 +307,47 @@ expect.dx = 57..65
 expect.top = 33..41
 expect.len = 57..65
 expect.end = 0
+expect.p2state = 5020 5030 5050 5100 5101 5110 5120
+expect.p2top = 48..56
+expect.p2end = 5120
+
+[case kung fu knee light, juggled by the second knee]
+input = 2, 3, 6+a, 5 x25, a
+ticks = 150
+expect.state = 1050 1051 1055 1056
+expect.damage = 115
+expect.dx = 82..90
+expect.top = 39..47
+expect.len = 63..71
+expect.end = 0
+expect.p2state = 5020 5030
+expect.p2top = 72..80
+
+[case kung fu knee light, air recovery]
+input = 2, 3, 6+a
+input2 = 5 x45, x+y
+ticks = 150
+expect.state = 1050 1051 1052
+expect.damage = 80
+expect.dx = 57..65
+expect.top = 33..41
+expect.len = 57..65
+expect.end = 0
+expect.p2state = 5020 5030 5050 5210
+expect.p2top = 52..60
+
+[case kung fu knee light, recovery near the ground]
+input = 2, 3, 6+a
+input2 = 5 x50, x+y
+ticks = 150
+expect.state = 1050 1051 1052
+expect.damage = 80
+expect.dx = 57..65
+expect.top = 33..41
+expect.len = 57..65
+expect.end = 0
+expect.p2state = 5020 5030 5050 5200
+expect.p2top = 48..56
 
 [case kung fu knee strong]
 input = 2, 3, 6+b
@@ -256,6 +358,9 @@ expect.dx = 90..98
 expect.top = 55..63
 expect.len = 65..73
 expect.end = 0
+expect.p2state = 5020 5030 5050 5100 5101 5110 5120
+expect.p2top = 56..64
+expect.p2end = 5120
 
 [case triple kung fu palm]
 input = 2, 3, 6, 2, 3, 6+x
@@ -267,6 +372,7 @@ expect.dx = 103..111
 expect.top = 0..4
 expect.len = 144..152
 expect.end = 0
+expect.p2state = 5000 5001
 
 [case triple kung fu palm without power]
 input = 2, 3, 6, 2, 3, 6+x
@@ -277,17 +383,21 @@ expect.dx = -4..4
 expect.top = 0..4
 expect.len = 36..44
 expect.end = 0
+expect.p2state = 5000 5001
 
 [case smash kung fu upper]
 input = 2, 1, 4, 2, 1, 4+x
 power = 1000
 ticks = 200
 expect.state = 3050 3051
-expect.damage = 155
+expect.damage = 225
 expect.dx = -4..4
 expect.top = 0..4
 expect.len = 114..122
 expect.end = 0
+expect.p2state = 5020 5030 5050 5100 5101 5110
+expect.p2top = 366..374
+expect.p2end = 5110
 
 [case kung fu throw]
 input = 6 x3, 6+y
@@ -295,7 +405,26 @@ distance = 20
 ticks = 150
 expect.state = 810
 expect.damage = 78
-expect.dx = 2..10
+expect.dx = 4..12
 expect.top = 0..4
 expect.len = 69..77
 expect.end = 0
+expect.p2state = 820 821 5100 5101 5110
+expect.p2top = 104..112
+expect.p2end = 5110
+
+[case smash kung fu upper, no recovery]
+input = 2, 1, 4, 2, 1, 4+x
+power = 1000
+ticks = 200
+input2 = 5 x60, x+y, 5, x+y, 5, x+y, 5, x+y, 5, x+y, 5, x+y, 5, x+y, 5, x+y, 5, x+y, 5, x+y, 5, x+y, 5, x+y, 5, x+y, 5, x+y, 5, x+y, 5, x+y, 5, x+y, 5, x+y, 5, x+y, 5, x+y, 5, x+y, 5, x+y, 5, x+y, 5, x+y, 5, x+y, 5, x+y, 5, x+y, 5, x+y, 5, x+y, 5, x+y, 5, x+y, 5, x+y, 5, x+y, 5, x+y, 5, x+y, 5, x+y, 5, x+y, 5, x+y, 5, x+y, 5, x+y, 5, x+y, 5, x+y, 5, x+y, 5, x+y, 5, x+y, 5, x+y, 5, x+y, 5, x+y, 5, x+y, 5, x+y, 5, x+y, 5, x+y, 5, x+y, 5, x+y, 5, x+y, 5, x+y, 5, x+y, 5, x+y, 5, x+y, 5, x+y, 5, x+y, 5, x+y, 5, x+y, 5, x+y, 5, x+y, 5
+expect.p2nostate = 5200 5210
+expect.state = 3050 3051
+expect.damage = 225
+expect.dx = -4..4
+expect.top = 0..4
+expect.len = 114..122
+expect.end = 0
+expect.p2state = 5020 5030 5050 5100 5101 5110
+expect.p2top = 366..374
+expect.p2end = 5110

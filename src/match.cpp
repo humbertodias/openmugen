@@ -113,9 +113,23 @@ void Match::resolveHits() {
         auto has = [&](char c) { return flag.find(c) != std::string::npos; };
         if (d.stateType == 'S' && !has('H') && !has('M')) continue;
         if (d.stateType == 'C' && !has('L') && !has('M')) continue;
-        if (d.stateType == 'A' && !has('A') && !has('F')) continue;
+        bool falling = d.stateType == 'A' && d.moveType == 'H' && d.getHit.fall;
+        if (d.stateType == 'A' && !has(falling ? 'F' : 'A')) continue;
+        if (falling && a.hitDef.juggle > d.jugglePoints) continue;
         if (d.stateType == 'L' && !has('D')) continue;
         hits[i] = overlaps(a, d);
+    }
+    if (hits[0] && hits[1]) {
+        // Both hit on the same tick: the higher priority wins. On equal priorities two Hit types trade
+        // hits, Hit beats Miss, and any other pair misses. A HitDef that misses stays active.
+        const HitDef& first = fighters_[0]->hitDef;
+        const HitDef& second = fighters_[1]->hitDef;
+        if (first.priority != second.priority) {
+            hits[first.priority > second.priority ? 1 : 0] = false;
+        } else {
+            hits[0] = first.priorityType == 'H' && (second.priorityType == 'H' || second.priorityType == 'M');
+            hits[1] = second.priorityType == 'H' && (first.priorityType == 'H' || first.priorityType == 'M');
+        }
     }
     for (int i = 0; i < 2; ++i)
         if (hits[i]) applyHit(*fighters_[i], *fighters_[1 - i], guards(*fighters_[1 - i], fighters_[i]->hitDef));
@@ -132,6 +146,10 @@ void Match::applyHit(Fighter& a, Fighter& d, bool guarded) {
     a.hitPause = h.pauseSelf;
 
     bool air = d.stateType == 'A' || d.stateType == 'L';
+    // A fighter hit while falling pays the move's juggle points; any other hit starts a new juggle.
+    bool juggled = d.stateType == 'A' && d.moveType == 'H' && d.getHit.fall;
+    if (juggled && !guarded) d.jugglePoints -= h.juggle;
+    else d.jugglePoints = static_cast<int>(d.character.constant("data.airjuggle", 15));
     int damage = static_cast<int>((guarded ? h.guardDamage : h.damage) * d.defence);
     d.life = std::max(noKnockout ? 1 : 0, d.life - damage);
     d.power = std::min(3000, d.power + damage / 2);
@@ -171,10 +189,14 @@ void Match::applyHit(Fighter& a, Fighter& d, bool guarded) {
         d.getHit.fallVelY = h.fallVelY;
         d.getHit.fallVelX = h.fallKeepX ? (air ? h.airVelX : h.groundVelX) : h.fallVelX;
         d.getHit.fallDamage = h.fallDamage;
+        d.getHit.yaccel = h.yaccel;
+        d.getHit.fallRecover = h.fallRecover;
+        d.getHit.fallRecoverTime = h.fallRecoverTime;
         d.getHit.xvel = air ? h.airVelX : h.groundVelX;
         d.getHit.yvel = air ? h.airVelY : h.groundVelY;
         if (launched && d.getHit.yvel == 0) d.getHit.yvel = h.airVelY != 0 ? h.airVelY : -4;
         if (h.p2State >= 0) d.changeState(h.p2State, 0);
+        else if (h.groundType == 3 && !air) d.changeState(5070, 0);
         else d.changeState(launched ? 5020 : d.stateType == 'C' ? 5010 : 5000, 0);
     }
     if (h.p1State >= 0) a.changeState(h.p1State);

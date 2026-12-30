@@ -41,11 +41,14 @@ expect.dx = -4..4        ; how far player 1 moved forward, px
 expect.top = 0..4        ; player 1's highest point above the ground, px
 expect.len = 25..33      ; tick player 1 was last back to standing (state 0)
 expect.end = 0           ; player 1's state at the end
+expect.p2state = 5000    ; states player 2 must reach; expect.p2nostate: must not
+expect.p2top = 8..16     ; player 2's highest point above the ground, px
+expect.p2end = 5120      ; player 2's state at the end
 ```
 
 **Input.** Entries are separated by commas, one per tick. Directions are numpad digits relative to the way the fighter faces (`6` forward, `4` back, `2` down, `8` up, `3` down-forward, `5` neutral) or the M.U.G.E.N letters `U` `D` `F` `B` (`DF`, `UB`…). Buttons are `a` `b` `c` `x` `y` `z` `s`. `+` combines them (`2+x`) and ` xN` holds an entry for N ticks (`6 x14`).
 
-**Recording.** `--record` writes `<file>.recorded`: the same file with the `expect.*` lines of every case replaced by the measured values (`expect.nostate` lines stay as they are) (states from 100 up, exact damage and end state, dx, top and len within 4). Check the values before copying it over the original: a recording captures whatever the engine does, bugs included.
+**Recording.** `--record` writes `<file>.recorded`: the same file with the `expect.*` lines of every case replaced by the measured values (`expect.nostate` lines stay as they are) (states from 100 up, exact damage and end state, dx, top and len within 4; the player 2 lines only when player 2 reached a state from 100 up, left the ground or did not end standing). Check the values before copying it over the original: a recording captures whatever the engine does, bugs included.
 
 **Watching.** `openmugen --test` runs the same cases with the same code inside the game, so the results always match `om_fighter_tests`. It shows the case name and tick, then PASS or the failures for a moment, prints the same report and exits with 1 when a case fails. `--fast` drops the 60 Hz pacing and the sounds and quits at the end; without it the summary stays until `Esc`. `F2` restarts the case, `F3` pauses, `F4` advances one tick, `F1` shows the collision boxes and `F` the debug panel. `--stage` picks the backdrop (default `dojo`); it does not change the results.
 

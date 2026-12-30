@@ -181,6 +181,11 @@ bool CaseRun::step() {
     if (p1.stateNo == 0 && previous_ != 0) measured_.len = t + 1;
     previous_ = p1.stateNo;
     measured_.top = std::max(measured_.top, -p1.y);
+    std::vector<int>& p2States = measured_.p2States;
+    if (p2.stateNo >= 100 && std::find(p2States.begin(), p2States.end(), p2.stateNo) == p2States.end())
+        p2States.push_back(p2.stateNo);
+    measured_.p2Top = std::max(measured_.p2Top, -p2.y);
+    measured_.p2End = p2.stateNo;
     measured_.damage = lifeBefore_ - p2.life;
     measured_.dx = (p1.x - startX_) * facing_;
     measured_.end = p1.stateNo;
@@ -198,14 +203,19 @@ std::vector<std::string> CaseRun::failures() const {
     auto fail = [&](const std::string& what, const std::string& wanted, const std::string& got) {
         out.push_back(what + ": expected " + wanted + ", got " + got);
     };
-    auto has = [&](int s) { return std::find(m.states.begin(), m.states.end(), s) != m.states.end(); };
-    std::string reached;
-    for (int s : m.states) reached += (reached.empty() ? "" : " ") + std::to_string(s);
-    if (reached.empty()) reached = "none";
-    for (int s : numbers(c.get("expect.state")))
-        if (!has(s)) fail("state", std::to_string(s), reached);
-    for (int s : numbers(c.get("expect.nostate")))
-        if (has(s)) fail("nostate", "no " + std::to_string(s), reached);
+    auto states = [&](const std::vector<int>& list, const char* reachedKey, const char* missingKey,
+                      const char* what) {
+        auto has = [&](int s) { return std::find(list.begin(), list.end(), s) != list.end(); };
+        std::string reached;
+        for (int s : list) reached += (reached.empty() ? "" : " ") + std::to_string(s);
+        if (reached.empty()) reached = "none";
+        for (int s : numbers(c.get(reachedKey)))
+            if (!has(s)) fail(what, std::to_string(s), reached);
+        for (int s : numbers(c.get(missingKey)))
+            if (has(s)) fail(std::string("no") + what, "no " + std::to_string(s), reached);
+    };
+    states(m.states, "expect.state", "expect.nostate", "state");
+    states(m.p2States, "expect.p2state", "expect.p2nostate", "p2state");
     auto range = [&](const char* key, const char* what, double value) {
         Range r = parseRange(c.get(key));
         char got[32];
@@ -217,10 +227,13 @@ std::vector<std::string> CaseRun::failures() const {
     range("expect.top", "top", m.top);
     range("expect.len", "len", m.len);
     range("expect.end", "end", m.end);
+    range("expect.p2top", "p2top", m.p2Top);
+    range("expect.p2end", "p2end", m.p2End);
     return out;
 }
 
-// Exact states, damage and end state; dx, top and len within 4.
+// Exact states, damage and end state; dx, top and len within 4. Player 2's lines only when it did
+// something: states from 100 up, left the ground, or did not end standing.
 std::vector<std::string> CaseRun::recorded() const {
     const Measured& m = measured_;
     auto around = [](double v, bool floorAtZero) {
@@ -238,6 +251,11 @@ std::vector<std::string> CaseRun::recorded() const {
     out.push_back("expect.top = " + around(m.top, true));
     out.push_back("expect.len = " + around(m.len, true));
     out.push_back("expect.end = " + std::to_string(m.end));
+    std::string p2States;
+    for (int s : m.p2States) p2States += (p2States.empty() ? "" : " ") + std::to_string(s);
+    if (!p2States.empty()) out.push_back("expect.p2state = " + p2States);
+    if (std::lround(m.p2Top) > 4) out.push_back("expect.p2top = " + around(m.p2Top, true));
+    if (m.p2End != 0) out.push_back("expect.p2end = " + std::to_string(m.p2End));
     return out;
 }
 
@@ -268,8 +286,9 @@ void writeRecording(const std::filesystem::path& file, const std::vector<std::ve
             flush();
             current = startsWith(stripped, "[case") ? seen++ : -1;
             if (current >= static_cast<int>(cases.size())) current = -1;
-        } else if (current >= 0 && startsWith(stripped, "expect.") && !startsWith(stripped, "expect.nostate")) {
-            continue;  // replaced by the measured values; nostate cannot be measured, so it stays
+        } else if (current >= 0 && startsWith(stripped, "expect.") && !startsWith(stripped, "expect.nostate") &&
+                   !startsWith(stripped, "expect.p2nostate")) {
+            continue;  // replaced by the measured values; the nostate lines cannot be measured, so they stay
         }
         out.push_back(l);
     }

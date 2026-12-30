@@ -41,6 +41,9 @@ struct Measured {
     double top = 0;
     int len = 0;
     int end = 0;
+    std::vector<int> p2States;  // the same for player 2
+    double p2Top = 0;
+    int p2End = 0;
 };
 
 // One case, one tick per step() call: the match is reset, both fighters stand for settleTicks, then

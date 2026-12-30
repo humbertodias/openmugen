@@ -52,6 +52,12 @@ struct HitDef {
     double fallVelX = 0;
     bool fallKeepX = true;
     int fallDamage = 0;
+    double yaccel = -1;        // negative: not given, P2 falls with its own movement.yaccel
+    bool fallRecover = true;   // fall.recover: P2 may recover from the fall
+    int fallRecoverTime = -1;  // fall.recovertime; negative: not given
+    int juggle = 0;            // juggle points of the state the HitDef started in
+    int priority = 4;          // 0 to 7; on simultaneous hits the higher one wins
+    char priorityType = 'H';   // H(it), M(iss) or D(odge): breaks ties of equal priority
 };
 
 struct GetHit {
@@ -69,6 +75,9 @@ struct GetHit {
     double fallVelX = 0;
     double fallVelY = 0;
     int fallDamage = 0;
+    double yaccel = -1;
+    bool fallRecover = true;
+    int fallRecoverTime = -1;
 };
 
 struct Sound {
@@ -142,6 +151,9 @@ public:
     GetHit getHit;
     Fighter* target = nullptr;
     int notHitTime = 0;
+    int juggle = 0;        // the current state's juggle parameter
+    int jugglePoints = 0;  // points left for the opponent to juggle this fighter (data.airjuggle at the start)
+    int boundTime = 0;  // ticks left bound by the opponent's TargetBind (GetHitVar(isbound))
     bool posFrozen = false;
     bool noAutoTurn = false;
     bool noScreenBound = false;
