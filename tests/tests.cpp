@@ -5,6 +5,7 @@
 #include <algorithm>
 #include <cstdio>
 #include <fstream>
+#include <iterator>
 
 #include "character.hpp"
 #include "fighter_test.hpp"
@@ -59,11 +60,14 @@ std::filesystem::path sample(const char* name, const char* text) {
     return path;
 }
 
-// A character made of Kung Fu Man's files plus the states in cns.
-std::filesystem::path testerDef(const char* name, const char* cns) {
+// A character made of Kung Fu Man's files plus the states in cns and the AIR actions in air.
+std::filesystem::path testerDef(const char* name, const char* cns, const char* air = "") {
     std::filesystem::path kfm = std::filesystem::absolute("data/kfm");
     std::string def = "[Info]\nname = tester\n[Files]\n";
-    for (const char* entry : {"cmd = kfm.cmd", "cns = kfm.cns", "st = kfm.cns", "sprite = kfm.sff", "anim = kfm.air",
+    std::ifstream original(kfm / "kfm.air");
+    std::string animations((std::istreambuf_iterator<char>(original)), std::istreambuf_iterator<char>());
+    def += "anim = " + sample((std::string(name) + ".air").c_str(), (animations + "\n" + air).c_str()).string() + "\n";
+    for (const char* entry : {"cmd = kfm.cmd", "cns = kfm.cns", "st = kfm.cns", "sprite = kfm.sff",
                               "sound = kfm.snd"}) {
         std::string line = entry;
         size_t at = line.find("= ") + 2;
@@ -418,6 +422,49 @@ int main() {
         f.changeState(9300, 0);
         for (int i = 0; i < 30; ++i) fight.step(0, 0);
         check(fight.fighter(1).life < 1000 && fight.landed[0] == 1, "a helper hits the other player");
+    }
+
+    // Projectiles: hitting player 2, cancelling each other by projpriority, leaving the screen.
+    {
+        const char* fireball = "[Begin Action 9900]\nClsn2Default: 1\n Clsn2[0] = -10,-20, 10, 0\n"
+                               "Clsn1Default: 1\n Clsn1[0] = -10,-20, 10, 0\n0,0, 0,0, 5\n0,0, 0,0, 5\n"
+                               "[Begin Action 9901]\n0,0, 0,0, 3\n";
+        std::string shot = "type = Projectile\ntrigger1 = Time = 0\nprojid = 3\nprojanim = 9900\nprojhitanim = 9901\n"
+                           "offset = 20,-50\nattr = S, SP\ndamage = 40\nhitflag = MAF\n";
+        std::string states = "[Statedef 9400]\ntype = S\nphysics = S\nctrl = 0\n[State 9400, shot]\n" + shot +
+                             "velocity = 6,0\n"
+                             "[State 9400, hit]\ntype = VarSet\ntrigger1 = 1\nv = 1\nvalue = ProjHit3 = 1\n"
+                             "[State 9400, other id]\ntype = VarSet\ntrigger1 = 1\nv = 2\nvalue = ProjHit4 = 1\n"
+                             "[State 9400, time]\ntype = VarSet\ntrigger1 = 1\nv = 3\n"
+                             "value = ProjContact = 1, < 100\n"
+                             "[Statedef 9401]\ntype = S\nphysics = S\nctrl = 0\n[State 9401, shot]\n" + shot +
+                             "velocity = 6,0\nprojpriority = 2\n"
+                             "[Statedef 9402]\ntype = S\nphysics = S\nctrl = 0\n[State 9402, shot]\n" + shot +
+                             "velocity = -10,0\n";
+        om::Character shooter;
+        shooter.load(testerDef("projectiles", states.c_str(), fireball), {"data"}, 1);
+        om::Match fight(shooter, shooter);
+        om::Fighter& f = fight.fighter(0);
+        om::Fighter& other = fight.fighter(1);
+        auto run = [&](int first, int second, int ticks) {
+            fight.reset();
+            f.changeState(first, 0);
+            if (second >= 0) other.changeState(second, 0);
+            for (int i = 0; i < ticks; ++i) fight.step(0, 0);
+        };
+        run(9400, -1, 40);
+        check(other.life == 960 && fight.landed[0] == 1 && f.projectiles.empty(), "a projectile hits, then ends");
+        check(f.vars[1].toInt() == 1 && f.vars[2].toInt() == 0 && f.vars[3].toInt() == 1 &&
+                  f.trigger("projhittime", {om::Value::of(3)}).toInt() > 0,
+              "projhit by projid, projcontact with a time, projhittime");
+        run(9400, 9400, 40);
+        check(f.life == 1000 && other.life == 1000 && f.projectiles.empty() && other.projectiles.empty(),
+              "projectiles of equal priority cancel each other");
+        run(9401, 9400, 40);
+        check(f.life == 1000 && other.life == 960, "the higher projpriority wins");
+        run(9402, -1, 40);
+        check(f.projectiles.empty() && other.life == 1000 && f.unsupported.empty(),
+              "a projectile leaving the screen is removed");
     }
 
     std::printf("%d failure(s)\n", failures);

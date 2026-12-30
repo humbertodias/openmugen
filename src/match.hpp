@@ -59,12 +59,18 @@ public:
 private:
     void resolveHits();
     bool reaches(const Fighter& attacker, const Fighter& defender) const;
+    bool canHit(const HitDef& hit, int side, const Fighter& defender) const;
+    double stageLeft() const { return bounds.left - bounds.halfScreen; }
+    double stageRight() const { return bounds.right + bounds.halfScreen; }
     void spawnHelpers();
     void removeDestroyed();
     void separate();
     void constrain();
     bool guards(const Fighter& defender, const HitDef& hit) const;
     void applyHit(Fighter& attacker, Fighter& defender, bool guarded);
+    void hurt(Fighter& attacker, const HitDef& hit, double fromX, double fromY, int fromFacing, Fighter& defender,
+              bool guarded);
+    void resolveProjectiles();
 
     std::vector<std::unique_ptr<Fighter>> entities_;
     int nextPlayerId_ = 3;

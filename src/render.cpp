@@ -71,6 +71,23 @@ void drawExplod(Video& video, const Fighter& owner, const Explod& e, double orig
     else video.draw(*s, originX + x, originY + y, look);
 }
 
+void drawProjectile(Video& video, const Fighter& owner, const Projectile& p, double originX, double originY) {
+    const Animation* animation = owner.animation(p.animNow);
+    if (!animation || animation->frames.empty()) return;
+    Frame frame = animation->sample(p.animTick);
+    if (frame.group < 0) return;
+    const Sprite* s = owner.character.sprites.find(frame.group, frame.number);
+    if (!s) return;
+    Look look;
+    look.flipH = (p.facing < 0) != frame.flipH;
+    look.flipV = frame.flipV;
+    look.scaleX = p.scaleX;
+    look.scaleY = p.scaleY;
+    look.blend = frame.additive ? Blend::Add : Blend::Normal;
+    look.alpha = std::clamp(frame.alpha, 0, 255);
+    video.draw(*s, originX + p.x + frame.x * p.facing * p.scaleX, originY + p.y + frame.y * p.scaleY, look);
+}
+
 void drawEnvColor(Video& video, const EnvColor& env) {
     video.fill(0, 0, video.width, video.height,
                {static_cast<Uint8>(std::clamp(env.red, 0, 255)), static_cast<Uint8>(std::clamp(env.green, 0, 255)),
@@ -169,18 +186,23 @@ void drawScene(Video& video, Match& match, const Stage& stage, const Screenpack*
         int priority;
         const Fighter* fighter;
         const Explod* explod;
+        const Projectile* projectile = nullptr;
     };
     std::vector<Drawable> order;
     for (const Fighter* f : cast) {
         order.push_back({f->sprPriority, f, nullptr});
         for (const Explod& e : f->explods)
             if (!e.onTop) order.push_back({e.sprPriority, f, &e});
+        for (const Projectile& p : f->projectiles) order.push_back({p.sprPriority, f, nullptr, &p});
     }
     std::stable_sort(order.begin(), order.end(), [](const Drawable& a, const Drawable& b) {
-        return a.priority < b.priority || (a.priority == b.priority && !a.explod && b.explod);
+        bool aFighter = !a.explod && !a.projectile;
+        bool bFighter = !b.explod && !b.projectile;
+        return a.priority < b.priority || (a.priority == b.priority && aFighter && !bFighter);
     });
     for (const Drawable& d : order) {
-        if (d.explod) drawExplod(video, *d.fighter, *d.explod, originX, originY, effects);
+        if (d.projectile) drawProjectile(video, *d.fighter, *d.projectile, originX, originY);
+        else if (d.explod) drawExplod(video, *d.fighter, *d.explod, originX, originY, effects);
         else drawFighter(video, *d.fighter, originX, originY);
     }
     for (const Spark& s : match.sparks) {

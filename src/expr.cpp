@@ -208,6 +208,26 @@ struct Parser {
             while (eat(",")) list += "," + take().text;
             return make(Expr::Kind::Call, "hitdefattr", {make(Expr::Kind::Text, op), make(Expr::Kind::Text, list)});
         }
+        // ProjContact, ProjHit and ProjGuarded, with an optional projid in the name: "ProjHit1200 = 1, < 15".
+        for (const char* kind : {"projcontact", "projhit", "projguarded"}) {
+            std::string prefix = kind;
+            if (id.rfind(prefix, 0) != 0 || (peek().text != "=" && peek().text != "!=")) continue;
+            std::string digits = id.substr(prefix.size());
+            auto digit = [](char c) { return std::isdigit(static_cast<unsigned char>(c)) != 0; };
+            if (!std::all_of(digits.begin(), digits.end(), digit)) continue;
+            int which = prefix == "projcontact" ? 0 : prefix == "projhit" ? 1 : 2;
+            bool negated = take().text == "!=";
+            ExprPtr value = binary(8);
+            std::string op;
+            ExprPtr time = literal(Value::of(0));
+            if (eat(",")) {
+                op = precedence(peek().text) >= 7 ? take().text : "=";
+                time = binary(8);
+            }
+            int projId = digits.empty() ? -1 : std::atoi(digits.c_str());
+            auto e = make(Expr::Kind::Proj, op, {literal(Value::of(which)), literal(Value::of(projId)), value, time});
+            return negated ? make(Expr::Kind::Unary, "!", {e}) : e;
+        }
         if (id == "animelem" && peek().text == "=") {
             take();
             ExprPtr element = binary(8);
@@ -334,6 +354,13 @@ Value Expr::eval(Context& context) const {
             double b = args[2]->eval(context).v;
             bool inside = (openLow ? x > a : x >= a) && (openHigh ? x < b : x <= b);
             return Value::of(op == "=" ? inside : !inside);
+        }
+        case Kind::Proj: {
+            // Contact without a time: since the current state began. With one: the ticks since it compared.
+            int since = context.trigger("projtime", {args[0]->number, args[1]->number}).toInt();
+            bool contact = since >= 0 && (op.empty() ? since <= context.trigger("time", {}).toInt()
+                                                     : compare(op, since, args[3]->eval(context).v).truth());
+            return Value::of(contact == args[2]->eval(context).truth());
         }
         case Kind::Redirect: {
             Value argument;

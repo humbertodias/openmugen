@@ -11,11 +11,32 @@ namespace om {
 
 namespace {
 
-Box place(const Box& b, const Fighter& f, const Frame& frame) {
+// A frame's box in the world, for something at (x, y) facing that way and drawn at that scale.
+Box place(const Box& b, double x, double y, int facing, const Frame& frame, double scaleX = 1, double scaleY = 1) {
     double flip = frame.flipH ? -1 : 1;
-    double a = f.x + b.x1 * flip * f.facing;
-    double c = f.x + b.x2 * flip * f.facing;
-    return {std::min(a, c), f.y + b.y1, std::max(a, c), f.y + b.y2};
+    double a = x + b.x1 * flip * facing * scaleX;
+    double c = x + b.x2 * flip * facing * scaleX;
+    return {std::min(a, c), y + b.y1 * scaleY, std::max(a, c), y + b.y2 * scaleY};
+}
+
+Box place(const Box& b, const Fighter& f, const Frame& frame) { return place(b, f.x, f.y, f.facing, frame); }
+
+bool meet(const std::vector<Box>& first, const std::vector<Box>& second, auto placeFirst, auto placeSecond) {
+    for (const Box& one : first) {
+        Box a = placeFirst(one);
+        for (const Box& other : second) {
+            Box b = placeSecond(other);
+            if (a.x1 < b.x2 && a.x2 > b.x1 && a.y1 < b.y2 && a.y2 > b.y1) return true;
+        }
+    }
+    return false;
+}
+
+const Frame* projectileFrame(const Fighter& owner, const Projectile& p, Frame& out) {
+    const Animation* a = owner.animation(p.animNow);
+    if (!a || a->frames.empty()) return nullptr;
+    out = a->sample(p.animTick);
+    return &out;
 }
 
 }
@@ -83,15 +104,18 @@ void Match::step(uint16_t firstKeys, uint16_t secondKeys) {
     if (superPause > 0) {
         --superPause;
         for (auto& f : entities_) f->updateExplods(true);
+        for (auto& f : entities_) f->updateProjectiles(true, stageLeft(), stageRight());
         return;
     }
     for (auto& f : entities_) f->update(false);
     resolveHits();
+    resolveProjectiles();
     for (auto& f : entities_) f->advance();
     for (auto& f : entities_) f->applyBind();
     spawnHelpers();  // after advance, so a new helper's first update still sees Time = 0
     for (auto& f : entities_) f->captureAfterImage();
     for (auto& f : entities_) f->updateExplods(false);
+    for (auto& f : entities_) f->updateProjectiles(false, stageLeft(), stageRight());
     separate();
     constrain();
 
@@ -168,17 +192,74 @@ void Match::removeDestroyed() {
 
 // Whether a's HitDef reaches d this tick, before priorities and guarding.
 bool Match::reaches(const Fighter& a, const Fighter& d) const {
-    if (a.side == d.side) return false;
-    if (!a.hitDefActive || a.hitDefUsed || d.notHitTime > 0 || d.life <= 0) return false;
-    const std::string& flag = a.hitDef.hitFlag;
+    return a.hitDefActive && !a.hitDefUsed && canHit(a.hitDef, a.side, d) && overlaps(a, d);
+}
+
+// Whether a HitDef from that side may hit d as d is now, wherever it comes from.
+bool Match::canHit(const HitDef& h, int side, const Fighter& d) const {
+    if (side == d.side || d.notHitTime > 0 || d.life <= 0) return false;
+    const std::string& flag = h.hitFlag;
     auto has = [&](char c) { return flag.find(c) != std::string::npos; };
     if (d.stateType == 'S' && !has('H') && !has('M')) return false;
     if (d.stateType == 'C' && !has('L') && !has('M')) return false;
     bool falling = d.stateType == 'A' && d.moveType == 'H' && d.getHit.fall;
     if (d.stateType == 'A' && !has(falling ? 'F' : 'A')) return false;
-    if (falling && a.hitDef.juggle > d.jugglePoints) return false;
-    if (d.stateType == 'L' && !has('D')) return false;
-    return overlaps(a, d);
+    if (falling && h.juggle > d.jugglePoints) return false;
+    return d.stateType != 'L' || has('D');
+}
+
+// Projectiles meeting the other side's cancel by projpriority: equal ones both, otherwise the lower one,
+// and the higher loses a point. Then each may hit one fighter of the other side.
+void Match::resolveProjectiles() {
+    for (auto& owner : entities_) {
+        for (Projectile& p : owner->projectiles) {
+            if (p.ending || p.hits <= 0 || p.missTimer > 0 || p.hitPause > 0) continue;
+            Frame pf;
+            const Frame* mine = projectileFrame(*owner, p, pf);
+            if (!mine) continue;
+            auto placeMine = [&](const Box& b) { return place(b, p.x, p.y, p.facing, *mine, p.scaleX, p.scaleY); };
+            for (auto& other : entities_) {
+                if (other->side == owner->side || p.ending) continue;
+                for (Projectile& q : other->projectiles) {
+                    if (q.ending) continue;
+                    Frame qf;
+                    const Frame* theirs = projectileFrame(*other, q, qf);
+                    if (!theirs) continue;
+                    auto placeTheirs = [&](const Box& b) {
+                        return place(b, q.x, q.y, q.facing, *theirs, q.scaleX, q.scaleY);
+                    };
+                    std::vector<Box> all = theirs->attack;
+                    all.insert(all.end(), theirs->body.begin(), theirs->body.end());
+                    if (!meet(mine->attack, all, placeMine, placeTheirs)) continue;
+                    if (p.priority == q.priority) {
+                        owner->endProjectile(p, p.cancelAnim);
+                        other->endProjectile(q, q.cancelAnim);
+                    } else {
+                        bool mineWins = p.priority > q.priority;
+                        if (mineWins) other->endProjectile(q, q.cancelAnim);
+                        else owner->endProjectile(p, p.cancelAnim);
+                        --(mineWins ? p : q).priority;
+                    }
+                    if (p.ending) break;
+                }
+            }
+            if (p.ending) continue;
+            for (auto& d : entities_) {
+                if (!canHit(p.hit, owner->side, *d)) continue;
+                const Frame* body = d->frame();
+                if (!body) continue;
+                auto placeBody = [&](const Box& b) { return place(b, *d, *body); };
+                if (!meet(mine->attack, body->body, placeMine, placeBody)) continue;
+                bool guarded = guards(*d, p.hit);
+                hurt(*owner, p.hit, p.x, p.y, p.facing, *d, guarded);
+                owner->projectileContact(p.id, guarded);
+                --p.hits;
+                p.missTimer = p.missTime;
+                p.hitPause = p.hit.pauseSelf;
+                break;
+            }
+        }
+    }
 }
 
 void Match::resolveHits() {
@@ -208,15 +289,22 @@ void Match::resolveHits() {
 }
 
 void Match::applyHit(Fighter& a, Fighter& d, bool guarded) {
-    HitDef h = a.hitDef;
     a.hitDefUsed = true;
-    std::erase_if(d.explods, [](const Explod& e) { return e.removeOnGetHit; });
     a.moveContact = true;
     a.moveHit = !guarded;
     a.moveGuarded = guarded;
-    if (!guarded) ++landed[a.side];
     a.target = &d;
-    a.hitPause = h.pauseSelf;
+    a.hitPause = a.hitDef.pauseSelf;
+    hurt(a, a.hitDef, a.x, a.y, a.facing, d, guarded);
+    if (a.hitDef.p1State >= 0) a.changeState(a.hitDef.p1State);
+    double wall = d.facing > 0 ? d.x - d.boundLeft : d.boundRight - d.x;
+    if (wall < 30 && a.stateType != 'A') a.vx = d.getHit.xvel * 0.7;
+}
+
+// What a hit does to its victim d, from attacker a's HitDef h coming from (x, y) facing that way.
+void Match::hurt(Fighter& a, const HitDef& h, double fromX, double fromY, int fromFacing, Fighter& d, bool guarded) {
+    std::erase_if(d.explods, [](const Explod& e) { return e.removeOnGetHit; });
+    if (!guarded) ++landed[a.side];
 
     bool air = d.stateType == 'A' || d.stateType == 'L';
     // A fighter hit while falling pays the move's juggle points; any other hit starts a new juggle.
@@ -234,11 +322,11 @@ void Match::applyHit(Fighter& a, Fighter& d, bool guarded) {
     d.getHit.slideTime = h.slideTime;
     d.hitShake = h.pauseOther;
     d.hitPause = 0;
-    d.facing = a.x >= d.x ? 1 : -1;
+    d.facing = fromX >= d.x ? 1 : -1;
     d.ctrl = false;
 
-    int sparkSide = a.facing;
-    sparks.push_back({d.x - sparkSide * d.widthFront() + h.sparkX * sparkSide, a.y + h.sparkY, 0, guarded,
+    int sparkSide = fromFacing;
+    sparks.push_back({d.x - sparkSide * d.widthFront() + h.sparkX * sparkSide, fromY + h.sparkY, 0, guarded,
                       guarded ? h.guardSpark : h.spark, sparkSide});
     int group = guarded ? h.guardSoundGroup : h.hitSoundGroup;
     int number = guarded ? h.guardSoundNumber : h.hitSoundNumber;
@@ -272,10 +360,6 @@ void Match::applyHit(Fighter& a, Fighter& d, bool guarded) {
         else if (h.groundType == 3 && !air) d.changeState(5070, 0);
         else d.changeState(launched ? 5020 : d.stateType == 'C' ? 5010 : 5000, 0);
     }
-    if (h.p1State >= 0) a.changeState(h.p1State);
-
-    double wall = d.facing > 0 ? d.x - d.boundLeft : d.boundRight - d.x;
-    if (wall < 30 && a.stateType != 'A') a.vx = d.getHit.xvel * 0.7;
 }
 
 void Match::separate() {

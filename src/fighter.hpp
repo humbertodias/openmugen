@@ -125,6 +125,38 @@ struct Explod {
     int pauseMoveTime = 0;  // the same during a Pause
 };
 
+// A moving attack with its own HitDef and no state machine (Projectile).
+struct Projectile {
+    int id = 0;  // projid
+    HitDef hit;
+    int anim = 0;
+    int hitAnim = -1;     // projhitanim: after its last hit
+    int removeAnim = -1;  // projremanim: when removetime runs out
+    int cancelAnim = -1;  // projcancelanim: when another projectile cancels it
+    int animNow = 0;      // the one playing
+    int animTick = 0;
+    bool ending = false;  // playing hitAnim, removeAnim or cancelAnim, then gone
+    double x = 0, y = 0;
+    double vx = 0, vy = 0;  // x in the projectile's facing
+    double ax = 0, ay = 0;
+    double mulX = 1, mulY = 1;
+    double removeVx = 0, removeVy = 0;  // remvelocity, once it ends
+    int facing = 1;
+    double scaleX = 1, scaleY = 1;
+    int hits = 1;        // projhits left
+    int missTime = 0;    // projmisstime: ticks between two hits
+    int missTimer = 0;
+    int hitPause = 0;    // frozen after a hit for the HitDef's pausetime
+    int priority = 1;    // projpriority, against other projectiles
+    int sprPriority = 3;
+    bool removeOnHit = true;  // projremove
+    int removeTime = -1;      // projremovetime; -1: never
+    int age = 0;
+    int edgeBound = 40, stageBound = 40;   // distance past the screen edge or the stage edge before removal
+    int heightLow = -240, heightHigh = 1;  // projheightbound
+    int superMoveTime = 0, pauseMoveTime = 0;
+};
+
 // A Helper controller's request; Match makes the helper once the fighters have run.
 struct HelperSpawn {
     Fighter* parent;
@@ -266,6 +298,13 @@ public:
     double offsetX = 0, offsetY = 0;
     void captureAfterImage();
     std::vector<Explod> explods;
+    std::vector<Projectile> projectiles;
+    void updateProjectiles(bool paused, double stageLeft, double stageRight);
+    const Animation* animation(int number) const;
+    // Ticks since this fighter's projectiles made contact, hit or were guarded, by projid; -1 for any id.
+    std::map<int, int> projSince[3];
+    void projectileContact(int id, bool guarded);
+    void endProjectile(Projectile& p, int anim);
     void updateExplods(bool paused);
     const Animation* explodAnimation(const Explod& e) const;
     double screenPan(double pan) const;
@@ -291,6 +330,7 @@ private:
     bool triggered(const Controller& controller);
     void execute(const Controller& controller);
     void startHitDef(const Controller& controller);
+    HitDef readHitDef(const Controller& controller);
     double number(const Controller& controller, const std::string& key, size_t index, double fallback);
     std::string text(const Controller& controller, const std::string& key) const;
     double defNumber(const StateDef& def, const std::string& key, size_t index, double fallback);

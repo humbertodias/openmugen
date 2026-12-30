@@ -32,7 +32,7 @@ struct Context {
 };
 
 struct Expr {
-    enum class Kind { Number, Text, Unary, Binary, Call, Command, AnimElem, TimeMod, Range, Redirect };
+    enum class Kind { Number, Text, Unary, Binary, Call, Command, AnimElem, TimeMod, Range, Redirect, Proj };
 
     Kind kind = Kind::Number;
     std::string op;

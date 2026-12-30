@@ -26,6 +26,8 @@ void Fighter::reset(double startX, int startFacing) {
     palFx = {};
     afterImage = {};
     explods.clear();
+    projectiles.clear();
+    for (auto& since : projSince) since.clear();
     attackMul = 1;
     angle = 0;
     victoryQuote = -1;
@@ -253,6 +255,64 @@ void Fighter::update(bool frozen) {
     }
 }
 
+const Animation* Fighter::animation(int number) const {
+    auto it = character.animations.find(number);
+    return it == character.animations.end() ? nullptr : &it->second;
+}
+
+void Fighter::projectileContact(int id, bool guarded) {
+    for (int key : {id, -1}) {
+        projSince[0][key] = 0;
+        projSince[guarded ? 2 : 1][key] = 0;
+    }
+}
+
+// Plays anim (none: gone next tick) moving at remvelocity, then the projectile is removed.
+void Fighter::endProjectile(Projectile& p, int anim) {
+    p.ending = true;
+    p.animNow = anim;
+    p.animTick = 0;
+    p.vx = p.removeVx;
+    p.vy = p.removeVy;
+    p.ax = p.ay = 0;
+    p.mulX = p.mulY = 1;
+}
+
+// One tick of every projectile: it moves, then ends by removetime, its bounds or its last animation.
+void Fighter::updateProjectiles(bool paused, double stageLeft, double stageRight) {
+    if (!paused)
+        for (auto& since : projSince)
+            for (auto& entry : since) ++entry.second;
+    for (Projectile& p : projectiles) {
+        if (paused) {
+            if (p.superMoveTime == 0 && p.pauseMoveTime == 0) continue;
+            if (p.superMoveTime > 0) --p.superMoveTime;
+            if (p.pauseMoveTime > 0) --p.pauseMoveTime;
+        }
+        if (p.hitPause > 0) {
+            --p.hitPause;
+            continue;
+        }
+        ++p.age;
+        ++p.animTick;
+        if (p.missTimer > 0) --p.missTimer;
+        p.x += p.vx * p.facing;
+        p.y += p.vy;
+        p.vx = p.vx * p.mulX + p.ax;
+        p.vy = p.vy * p.mulY + p.ay;
+        if (!p.ending && p.removeTime >= 0 && p.age >= p.removeTime) endProjectile(p, p.removeAnim);
+        if (!p.ending && p.hits <= 0 && p.removeOnHit) endProjectile(p, p.hitAnim);
+    }
+    std::erase_if(projectiles, [&](const Projectile& p) {
+        if (p.x < boundLeft - p.edgeBound || p.x > boundRight + p.edgeBound) return true;
+        if (p.x < stageLeft - p.stageBound || p.x > stageRight + p.stageBound) return true;
+        if (p.y < p.heightLow || p.y > p.heightHigh) return true;
+        const Animation* a = animation(p.animNow);
+        if (!a || a->frames.empty()) return true;
+        return p.ending && p.animTick >= a->totalTime();
+    });
+}
+
 // Keeps a bound helper on its parent or root while the binding lasts.
 void Fighter::applyBind() {
     if (!bindTo || bindToTime == 0) return;
@@ -364,6 +424,13 @@ void Fighter::advance() {
 Value Fighter::trigger(const std::string& name, const std::vector<Value>& args) {
     int first = args.empty() ? 0 : args[0].toInt();
     if (name == "time" || name == "statetime") return Value::of(time);
+    if (name == "projtime" || name == "projcontacttime" || name == "projhittime" || name == "projguardedtime") {
+        int kind = name == "projtime" ? first : name == "projcontacttime" ? 0 : name == "projhittime" ? 1 : 2;
+        int id = name == "projtime" ? (args.size() > 1 ? args[1].toInt() : -1) : (args.empty() ? -1 : first);
+        if (kind < 0 || kind > 2) return Value::of(-1);
+        auto it = projSince[kind].find(id);
+        return Value::of(it == projSince[kind].end() ? -1 : it->second);
+    }
     if (name == "ishelper") return Value::of(helper && (args.empty() || helperId == first));
     if (name == "id") return Value::of(playerId);
     if (name == "numhelper") {
@@ -475,6 +542,12 @@ std::string Fighter::text(const Controller& c, const std::string& key) const {
 }
 
 void Fighter::startHitDef(const Controller& c) {
+    hitDef = readHitDef(c);
+    hitDefActive = true;
+    hitDefUsed = false;
+}
+
+HitDef Fighter::readHitDef(const Controller& c) {
     HitDef d;
     d.attr = text(c, "attr");
     d.guardFlag = text(c, "guardflag");
@@ -540,9 +613,7 @@ void Fighter::startHitDef(const Controller& c) {
     size_t comma = priorityType.find(',');
     priorityType = comma == std::string::npos ? "" : trim(priorityType.substr(comma + 1));
     d.priorityType = priorityType.empty() ? 'H' : priorityType[0] == 'm' ? 'M' : priorityType[0] == 'd' ? 'D' : 'H';
-    hitDef = d;
-    hitDefActive = true;
-    hitDefUsed = false;
+    return d;
 }
 
 void Fighter::execute(const Controller& c) {
@@ -812,6 +883,45 @@ void Fighter::execute(const Controller& c) {
         int time = has("time") ? integer("time", 0) : integer("value", 0);
         for (Explod& e : explods)
             if (id < 0 || e.id == id) e.bindTime = time;
+    } else if (type == "projectile") {
+        Projectile p;
+        p.hit = readHitDef(c);
+        p.id = integer("projid", 0);
+        p.anim = p.animNow = integer("projanim", 0);
+        p.hitAnim = integer("projhitanim", -1);
+        p.removeAnim = integer("projremanim", -1);
+        p.cancelAnim = integer("projcancelanim", p.removeAnim);
+        p.scaleX = number(c, "projscale", 0, 1);
+        p.scaleY = number(c, "projscale", 1, 1);
+        p.removeOnHit = integer("projremove", 1) != 0;
+        p.removeTime = integer("projremovetime", -1);
+        p.vx = number(c, "velocity", 0, 0);
+        p.vy = number(c, "velocity", 1, 0);
+        p.removeVx = number(c, "remvelocity", 0, 0);
+        p.removeVy = number(c, "remvelocity", 1, 0);
+        p.ax = number(c, "accel", 0, 0);
+        p.ay = number(c, "accel", 1, 0);
+        p.mulX = number(c, "velmul", 0, 1);
+        p.mulY = number(c, "velmul", 1, 1);
+        p.hits = std::max(1, integer("projhits", 1));
+        p.missTime = integer("projmisstime", 0);
+        p.priority = integer("projpriority", 1);
+        p.sprPriority = integer("projsprpriority", 3);
+        p.edgeBound = integer("projedgebound", 40);
+        p.stageBound = integer("projstagebound", 40);
+        p.heightLow = static_cast<int>(number(c, "projheightbound", 0, -240));
+        p.heightHigh = static_cast<int>(number(c, "projheightbound", 1, 1));
+        p.superMoveTime = integer("supermovetime", 0);
+        p.pauseMoveTime = integer("pausemovetime", 0);
+        double ox = number(c, "offset", 0, 0);
+        double oy = number(c, "offset", 1, 0);
+        std::string where = lower(trim(text(c, "postype")));
+        const Fighter* from = where == "p2" && opponent ? opponent : this;
+        p.facing = facing;
+        p.x = from->x + ox * from->facing;
+        p.y = from->y + oy;
+        if (projectiles.size() >= 32) projectiles.erase(projectiles.begin());
+        projectiles.push_back(p);
     } else if (type == "helper") {
         std::string where = lower(trim(text(c, "postype")));
         int side = integer("facing", 1) < 0 ? -1 : 1;
