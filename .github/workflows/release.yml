@@ -1,0 +1,129 @@
+# OpenMugen: created in 2004 by Sahin Vardar, revived in 2025 by Humberto Dias.
+# C++20 engine, 2026, by TheVixcho.
+# SPDX-License-Identifier: MIT
+
+name: release
+
+on:
+  push:
+    tags: [ 'v*' ]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing tag to build and release, for example v1.0.0
+        required: true
+
+# required to create the release
+permissions:
+  contents: write
+
+env:
+  TAG: ${{ inputs.tag || github.ref_name }}
+
+jobs:
+  unix:
+    name: ${{ matrix.name }}
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: linux-x86_64, runner: ubuntu-24.04 }
+          - { name: linux-arm64, runner: ubuntu-24.04-arm }
+          - { name: macos-arm64, runner: macos-latest }
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.TAG }}
+
+      - name: Install dependencies (Linux)
+        if: runner.os == 'Linux'
+        run: sudo apt update -y && sudo apt install -y cmake g++ libsdl2-dev
+
+      - name: Install dependencies (macOS)
+        if: runner.os == 'macOS'
+        run: brew install sdl2
+
+      - name: Build and test
+        run: |
+          cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+          cmake --build build -j
+          ctest --test-dir build --output-on-failure
+
+      - name: Package
+        run: |
+          package=openmugen-$TAG-${{ matrix.name }}
+          mkdir -p $package
+          cp build/openmugen LICENSE README.md CREDITS.md $package/
+          cp -R data $package/
+          tar -czf $package.tar.gz $package
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: openmugen-${{ matrix.name }}
+          path: openmugen-*.tar.gz
+
+  windows:
+    name: windows-x86_64
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: msys2 {0}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.TAG }}
+
+      - name: Install MSYS2 and SDL2
+        uses: msys2/setup-msys2@v2
+        with:
+          msystem: MINGW64
+          update: true
+          install: >-
+            mingw-w64-x86_64-toolchain
+            mingw-w64-x86_64-cmake
+            mingw-w64-x86_64-SDL2
+            zip
+
+      - name: Build and test
+        run: |
+          cmake -S . -B build -G "MinGW Makefiles" -DCMAKE_BUILD_TYPE=Release
+          cmake --build build -j
+          ctest --test-dir build --output-on-failure
+
+      - name: Package
+        run: |
+          package=openmugen-$TAG-windows-x86_64
+          mkdir -p $package
+          cp build/openmugen.exe LICENSE README.md CREDITS.md $package/
+          cp -r data $package/
+          # The executable needs the MinGW and SDL2 DLLs next to it.
+          for dll in $(ldd build/openmugen.exe | sed -n 's/.*=> \(\/mingw64\/bin\/[^ ]*\.dll\).*/\1/p'); do
+            cp "$dll" $package/
+          done
+          zip -r $package.zip $package
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: openmugen-windows-x86_64
+          path: openmugen-*.zip
+
+  release:
+    needs: [ unix, windows ]
+    # Publishes whatever was built, even if one platform failed.
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ env.TAG }}
+          generate_release_notes: true
+          files: |
+            dist/*.tar.gz
+            dist/*.zip
