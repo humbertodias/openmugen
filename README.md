@@ -79,7 +79,7 @@ python3 -m http.server -d build-web
 
 Then open http://localhost:8000. The page must be served over HTTP: opening `index.html` as a file does not work.
 
-The `wasm` workflow builds the web version on every push and pull request, and publishes it to GitHub Pages for `v*` tags or when run by hand.
+The `web` workflow builds the web version on every push and pull request, and publishes it to GitHub Pages for `v*` tags or when run by hand.
 
 ## 🕹️ Game Modes
 
