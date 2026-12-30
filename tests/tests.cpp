@@ -15,6 +15,7 @@
 #include "screenpack.hpp"
 #include "settings.hpp"
 #include "stage.hpp"
+#include "storyboard.hpp"
 
 namespace {
 
@@ -720,7 +721,7 @@ int main() {
     // states with every position halved, its hits pushing at half the speed.
     {
         std::string def = om::readFile(testerDef("hd", ""));
-        def.replace(def.find("name = tester\n"), 14, "name = tester\nlocalcoord = 640,480\n");
+        def.insert(def.find("[Info]") + 6, "\nlocalcoord = 640,480");  // sample() may write CRLF
         om::Character hd, sd;
         hd.load(sample("hd.def", def.c_str()), {"data"}, 1);
         sd.load(testerDef("sd", ""), {"data"}, 1);
@@ -770,6 +771,36 @@ int main() {
                   hd.bounds.left == plain.bounds.left * 0.5 && hd.bounds.startRight == plain.bounds.startRight * 0.5 &&
                   layers && !hd.layers.empty(),
               "a 640x480 stage is scaled to the world");
+    }
+
+    // Storyboards: Kung Fu Man's intro, scenes carrying clearcolor and layerall.pos, fades, skipping.
+    {
+        om::Character kfm;
+        kfm.load("data/kfm/kfm.def", {"data"}, 1);
+        check(kfm.intro.filename() == "intro.def" && kfm.ending.filename() == "ending.def",
+              "[Arcade] names the storyboards");
+        om::Storyboard intro;
+        intro.load(kfm.intro);
+        const auto& scenes = intro.scenes;
+        check(scenes.size() == 5 && scenes[1].clearColor == std::array<int, 3>{255, 255, 255} &&
+                  scenes[4].layers.size() == 3 && scenes[4].layers[1].x == 160 + 53 &&
+                  scenes[4].layers[1].y == 85 && scenes[4].endTime == 600 && intro.sprites.find(40, 0),
+              "storyboard scenes, layers and sprites load, clearcolor and layerall.pos carry over");
+        om::StoryPlayer player(intro);
+        std::array<int, 3> color{};
+        int start = player.fade(color);
+        bool black = color == std::array<int, 3>{0, 0, 0};
+        for (int i = 0; i < 60; ++i) player.step(false);
+        int clear = player.fade(color);
+        for (int i = 0; i < 239; ++i) player.step(false);
+        int late = player.fade(color);
+        bool white = color == std::array<int, 3>{255, 255, 255};
+        player.step(false);
+        check(start == 255 && black && clear == 0 && late == 255 && white && player.sceneNumber() == 1 &&
+                  player.tick() == 0,
+              "storyboard fades in from black, out to white, then the next scene");
+        player.step(true);
+        check(player.finished(), "a storyboard can be skipped");
     }
 
     std::printf("%d failure(s)\n", failures);
