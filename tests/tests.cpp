@@ -612,6 +612,36 @@ int main() {
         check(fight.winner == 1, "time over goes to the team with more life in all");
     }
 
+    // Stage zoom: read from [Camera], out as the players part, in as they meet, 1 without it.
+    {
+        om::Stage stage;
+        stage.load(sample("zoom.def", "[Camera]\nboundleft = -160\nboundright = 160\nzoomin = 1.5\nzoomout = 0.5\n"));
+        om::Character kfm;
+        kfm.load("data/kfm/kfm.def", {"data"}, 1);
+        om::Match fight(kfm, kfm, stage.bounds);
+        auto place = [&](double left, double right, int ticks) {
+            for (int i = 0; i < ticks; ++i) {
+                fight.fighter(0).x = left;
+                fight.fighter(1).x = right;
+                fight.step(0, 0);
+            }
+        };
+        place(-250, 250, 1);
+        check(std::fabs(fight.zoom - 160.0 / 310) < 0.001 && fight.fighter(0).x == -250,
+              "the camera zooms out at once");
+        place(-20, 20, 1);
+        check(fight.zoom < 0.54, "and back in gradually");
+        place(-20, 20, 120);
+        check(fight.zoom == 1.5, "up to zoomin");
+        place(-900, 900, 1);
+        check(fight.zoom == 0.5 && fight.fighter(0).x > -320 && fight.fighter(1).x < 320,
+              "zoomout limits how far the players part");
+        om::Match plain(kfm, kfm);
+        plain.fighter(0).x = -900;
+        plain.step(0, 0);
+        check(plain.zoom == 1 && plain.fighter(0).x > -360, "no zoom by default");
+    }
+
     std::printf("%d failure(s)\n", failures);
     return failures ? 1 : 0;
 }

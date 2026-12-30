@@ -31,6 +31,9 @@ struct Bounds {
     // Where the partners (P3 on the left team, P4 on the right) start; NaN: 30 pixels behind their leader.
     double partnerLeft = std::numeric_limits<double>::quiet_NaN();
     double partnerRight = std::numeric_limits<double>::quiet_NaN();
+    double zoomIn = 1;   // the closest the camera gets, 1 or more
+    double zoomOut = 1;  // the furthest, 1 or less
+    double startZoom = 1;
 };
 
 class Match {
@@ -60,6 +63,7 @@ public:
     std::vector<Spark> sparks;
     Bounds bounds;
     double camera = 0;
+    double zoom = 1;
     int landed[2] = {0, 0};
     int timeLimit = 99 * 60;
     int timer = 99 * 60;
@@ -72,6 +76,7 @@ private:
     void resolveHits();
     bool reaches(const Fighter& attacker, const Fighter& defender) const;
     bool canHit(const HitDef& hit, int side, const Fighter& defender) const;
+    double cameraAt(double middle, double atZoom) const;
     double stageLeft() const { return bounds.left - bounds.halfScreen; }
     double stageRight() const { return bounds.right + bounds.halfScreen; }
     void spawnHelpers();

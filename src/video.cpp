@@ -195,7 +195,7 @@ void Video::parallax(const Sprite& s, const Layer& layer, double x, double y, do
 }
 
 void Video::layers(const SpriteFile& sprites, const std::vector<Layer>& list, double camera, int ticks, double cameraY,
-                   const std::map<int, Animation>* animations, bool front) {
+                   const std::map<int, Animation>* animations, bool front, double lift, int widen) {
     for (const Layer& layer : list) {
         if (layer.front != front) continue;
         const Sprite* s = nullptr;
@@ -215,9 +215,9 @@ void Video::layers(const SpriteFile& sprites, const std::vector<Layer>& list, do
         }
         if (!s || s->width <= 0 || s->height <= 0 || !s->palette) continue;
         double x = width / 2.0 + layer.startX + offsetX;
-        double y = layer.startY - cameraY * layer.deltaY + layer.velocityY * ticks + offsetY;
+        double y = layer.startY - cameraY * layer.deltaY + layer.velocityY * ticks + offsetY + lift;
         if (layer.windowed) {
-            SDL_Rect area{static_cast<int>(layer.window[0]), static_cast<int>(layer.window[1]),
+            SDL_Rect area{static_cast<int>(layer.window[0]) + widen, static_cast<int>(layer.window[1] + lift),
                           static_cast<int>(layer.window[2] - layer.window[0] + 1),
                           static_cast<int>(layer.window[3] - layer.window[1] + 1)};
             clip(&area);
@@ -347,19 +347,25 @@ void Video::begin() {
     std::fill(pixels_.begin(), pixels_.end(), 0xFF000000u);
 }
 
-void Video::beginScene() {
+void Video::beginScene(double zoom) {
+    sceneZoom_ = zoom;
     savedWidth_ = width;
     savedHeight_ = height;
     saved_.swap(pixels_);
-    width = 320;
-    height = 240;
-    pixels_.assign(320 * 240, 0xFF000000u);
+    width = 2 * static_cast<int>(std::ceil(160 / zoom));
+    height = static_cast<int>(std::ceil(240 / zoom));
+    pixels_.assign(static_cast<size_t>(width) * height, 0xFF000000u);
     clip(nullptr);
 }
 
 void Video::endScene() {
     std::vector<uint32_t> scene;
     scene.swap(pixels_);
+    int sceneWidth = width;
+    int sceneHeight = height;
+    double viewWidth = 320 / sceneZoom_;
+    double viewHeight = 240 / sceneZoom_;
+    double viewLeft = (sceneWidth - viewWidth) / 2;
     pixels_.swap(saved_);
     width = savedWidth_;
     height = savedHeight_;
@@ -368,10 +374,14 @@ void Video::endScene() {
     int h = static_cast<int>(240 * scale);
     int left = (width - w) / 2;
     int top = (height - h) / 2;
-    for (int y = 0; y < h; ++y)
-        for (int x = 0; x < w; ++x)
+    for (int y = 0; y < h; ++y) {
+        int fromY = std::min(sceneHeight - 1, static_cast<int>(y * viewHeight / h));
+        for (int x = 0; x < w; ++x) {
+            int fromX = std::min(sceneWidth - 1, static_cast<int>(viewLeft + x * viewWidth / w));
             pixels_[static_cast<size_t>(top + y) * width + left + x] =
-                scene[static_cast<size_t>(y * 240 / h) * 320 + x * 320 / w];
+                scene[static_cast<size_t>(fromY) * sceneWidth + fromX];
+        }
+    }
     clip(nullptr);
 }
 
