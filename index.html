@@ -1,11 +1,13 @@
 <!DOCTYPE html>
-<html>
+<!-- OpenMugen: created in 2004 by Sahin Vardar, revived in 2025 by Humberto Dias. -->
+<!-- C++20 engine, 2026, by TheVixcho. -->
+<!-- SPDX-License-Identifier: MIT -->
+<html lang="en">
 <head>
-    <title>OpenMugen</title>
-    <meta charset="utf-8">
-    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
-    <meta name="description" content="A Mugen clone ported for the web">
-    <meta name="viewport" content="width=device-width, height=device-height, initial-scale=1.0, maximum-scale=1.0, user-scalable=0.0, viewport-fit=cover">
+	<title>OpenMugen</title>
+	<meta charset="utf-8">
+	<meta name="description" content="OpenMugen, a free 2D fighting game engine inspired by M.U.G.E.N, running in the browser">
+	<meta name="viewport" content="width=device-width, height=device-height, initial-scale=1.0, maximum-scale=1.0, user-scalable=0, viewport-fit=cover">
 	<style>
 	html {
 		height: 100vh;
@@ -19,27 +21,25 @@
 	}
 	body {
 		color: #ccc;
-		font-family: Monospace;
+		font-family: monospace;
 		font-size: 16px;
 		background-color: black;
 		margin: 0;
 		display: flex;
 		justify-content: center;
+		overflow: hidden;
 	}
 	canvas {
-		overflow: auto;
+		display: block;
 		width: 100vw;
+		height: 100vh;
+		height: 100dvh;
+		image-rendering: pixelated;
+		outline: none;
 	}
-	@media screen and (min-width: 576px) {
-		canvas {
-			height: 100vh;
-			height: 100dvh;
-			width: auto;
-		}
-	}
-	@keyframes page-loader { 
-		0% {transform: rotate(0deg); } 
-		100% { transform: rotate(360deg);}
+	@keyframes page-loader {
+		0% { transform: rotate(0deg); }
+		100% { transform: rotate(360deg); }
 	}
 	.info-overlay {
 		text-align: center;
@@ -49,232 +49,203 @@
 		left: 0;
 		right: 0;
 		margin: auto;
-		width: 200px;
+		width: 260px;
 		height: 200px;
 		display: none;
 	}
 	#spinner {
-		content: "";
 		border-radius: 50%;
 		width: 48px;
 		height: 48px;
-		position: absolute;
-		margin: auto;
-		top: 0;
-		bottom: 0;
-		left: 0;
-		right: 0;
-		border-top: 2px solid #222;
-		border-right: 2px solid #222;
-		border-bottom: 2px solid #222;
-		border-left: 2px solid #867ae0;
-		transform: translateZ(0);
+		margin: 0 auto 16px;
+		border: 2px solid #222;
+		border-left-color: #867ae0;
 		animation: page-loader 1.1s infinite linear;
 	}
-	span {
+	.pad span {
 		--outline: #ccc;
 		font-family: sans-serif;
 		font-size: 18px;
 		display: none;
 		justify-content: center;
 		align-items: center;
-		position: relative;
-		padding-bottom: 3px;
 		width: 48px;
 		height: 45px;
 		border-radius: 5px;
-		background-color: #fff;
+		background-color: rgba(255, 255, 255, 0.85);
 		color: #444;
-		border-top: 1px solid var(--outline);
 		box-shadow: 0px 3px 0px 2px var(--outline);
 		-webkit-user-select: none;
-  		user-select: none;
+		user-select: none;
+		touch-action: none;
 	}
-	section {
-		--cell-length: 56px;
-		display: grid;
-		grid-template-columns: repeat(3, 1fr);
-		grid-template-rows: repeat(2, 1fr);
-		place-items: center;
-		grid-gap: 1px;
-		width: calc(var(--cell-length) * 3);
-		height: calc(var(--cell-length) * 2);
-	}
-	section ~ section {
-		margin-top: 50px;
-	}
-	section > span:nth-child(1) {
-		grid-column: 2;
-		grid-row: 1;
-	}
-	section > span:nth-child(2) {
-		grid-column: 1;
-		grid-row: 2;
-	}
-	section > span:nth-child(3) {
-		grid-column: 2;
-		grid-row: 2;
-	}
-	section > span:nth-child(4) {
-		grid-column: 3;
-		grid-row: 2;
-	}
-	#a,
-	#b {
+	.pad {
+		--cell: 56px;
 		position: fixed;
-		bottom: 0;
+		bottom: 12px;
+		display: grid;
+		grid-template-columns: repeat(3, var(--cell));
+		grid-template-rows: repeat(3, var(--cell));
+		place-items: center;
 	}
-	#a {
-		left: 0;
+	#stick {
+		left: 12px;
 	}
-	#b {
-		right: 0;
+	#stick span:nth-child(1) { grid-column: 2; grid-row: 1; }
+	#stick span:nth-child(2) { grid-column: 1; grid-row: 2; }
+	#stick span:nth-child(3) { grid-column: 3; grid-row: 2; }
+	#stick span:nth-child(4) { grid-column: 2; grid-row: 3; }
+	#buttons {
+		right: 12px;
+		grid-template-rows: repeat(2, var(--cell)) calc(var(--cell) / 1.4);
+	}
+	#buttons span:nth-child(7) {
+		grid-column: 1 / span 3;
+		width: 120px;
+		height: 32px;
 	}
 	@media (pointer: coarse) {
-		span {
+		.pad span {
 			display: flex;
 		}
 	}
 	</style>
 </head>
 <body>
-    <!-- Create the canvas that the C++ code will draw into -->
-    <canvas id="canvas" oncontextmenu="event.preventDefault()" data-key="Enter" data-which="13"></canvas>
-	<section id="a">
-		<span data-key="KeyZ" data-which="90">Z</span>
-		<span data-key="KeyC" data-which="67">C</span>
-		<span data-key="KeyA" data-which="65">A</span>
-		<span data-key="KeyX" data-which="88">X</span>
+	<canvas id="canvas" tabindex="-1" oncontextmenu="event.preventDefault()"></canvas>
+
+	<!-- Touch controls for player 1: each button presses the matching key. -->
+	<section class="pad" id="stick">
+		<span data-key="w" data-code="KeyW" data-which="87">&uarr;</span>
+		<span data-key="a" data-code="KeyA" data-which="65">&larr;</span>
+		<span data-key="d" data-code="KeyD" data-which="68">&rarr;</span>
+		<span data-key="s" data-code="KeyS" data-which="83">&darr;</span>
 	</section>
-	
-	<section id="b">
-		<span data-key="ArrowUp" data-which="38">&uarr;</span>
-		<span data-key="ArrowLeft" data-which="37">&larr;</span>
-		<span data-key="ArrowDown" data-which="40">&darr;</span>
-		<span data-key="ArrowRight" data-which="39">&rarr;</span>
+	<section class="pad" id="buttons">
+		<span data-key="u" data-code="KeyU" data-which="85">X</span>
+		<span data-key="i" data-code="KeyI" data-which="73">Y</span>
+		<span data-key="o" data-code="KeyO" data-which="79">Z</span>
+		<span data-key="j" data-code="KeyJ" data-which="74">A</span>
+		<span data-key="k" data-code="KeyK" data-which="75">B</span>
+		<span data-key="l" data-code="KeyL" data-which="76">C</span>
+		<span data-key="Enter" data-code="Enter" data-which="13">START</span>
 	</section>
 
 	<div class="info-overlay" id="loading">
 		<div id="spinner"></div>
 		<div id="status">Downloading...</div>
-		<div>
-			<progress value="0" max="100" id="progress" hidden=1></progress>  
-		</div>
+		<progress value="0" max="100" id="progress" hidden></progress>
 	</div>
-	<div class="info-overlay" id="select-version">
-		<a href="#" id="load">Load</a><br/>
-		~1mb
+	<div class="info-overlay" id="start">
+		<a href="#" id="load">Start OpenMugen</a>
 	</div>
-    <!-- Allow the C++ to access the canvas element -->
-    <script type='text/javascript'>
-		var loadScript = (ev, src) => {
-			ev.preventDefault();
+	<div class="info-overlay" id="ended">
+		The game has ended.<br><br>
+		<a href="#" onclick="location.reload(); return false;">Play again</a>
+	</div>
 
-			// Hide select-version, show loader
-			document.getElementById('select-version').style.display = 'none';
-			document.getElementById('loading').style.display = 'block';
-
-			// Load the requested script
-			var s = document.createElement('script');
-			s.setAttribute('src', src);
-			document.head.appendChild(s);
-		};
-
-		document.getElementById('select-version').style.display = 'block';
-		document.getElementById('load').addEventListener('click', (ev) => loadScript(ev, 'index.js'));
+	<script>
+		// Browsers only let audio start after the person interacts with the page:
+		// resume every audio context on the first key press or touch.
+		(function () {
+			var Native = window.AudioContext || window.webkitAudioContext;
+			if (!Native) return;
+			var contexts = [];
+			function Tracked(options) {
+				var context = new Native(options);
+				contexts.push(context);
+				return context;
+			}
+			Tracked.prototype = Native.prototype;
+			window.AudioContext = window.webkitAudioContext = Tracked;
+			function resume() {
+				contexts.forEach(function (c) { if (c.state === 'suspended') c.resume(); });
+			}
+			['keydown', 'mousedown', 'touchstart'].forEach(function (type) {
+				document.addEventListener(type, resume, true);
+			});
+		})();
 
 		var statusElement = document.getElementById('status');
 		var progressElement = document.getElementById('progress');
+		var loadingElement = document.getElementById('loading');
 		var spinnerElement = document.getElementById('spinner');
 
-		var create_and_fire_event = function (event, type) {
-			var control_event = new Event(type, { bubbles: true });
+		// Called by the engine when the game loop ends (Esc on the title screen).
+		function onGameExit() {
+			document.getElementById('ended').style.display = 'block';
+		}
 
-			control_event.code = event.target.dataset.key;
-			control_event.key = event.target.dataset.key;
+		function pressKey(target, type) {
+			var event = new KeyboardEvent(type, {
+				key: target.dataset.key,
+				code: target.dataset.code,
+				keyCode: Number(target.dataset.which),
+				which: Number(target.dataset.which),
+				bubbles: true,
+				cancelable: true
+			});
+			// Some engines ignore keyCode/which in the constructor.
+			Object.defineProperty(event, 'keyCode', { get: function () { return Number(target.dataset.which); } });
+			Object.defineProperty(event, 'which', { get: function () { return Number(target.dataset.which); } });
+			window.dispatchEvent(event);
+		}
 
-			control_event.keyCode = event.target.dataset.which;
-			control_event.which = event.target.dataset.which;
+		function setupTouch() {
+			if (!window.matchMedia('(pointer: coarse)').matches) return;
+			document.querySelectorAll('.pad span').forEach(function (control) {
+				control.addEventListener('touchstart', function (e) { e.preventDefault(); pressKey(control, 'keydown'); });
+				['touchend', 'touchcancel'].forEach(function (type) {
+					control.addEventListener(type, function (e) { e.preventDefault(); pressKey(control, 'keyup'); });
+				});
+			});
+		}
 
-			Module.canvas.dispatchEvent(control_event);
-		};
-    
 		var Module = {
-			preRun: [],
-			postRun: [
-				function () {
-					if (window.matchMedia("(pointer: coarse)").matches) {
-						// touchscreen
-						Array.from(document.querySelectorAll('span, canvas')).forEach(function (control) {
-							control.addEventListener('touchstart', function (event) {
-								event.preventDefault();
-								create_and_fire_event(event, 'keydown');
-							});
-							control.addEventListener('touchend', function (event) {
-								event.preventDefault();
-								create_and_fire_event(event, 'keyup');
-							});
-							control.addEventListener('touchcancel', function (event) {
-								event.preventDefault();
-								create_and_fire_event(event, 'keyup');
-							});
-						});
-					}
-				}
-			],
-			print: function(text) {
-				if (arguments.length > 1) text = Array.prototype.slice.call(arguments).join(' ');
-				console.log(text);
-			},
 			canvas: document.getElementById('canvas'),
-			setStatus: (text) => {
-				if (!Module.setStatus.last) {
-					Module.setStatus.last = { time: Date.now(), text: '' };
-				}
-				if (text === Module.setStatus.last.text) {
-					return;
-				}
+			postRun: [setupTouch],
+			print: function (text) { console.log(text); },
+			printErr: function (text) { console.error(text); },
+			setStatus: function (text) {
 				var m = text.match(/([^(]+)\((\d+(\.\d+)?)\/(\d+)\)/);
-				var now = Date.now();
-				if (m && now - Module.setStatus.last.time < 30) {
-					return; // if this is a progress update, skip it if too soon
-				}
-				Module.setStatus.last.time = now;
-				Module.setStatus.last.text = text;
 				if (m) {
 					text = m[1];
-					progressElement.value = parseInt(m[2])*100;
-					progressElement.max = parseInt(m[4])*100;
+					progressElement.value = parseInt(m[2]) * 100;
+					progressElement.max = parseInt(m[4]) * 100;
 					progressElement.hidden = false;
-					spinnerElement.hidden = false;
 				} else {
-					progressElement.value = null;
-					progressElement.max = null;
 					progressElement.hidden = true;
-					if (!text) {
-						spinnerElement.hidden = true;
-						document.getElementById('loading').style.display = 'none';
-					}
+					if (!text) loadingElement.style.display = 'none';
 				}
-				statusElement.innerHTML = text;
+				statusElement.textContent = text;
 			},
 			totalDependencies: 0,
-			monitorRunDependencies: (left) => {
-				Module.totalDependencies = Math.max(Module.totalDependencies, left);
-				Module.setStatus(left ? 'preparing... (' + (Module.totalDependencies-left) + '/' + Module.totalDependencies + ')' : 'all downloads complete.');
+			monitorRunDependencies: function (left) {
+				this.totalDependencies = Math.max(this.totalDependencies, left);
+				Module.setStatus(left ? 'Preparing... (' + (this.totalDependencies - left) + '/' + this.totalDependencies + ')' : '');
 			}
 		};
-		Module.setStatus('downloading...');
-		window.onerror = () => {
-			Module.setStatus('Exception thrown, see JavaScript console');
-			document.getElementById('loading').style.display = 'block';
+
+		window.onerror = function () {
+			Module.setStatus('Something went wrong, see the JavaScript console');
+			loadingElement.style.display = 'block';
 			spinnerElement.style.display = 'none';
-			Module.setStatus = (text) => {
-				if (text) {
-					console.error('[post-exception status] ' + text);
-				}
-			};
+			Module.setStatus = function (text) { if (text) console.error('[post-exception status] ' + text); };
 		};
-    </script>
+
+		// The engine is only downloaded after a click, which also lets the browser play sound.
+		document.getElementById('start').style.display = 'block';
+		document.getElementById('load').addEventListener('click', function (e) {
+			e.preventDefault();
+			document.getElementById('start').style.display = 'none';
+			loadingElement.style.display = 'block';
+			Module.setStatus('Downloading...');
+			Module.canvas.focus();
+			var script = document.createElement('script');
+			script.async = true;
+			script.src = 'index.js';
+			document.body.appendChild(script);
+		});
+	</script>
 </body>
 </html>
