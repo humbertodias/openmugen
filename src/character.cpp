@@ -87,8 +87,10 @@ void Character::loadStates(const std::filesystem::path& path) {
             if (e.first == "type") {
                 c.type = lower(e.second);
             } else if (e.first == "triggerall") {
+                hasAI = hasAI || lower(e.second).find("ailevel") != std::string::npos;
                 c.all.push_back(tryCompile(e.second, &problems));
             } else if (e.first.rfind("trigger", 0) == 0) {
+                hasAI = hasAI || lower(e.second).find("ailevel") != std::string::npos;
                 c.groups[std::atoi(e.first.c_str() + 7)].push_back(tryCompile(e.second, &problems));
             } else if (e.first == "persistent") {
                 c.persistent = std::atoi(e.second.c_str());

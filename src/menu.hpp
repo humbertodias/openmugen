@@ -84,6 +84,7 @@ private:
     void sound(const std::string& key);
     int fadeTime(const char* side) const;
     uint16_t think(int player);
+    bool computer(int player) const;
     const Font* font(const std::string& key) const;
     void label(Video& video, const std::string& key, const std::string& text, int x, int y, SDL_Color color,
                int scale = 1);

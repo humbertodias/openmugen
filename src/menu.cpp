@@ -206,6 +206,7 @@ void Game::beginFight(bool intro) {
     if (!fight_.common.waves.empty()) match_->useCommonSounds(&fight_.common);
     match_->useCommonAnimations(&fight_.fxAnimations);
     match_->timeLimit = mode_ == Mode::Training ? 0 : settings.roundSeconds * 60;
+    for (int i = 0; i < 2; ++i) match_->fighter(i).aiLevel = computer(i) ? settings.difficulty : 0;
     rounds_ = std::make_unique<Rounds>(fight_, *match_, settings.rounds, intro, mode_ == Mode::Training);
     screen_ = Screen::Fight;
     ticks_ = 0;
@@ -279,8 +280,14 @@ void Game::back() {
     });
 }
 
+bool Game::computer(int player) const {
+    return mode_ == Mode::Watch || (player == 1 && mode_ == Mode::Arcade);
+}
+
+// The CPU's keys. A character with its own AI (it reads AILevel) gets none: its CNS plays it.
 uint16_t Game::think(int player) {
     Fighter& me = match_->fighter(player);
+    if (me.character.hasAI) return 0;
     Fighter& foe = match_->fighter(1 - player);
     if (--thinkTime_[player] > 0) return thought_[player];
     thinkTime_[player] = 4 + randomBelow(22 - settings.difficulty * 2);
@@ -332,9 +339,8 @@ void Game::step(Keys keys) {
                 go([this] { beginFight(true); });
             break;
         case Screen::Fight: {
-            uint16_t first = mode_ == Mode::Watch ? think(0) : keys.first;
-            uint16_t second = keys.second;
-            if (mode_ == Mode::Watch || mode_ == Mode::Arcade) second = think(1);
+            uint16_t first = computer(0) ? think(0) : keys.first;
+            uint16_t second = computer(1) ? think(1) : keys.second;
             rounds_->step(first, second);
             sounds_.insert(sounds_.end(), match_->events.sounds.begin(), match_->events.sounds.end());
             match_->events.sounds.clear();
