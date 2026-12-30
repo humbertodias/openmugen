@@ -85,6 +85,7 @@ private:
     void stepSelect(uint16_t first, uint16_t second);
     void stepOptions(uint16_t pressed);
     void stepKeys(uint16_t pressed);
+    void stepExperimental(uint16_t pressed);
     void drawTitle(Video& video);
     void drawSelect(Video& video);
     void drawVersus(Video& video);
@@ -124,6 +125,7 @@ private:
     int ticks_ = 0;
     int cursor_ = 0;
     int option_ = 0;
+    bool experimental_ = false;  // Options shows its Experimental page
     int keysPlayer_ = -1;  // the player whose keys Options shows, or -1 for the options themselves
     bool binding_ = false;
     bool justBound_ = false;

@@ -420,9 +420,15 @@ void Game::back() {
         if (binding_) {
             binding_ = false;
         } else {
-            option_ = 7 + keysPlayer_;
+            option_ = 5 + keysPlayer_;
             keysPlayer_ = -1;
         }
+        return;
+    }
+    if (screen_ == Screen::Options && experimental_) {
+        sound("title info.cancel.snd");
+        experimental_ = false;
+        option_ = 7;
         return;
     }
     if (screen_ == Screen::Options && !settings.config.empty()) {
@@ -552,6 +558,7 @@ void Game::stepTitle(uint16_t pressed) {
             screen_ = Screen::Options;
             option_ = 0;
             keysPlayer_ = -1;
+            experimental_ = false;
             ticks_ = 0;
         });
     } else {
@@ -590,29 +597,57 @@ SelectGrid Game::selectGrid(int screenWidth) const {
 
 void Game::stepOptions(uint16_t pressed) {
     if (keysPlayer_ >= 0) return stepKeys(pressed);
-    constexpr int count = 10;
+    if (experimental_) return stepExperimental(pressed);
+    constexpr int count = 9;
     if (pressed & KeyUp) option_ = (option_ + count - 1) % count;
     if (pressed & KeyDown) option_ = (option_ + 1) % count;
     if (pressed & (KeyUp | KeyDown)) sound("option info.cursor.move.snd");
     int change = pressed & KeyRight ? 1 : pressed & KeyLeft ? -1 : 0;
-    if (change && option_ < 7) {
+    if (change && option_ < 5) {
         sound("option info.cursor.move.snd");
         if (option_ == 0) settings.difficulty = std::clamp(settings.difficulty + change, 1, 8);
         if (option_ == 1) settings.roundSeconds = std::clamp(settings.roundSeconds + change * 33, 0, 99);
         if (option_ == 2) settings.rounds = std::clamp(settings.rounds + change, 1, 5);
         if (option_ == 3) settings.volume = std::clamp(settings.volume + change * 10, 0, 100);
         if (option_ == 4) settings.musicVolume = std::clamp(settings.musicVolume + change * 10, 0, 100);
-        if (option_ == 5) settings.selectColumns = std::clamp(settings.selectColumns + change, 0, maxSelectColumns);
-        if (option_ == 6) settings.selectRows = std::clamp(settings.selectRows + change, 0, maxSelectRows);
     }
     if (!(pressed & confirm)) return;
-    if (option_ == 7 || option_ == 8) {
+    if (option_ == 7) {
         sound("title info.cursor.done.snd");
-        keysPlayer_ = option_ - 7;
+        experimental_ = true;
+        option_ = 0;
+    } else if (option_ == 5 || option_ == 6) {
+        sound("title info.cursor.done.snd");
+        keysPlayer_ = option_ - 5;
         option_ = 0;
     } else if (option_ == count - 1) {
         back();
     }
+}
+
+// Rows: the HD mod, the roster grid, Back.
+void Game::stepExperimental(uint16_t pressed) {
+    constexpr int count = 4;
+    if (pressed & KeyUp) option_ = (option_ + count - 1) % count;
+    if (pressed & KeyDown) option_ = (option_ + 1) % count;
+    if (pressed & (KeyUp | KeyDown)) sound("option info.cursor.move.snd");
+    int change = pressed & KeyRight ? 1 : pressed & KeyLeft ? -1 : 0;
+    if (option_ == 0 && (change || (pressed & confirm))) {
+        sound("option info.cursor.move.snd");
+        settings.hdMod = !settings.hdMod;
+        // Characters and stages are fitted when they load, so they load again.
+        rounds_.reset();
+        match_.reset();
+        stage_ = nullptr;
+        characters_.clear();
+        arenas_.clear();
+    }
+    if (change && (option_ == 1 || option_ == 2)) {
+        sound("option info.cursor.move.snd");
+        if (option_ == 1) settings.selectColumns = std::clamp(settings.selectColumns + change, 0, maxSelectColumns);
+        if (option_ == 2) settings.selectRows = std::clamp(settings.selectRows + change, 0, maxSelectRows);
+    }
+    if (option_ == count - 1 && (pressed & confirm)) back();
 }
 
 // Rows: each action, then Default and Back. Confirming an action waits for its new key.
@@ -633,7 +668,7 @@ void Game::stepKeys(uint16_t pressed) {
     } else if (option_ == count - 2) {
         settings.keys[keysPlayer_] = {};
     } else {
-        option_ = 7 + keysPlayer_;
+        option_ = 5 + keysPlayer_;
         keysPlayer_ = -1;
     }
 }
@@ -817,16 +852,22 @@ void Game::drawTitle(Video& video) {
 void Game::drawOptions(Video& video) {
     video.layers(system_.sprites, system_.layers("optionbg"), 0, ticks_, 0, &system_.animations);
     std::vector<std::array<std::string, 2>> rows;
+    if (experimental_) {
+        rows = {{"Activate HD Mod", settings.hdMod ? "On" : "Off"},
+                {"Roster Columns", settings.selectColumns ? std::to_string(settings.selectColumns) : "Theme"},
+                {"Roster Rows", settings.selectRows ? std::to_string(settings.selectRows) : "Theme"},
+                {"Back", ""}};
+        return drawMenuBox(video, "EXPERIMENTAL", rows);
+    }
     if (keysPlayer_ < 0) {
         rows = {{"Difficulty", std::to_string(settings.difficulty)},
                 {"Time Limit", settings.roundSeconds ? std::to_string(settings.roundSeconds) : "None"},
                 {"Rounds", std::to_string(settings.rounds)},
                 {"Master Volume", std::to_string(settings.volume)},
                 {"Music Volume", std::to_string(settings.musicVolume)},
-                {"Roster Columns", settings.selectColumns ? std::to_string(settings.selectColumns) : "Theme"},
-                {"Roster Rows", settings.selectRows ? std::to_string(settings.selectRows) : "Theme"},
                 {"Key Config P1", ""},
                 {"Key Config P2", ""},
+                {"Experimental", ""},
                 {"Return to Main Menu", ""}};
         return drawMenuBox(video, "OPTIONS", rows);
     }
