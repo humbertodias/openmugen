@@ -43,7 +43,7 @@ expect.end = 0           ; player 1's state at the end
 
 **Input.** Entries are separated by commas, one per tick. Directions are numpad digits relative to the way the fighter faces (`6` forward, `4` back, `2` down, `8` up, `3` down-forward, `5` neutral) or the M.U.G.E.N letters `U` `D` `F` `B` (`DF`, `UB`…). Buttons are `a` `b` `c` `x` `y` `z` `s`. `+` combines them (`2+x`) and ` xN` holds an entry for N ticks (`6 x14`).
 
-**Recording.** `--record` writes `<file>.recorded`: the same file with the `expect.*` lines of every case replaced by the measured values (states from 100 up, exact damage and end state, dx, top and len within 4). Check the values before copying it over the original: a recording captures whatever the engine does, bugs included.
+**Recording.** `--record` writes `<file>.recorded`: the same file with the `expect.*` lines of every case replaced by the measured values (`expect.nostate` lines stay as they are) (states from 100 up, exact damage and end state, dx, top and len within 4). Check the values before copying it over the original: a recording captures whatever the engine does, bugs included.
 
 **Determinism.** Each case seeds the random generator with the same value, so cases give the same result whatever their order.
 
