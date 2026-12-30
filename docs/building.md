@@ -1,0 +1,52 @@
+# Building and running
+
+- [Desktop](#desktop)
+- [Web](#web)
+
+## Desktop
+
+### Requirements (Ubuntu/Debian)
+
+```bash
+sudo apt install cmake g++ libsdl2-dev
+```
+
+### Build Instructions
+
+```bash
+cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+cmake --build build
+ctest --test-dir build --output-on-failure
+```
+
+### Run
+
+The engine looks for its `data` folder in the current directory first, then next to the executable, so it also starts from a release package or by double-clicking it:
+
+```bash
+./build/openmugen
+```
+
+No M.U.G.E.N installation or files are needed: the interface, fonts, stage and sounds come with the engine.
+
+If you have your own M.U.G.E.N folder you can also load its content with `--mugen /path/to/mugen`, the `MUGEN_DIR` environment variable or a `mugen = /path/to/mugen` line in `openmugen.cfg`.
+
+| Option | Description |
+|--------|-------------|
+| `--p1 kfm --p2 kfm --stage dojo` | Go straight to a fight |
+| `--fullscreen` | Start in fullscreen |
+
+## Web
+
+The engine also runs in the browser through [Emscripten](https://emscripten.org). The `data` folder is bundled into `index.data`, and touch screens get on-screen controls for player 1.
+
+```bash
+source /path/to/emsdk/emsdk_env.sh
+emcmake cmake -S . -B build-web -DCMAKE_BUILD_TYPE=Release
+cmake --build build-web
+python3 -m http.server -d build-web
+```
+
+Then open http://localhost:8000. The page must be served over HTTP: opening `index.html` as a file does not work.
+
+The `web` workflow builds the web version on every push and pull request, and publishes it to GitHub Pages for `v*` tags or when run by hand.
