@@ -863,6 +863,47 @@ int main() {
         std::filesystem::remove_all(dir);
     }
 
+#ifdef OM_LUA
+    // States written in Lua: triggers, controllers, their own statedef, and errors that don't stop the match.
+    {
+        std::string def = om::readFile(testerDef("lua", ""));
+        def.insert(def.find("[Files]") + 7, "\nlua = " + sample("moves.lua", R"lua(
+            function state_m2(self)
+                if self:stateno() == 0 and self:time() == 0 then self:changeState{ value = 9500 } end
+            end
+            statedef_9500 = { type = "S", physics = "N", ctrl = 0 }
+            function state_9500(self)
+                if self:time() == 0 then
+                    self:varSet{ v = 1, value = 7 }
+                    self:posAdd{ x = 10 }
+                    self:velSet{ x = "1 + var(1)" }
+                end
+                if self:var(1) == 7 and self:statetype() == "S" then self:varSet{ v = 2, value = 1 } end
+                if self:time() == 2 then
+                    self:changeState{ value = 9501 }
+                    self:varSet{ v = 3, value = 1 }
+                end
+            end
+            statedef_9501 = { type = "S" }
+            function state_9501(self)
+                if dofile or load or io or os then self:varSet{ v = 4, value = 1 } end
+                while true do end
+            end
+        )lua").generic_string());
+        om::Character scripted;
+        scripted.load(sample("lua.def", def.c_str()), {"data"}, 1);
+        om::Match fight(scripted, scripted);
+        om::Fighter& p1 = fight.fighter(0);
+        double start = p1.x;
+        fight.step(0, 0);
+        check(p1.stateNo == 9500 && p1.vars[1].toInt() == 7 && p1.x > start && p1.vx == 8, "a Lua state runs");
+        for (int i = 0; i < 4; ++i) fight.step(0, 0);
+        check(p1.stateNo == 9501 && p1.vars[2].toInt() == 1 && p1.vars[3].toInt() == 0,
+              "leaving a Lua state ends it");
+        check(p1.vars[4].toInt() == 0 && !p1.unsupported.empty(), "scripts are sandboxed and cannot hang");
+    }
+#endif
+
     std::printf("%d failure(s)\n", failures);
     return failures ? 1 : 0;
 }
