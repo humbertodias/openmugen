@@ -1,5 +1,8 @@
 
 [![CI](https://github.com/humbertodias/openmugen/actions/workflows/ci.yml/badge.svg)](https://github.com/humbertodias/openmugen/actions/workflows/ci.yml)
+[![web](https://github.com/humbertodias/openmugen/actions/workflows/web.yml/badge.svg)](https://github.com/humbertodias/openmugen/actions/workflows/web.yml)
+[![Ask DeepWiki](https://img.shields.io/badge/Ask-DeepWiki-blue?logo=bookstack)](https://deepwiki.com/humbertodias/openmugen)
+![GitHub all releases](https://img.shields.io/github/downloads/humbertodias/openmugen/total)
 
 
 # 🥋 OpenMugen
