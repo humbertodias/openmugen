@@ -35,6 +35,7 @@ If you have your own M.U.G.E.N folder you can also load its content with `--muge
 |--------|-------------|
 | `--p1 kfm --p2 kfm --stage dojo` | Go straight to a fight |
 | `--fullscreen` | Start in fullscreen |
+| `--seed 42` | Repeat the same random choices (CPU, `random` trigger, stage) on every run |
 
 ## Web
 

@@ -6,6 +6,7 @@
 
 #include <SDL.h>
 
+#include <atomic>
 #include <map>
 #include <vector>
 
@@ -21,7 +22,8 @@ public:
     Audio& operator=(const Audio&) = delete;
 
     void play(const Sound& sound);
-    int volume = 80;
+    // 0 to 100. Applied while mixing, so a change also affects sounds already decoded.
+    std::atomic<int> volume = 80;
 
 private:
     struct Voice {

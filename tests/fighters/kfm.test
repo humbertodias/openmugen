@@ -1,0 +1,159 @@
+; Kung Fu Man - scripted move tests (ctest). Format: docs/testing.md.
+; Expectations recorded with: build/om_fighter_tests --record tests/fighters/kfm.test
+;
+; No special moves yet: data/kfm/kfm.cmd defines the commands but has no [State -1] entries,
+; so the engine falls back to data/default.cmd, which only has the normal moves.
+
+[setup]
+p1 = kfm
+p2 = kfm                ; opponent, standing still
+
+[case walk forward]
+input = 6 x30
+expect.damage = 0
+expect.dx = 43..51
+expect.top = 0..4
+expect.len = 27..35
+expect.end = 0
+
+[case walk back]
+input = 4 x30
+expect.damage = 0
+expect.dx = -82..-74
+expect.top = 0..4
+expect.len = 27..35
+expect.end = 0
+
+[case crouch]
+input = 2 x20
+expect.damage = 0
+expect.dx = -4..4
+expect.top = 0..4
+expect.len = 20..28
+expect.end = 0
+
+[case jump up]
+input = 8 x3
+expect.damage = 0
+expect.dx = -4..4
+expect.top = 80..88
+expect.len = 40..48
+expect.end = 0
+
+[case jump forward]
+input = 9 x3
+expect.damage = 0
+expect.dx = 91..99
+expect.top = 80..88
+expect.len = 40..48
+expect.end = 0
+
+[case no run]
+input = 6 x2, 5 x2, 6 x20 ; F, F: KFM has no run animation (100), so it walks
+expect.damage = 0
+expect.dx = 34..42
+expect.top = 0..4
+expect.len = 21..29
+expect.end = 0
+
+[case light punch]
+input = x
+expect.state = 200
+expect.damage = 23
+expect.dx = -4..4
+expect.top = 0..4
+expect.len = 16..24
+expect.end = 0
+
+[case strong punch]
+input = y
+expect.state = 210
+expect.damage = 57
+expect.dx = -8..0
+expect.top = 0..4
+expect.len = 30..38
+expect.end = 0
+
+[case light kick]
+input = a
+expect.state = 230
+expect.damage = 26
+expect.dx = -4..4
+expect.top = 0..4
+expect.len = 23..31
+expect.end = 0
+
+[case strong kick]
+input = b
+expect.state = 240
+expect.damage = 63
+expect.dx = 8..16
+expect.top = 0..4
+expect.len = 33..41
+expect.end = 0
+
+[case crouching light punch]
+input = 2 x3, 2+x
+expect.state = 400
+expect.damage = 23
+expect.dx = -4..4
+expect.top = 0..4
+expect.len = 25..33
+expect.end = 0
+
+[case crouching strong punch]
+input = 2 x3, 2+y
+expect.state = 410
+expect.damage = 37
+expect.dx = -4..4
+expect.top = 0..4
+expect.len = 37..45
+expect.end = 0
+
+[case crouching light kick]
+input = 2 x3, 2+a
+expect.state = 430
+expect.damage = 28
+expect.dx = -4..4
+expect.top = 0..4
+expect.len = 32..40
+expect.end = 0
+
+[case crouching strong kick]
+input = 2 x3, 2+b
+expect.state = 440
+expect.damage = 72
+expect.dx = -4..4
+expect.top = 0..4
+expect.len = 45..53
+expect.end = 0
+
+[case jumping strong kick]
+input = 9 x3, 5 x2, b
+distance = 80
+expect.state = 640
+expect.damage = 70
+expect.dx = 87..95
+expect.top = 80..88
+expect.len = 52..60
+expect.end = 0
+
+[case light punch guarded]
+input = x
+input2 = 4 x30          ; P2 holds back
+expect.state = 200
+expect.damage = 0
+expect.dx = -4..4
+expect.top = 0..4
+expect.len = 16..24
+expect.end = 0
+
+[case light punch out of reach]
+input = x
+distance = 200
+expect.state = 200
+expect.damage = 0
+expect.dx = -4..4
+expect.top = 0..4
+expect.len = 8..16
+expect.end = 0

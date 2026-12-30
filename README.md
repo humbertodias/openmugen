@@ -33,6 +33,7 @@ Player 1 moves with `W` `A` `S` `D`, punches with `U` `I` `O`, kicks with `J` `K
 | [Building and running](docs/building.md) | Requirements, desktop and web builds, command line options, loading your own M.U.G.E.N folder |
 | [Playing](docs/playing.md) | Controls, debug keys and game modes |
 | [Status and roadmap](docs/status.md) | What works, what is missing and what comes next |
+| [Testing](docs/testing.md) | Unit tests and the scripted move tests for each fighter |
 | [Contributing](CONTRIBUTING.md) | How to help and the project layout |
 | [Credits](CREDITS.md) | Contributors, project history and third-party content |
 | [Changelog](CHANGELOG.md) | Changes by year |

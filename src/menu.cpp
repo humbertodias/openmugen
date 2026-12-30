@@ -8,6 +8,7 @@
 #include <cmath>
 #include <cstdlib>
 
+#include "random.hpp"
 #include "render.hpp"
 #include "text.hpp"
 
@@ -198,7 +199,7 @@ void Game::beginFight(bool intro) {
     static const Stage plain;
     stage_ = &plain;
     if (!stages_.empty()) {
-        int chosen = stageIndex_ > 0 ? stageIndex_ - 1 : std::rand() % static_cast<int>(stages_.size());
+        int chosen = stageIndex_ > 0 ? stageIndex_ - 1 : randomBelow(static_cast<int>(stages_.size()));
         const std::filesystem::path& def = stages_[chosen];
         auto& arena = arenas_[def];
         if (!arena) {
@@ -267,11 +268,11 @@ uint16_t Game::think(int player) {
     Fighter& me = match_->fighter(player);
     Fighter& foe = match_->fighter(1 - player);
     if (--thinkTime_[player] > 0) return thought_[player];
-    thinkTime_[player] = 4 + std::rand() % (22 - settings.difficulty * 2);
+    thinkTime_[player] = 4 + randomBelow(22 - settings.difficulty * 2);
     uint16_t towards = foe.x > me.x ? KeyRight : KeyLeft;
     uint16_t away = foe.x > me.x ? KeyLeft : KeyRight;
     double distance = std::fabs(foe.x - me.x);
-    int roll = std::rand() % 100;
+    int roll = randomBelow(100);
     uint16_t keys = 0;
     if (foe.moveType == 'A' && distance < 90 && roll < settings.difficulty * 10) {
         keys = away | (roll % 2 ? KeyDown : 0);
@@ -279,7 +280,7 @@ uint16_t Game::think(int player) {
         keys = roll < 75 ? towards : roll < 85 ? static_cast<uint16_t>(towards | KeyUp) : 0;
     } else if (roll < 30 + settings.difficulty * 6 && !(thought_[player] & confirm)) {
         static const uint16_t attacks[] = {KeyX, KeyY, KeyA, KeyB};
-        keys = attacks[std::rand() % 4] | (std::rand() % 4 == 0 ? KeyDown : 0);
+        keys = attacks[randomBelow(4)] | (randomBelow(4) == 0 ? KeyDown : 0);
     } else {
         keys = roll % 3 == 0 ? away : 0;
     }
