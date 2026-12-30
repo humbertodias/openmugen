@@ -2,7 +2,7 @@
 
 ## 2026, C++20 engine (TheVixcho)
 
-- New engine in `engine/`, written from scratch in C++20 and SDL2.
+- New engine in `src/`, written from scratch in C++20 and SDL2.
 - Readers for SFF v1 and v2, AIR, SND, FNT, DEF, CNS and CMD.
 - Arcade, VS, Training and Watch modes, with title, select, VS and options screens.
 - Lifebars, round announcements and combo counter in the classic style.

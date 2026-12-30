@@ -23,7 +23,7 @@ namespace om {
 struct Settings {
     std::filesystem::path mugen;
     std::filesystem::path motif;
-    std::filesystem::path engineData = "engine/data";
+    std::filesystem::path engineData = "data";
     std::filesystem::path games = "data";
     int roundSeconds = 99;
     int rounds = 2;

@@ -45,4 +45,4 @@ add_executable(om_tests tests/tests.cpp)
 target_link_libraries(om_tests PRIVATE om_core)
 
 enable_testing()
-add_test(NAME engine COMMAND om_tests WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}/..)
+add_test(NAME engine COMMAND om_tests WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR})

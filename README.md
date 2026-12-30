@@ -7,7 +7,7 @@
 **OpenMugen** is a free and open-source 2D fighting game engine inspired by the classic **M.U.G.E.N**, built with **SDL2**.  
 Its main goal is to offer a **simple**, **extensible**, and **cross-platform** foundation for creating customizable fighting games.
 
-Engine recomp written from scratch in **C++20**, that reads M.U.G.E.N file formats. It lives in [`engine/`](engine/)
+Engine recomp written from scratch in **C++20**, that reads M.U.G.E.N file formats.
 
 
 ## 🎮 Controls
@@ -44,9 +44,9 @@ sudo apt install cmake g++ libsdl2-dev
 ### Build Instructions
 
 ```bash
-cmake -S engine -B build/engine -DCMAKE_BUILD_TYPE=Release
-cmake --build build/engine
-ctest --test-dir build/engine --output-on-failure
+cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+cmake --build build
+ctest --test-dir build --output-on-failure
 ```
 
 ### Run
@@ -54,7 +54,7 @@ ctest --test-dir build/engine --output-on-failure
 Run it from the repository root:
 
 ```bash
-./build/engine/openmugen
+./build/openmugen
 ```
 
 No M.U.G.E.N installation or files are needed: the interface, fonts, stage and sounds come with the engine.
@@ -91,15 +91,14 @@ If you have your own M.U.G.E.N folder you can also load its content with `--muge
 
 ## 📁 Project Layout
 
-| Folder         | Contents |
-|----------------|----------|
-| `engine/src`   | Engine code |
-| `engine/data`  | Common states, commands, interface, stage and sounds |
-| `engine/audio` | Source audio clips, see the [credits](engine/audio/CREDITS.md) |
-| `engine/fonts` | Source fonts, see the [credits](engine/fonts/CREDITS.md) |
-| `engine/tools` | Builds the graphics and sound files (needs Python, FFmpeg and ImageMagick) |
-| `engine/tests` | Automated tests |
-| `data`         | Sample character (Kung Fu Man, by Elecbyte, see its [readme](data/kfm/readme.txt)) |
+| Folder  | Contents |
+|---------|----------|
+| `src`   | Engine code |
+| `data`  | Common states, commands, interface, stage, sounds and the sample character (Kung Fu Man, by Elecbyte, see its [readme](data/kfm/readme.txt)) |
+| `audio` | Source audio clips, see the [credits](audio/CREDITS.md) |
+| `fonts` | Source fonts, see the [credits](fonts/CREDITS.md) |
+| `tools` | Builds the graphics and sound files (needs Python, FFmpeg and ImageMagick) |
+| `tests` | Automated tests |
 
 ## 👥 Contributors
 
@@ -113,14 +112,14 @@ In 2025 Humberto brought the project to [GitHub](https://github.com/humbertodias
 
 ### [TheVixcho](https://github.com/TheVixcho): creator of the modern C++ version
 
-TheVixcho leads the C++20 engine in `engine/`, written from scratch to stay close to the classic M.U.G.E.N. Its documented features are:
+TheVixcho leads the C++20 engine, written from scratch to stay close to the classic M.U.G.E.N. Its documented features are:
 
 - **File formats:** readers for SFF v1 and v2, AIR, SND, FNT v1 and v2, DEF, CNS and CMD.
 - **Combat:** common states, triggers and state controllers, hits, guarding, simple throws, getting up, K.O., time over and combo counter.
 - **Screens:** title, character and stage select, VS, options, round announcements and lifebars.
 - **Stages:** normal, parallax and animated layers, shadows, reflections and vertical camera follow.
 - **Modes:** Arcade, VS, Training and Watch.
-- **Content without M.U.G.E.N files:** its own interface, stage and sparks, free fonts ([credits](engine/fonts/CREDITS.md)) and CC0 audio ([credits](engine/audio/CREDITS.md)).
+- **Content without M.U.G.E.N files:** its own interface, stage and sparks, free fonts ([credits](fonts/CREDITS.md)) and CC0 audio ([credits](audio/CREDITS.md)).
 
 ## 🚧 Roadmap
 
@@ -152,4 +151,4 @@ If you find a bug or have a feature suggestion, feel free to [open an issue](htt
 
 OpenMugen is licensed under the [MIT License](LICENSE).
 
-M.U.G.E.N is a creation of Elecbyte. This project is not affiliated with Elecbyte. The audio in `engine/audio` is CC0. The sample character in `data/` is by Elecbyte under a non-commercial license (see its [readme](data/kfm/readme.txt)).
+M.U.G.E.N is a creation of Elecbyte. This project is not affiliated with Elecbyte. The audio in `audio/` is CC0. The sample character in `data/` is by Elecbyte under a non-commercial license (see its [readme](data/kfm/readme.txt)).

@@ -21,11 +21,11 @@ jobs:
 
       - name: Build
         run: |
-          cmake -S engine -B build/engine -DCMAKE_BUILD_TYPE=Release
-          cmake --build build/engine -j
+          cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+          cmake --build build -j
 
       - name: Test
-        run: ctest --test-dir build/engine --output-on-failure
+        run: ctest --test-dir build --output-on-failure
 
       - name: Smoke test
-        run: SDL_VIDEODRIVER=dummy SDL_AUDIODRIVER=dummy ./build/engine/openmugen --headless --frames 300 --p1 kfm --stage dojo
+        run: SDL_VIDEODRIVER=dummy SDL_AUDIODRIVER=dummy ./build/openmugen --headless --frames 300 --p1 kfm --stage dojo

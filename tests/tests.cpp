@@ -73,7 +73,7 @@ int main() {
     check(!history.matches(motion), "incomplete motion is rejected");
 
     om::Character kfm;
-    kfm.load("data/kfm/kfm.def", {"engine/data"}, 1);
+    kfm.load("data/kfm/kfm.def", {"data"}, 1);
     check(kfm.sprites.size() > 100, "SFF sprites loaded");
     check(kfm.sprites.find(0, 0) != nullptr, "standing sprite");
     check(kfm.animations.count(0) && kfm.animations.count(200), "AIR animations loaded");
