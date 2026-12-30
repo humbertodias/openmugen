@@ -35,14 +35,17 @@ void drawFighter(Video& video, const Fighter& f, double originX, double originY)
     look.flipV = frame->flipV;
     look.blend = frame->additive || f.trans == 'A' ? Blend::Add : f.trans == 'S' ? Blend::Subtract : Blend::Normal;
     look.alpha = std::clamp(f.transAlpha, 0, 255);
+    // Sprites and frame offsets are in the character's own pixels (Character::unit).
+    double unit = f.unit();
+    look.scaleX = look.scaleY = unit;
     if (f.angleDraw) {
         look.angle = f.angle * f.facing;
-        look.scaleX = f.drawScaleX;
-        look.scaleY = f.drawScaleY;
+        look.scaleX = f.drawScaleX * unit;
+        look.scaleY = f.drawScaleY * unit;
     }
     if (f.palFx.active()) look.recolor = [&](uint32_t c) { return f.palFx.apply(c); };
-    video.draw(*s, originX + f.x + frame->x * f.facing + shake + f.offsetX, originY + f.y + frame->y + f.offsetY,
-               look);
+    video.draw(*s, originX + f.x + frame->x * f.facing * unit + shake + f.offsetX,
+               originY + f.y + frame->y * unit + f.offsetY, look);
 }
 
 void drawExplod(Video& video, const Fighter& owner, const Explod& e, double originX, double originY,
@@ -57,12 +60,13 @@ void drawExplod(Video& video, const Fighter& owner, const Explod& e, double orig
     Look look;
     look.flipH = (e.facing < 0) != frame.flipH;
     look.flipV = (e.vfacing < 0) != frame.flipV;
-    look.scaleX = e.scaleX;
-    look.scaleY = e.scaleY;
+    double unit = e.common ? 1 : owner.unit();  // fightfx animations stay in 320x240 pixels
+    look.scaleX = e.scaleX * unit;
+    look.scaleY = e.scaleY * unit;
     look.blend = frame.additive || e.trans == 'A' ? Blend::Add : e.trans == 'S' ? Blend::Subtract : Blend::Normal;
     look.alpha = std::clamp(std::min(e.alpha, frame.alpha), 0, 255);
-    double x = e.x + frame.x * e.facing * e.scaleX;
-    double y = e.y + frame.y * e.scaleY;
+    double x = e.x + frame.x * e.facing * look.scaleX;
+    double y = e.y + frame.y * look.scaleY;
     if (e.screen) {
         // Placed on the screen, so the zoom is undone.
         look.scaleX /= zoom;
@@ -81,11 +85,11 @@ void drawProjectile(Video& video, const Fighter& owner, const Projectile& p, dou
     Look look;
     look.flipH = (p.facing < 0) != frame.flipH;
     look.flipV = frame.flipV;
-    look.scaleX = p.scaleX;
-    look.scaleY = p.scaleY;
+    look.scaleX = p.scaleX * owner.unit();
+    look.scaleY = p.scaleY * owner.unit();
     look.blend = frame.additive ? Blend::Add : Blend::Normal;
     look.alpha = std::clamp(frame.alpha, 0, 255);
-    video.draw(*s, originX + p.x + frame.x * p.facing * p.scaleX, originY + p.y + frame.y * p.scaleY, look);
+    video.draw(*s, originX + p.x + frame.x * p.facing * look.scaleX, originY + p.y + frame.y * look.scaleY, look);
 }
 
 void drawEnvColor(Video& video, const EnvColor& env) {
@@ -115,6 +119,7 @@ void drawAfterImage(Video& video, const Fighter& f, double originX, double origi
         look.flipH = g.flipH;
         look.flipV = g.flipV;
         look.blend = a.trans == 'A' ? Blend::Add : a.trans == 'S' ? Blend::Subtract : Blend::Normal;
+        look.scaleX = look.scaleY = f.unit();
         video.draw(*s, originX + g.x, originY + g.y, look);
     }
 }
@@ -127,21 +132,23 @@ void drawCast(Video& video, const Fighter& f, double originX, double originY, do
     Look look;
     look.flipH = (f.facing < 0) != frame->flipH;
     look.flipV = (scale > 0) != frame->flipV;
-    look.scaleY = std::fabs(scale);
+    look.scaleX = f.unit();
+    look.scaleY = std::fabs(scale) * f.unit();
     look.alpha = alpha;
     if (dark) look.tint = {0, 0, 0, 255};
-    video.draw(*s, originX + f.x + frame->x * f.facing, originY - (f.y + frame->y) * scale, look);
+    video.draw(*s, originX + f.x + frame->x * f.facing * f.unit(), originY - (f.y + frame->y * f.unit()) * scale,
+               look);
 }
 
 void drawBoxes(Video& video, const Fighter& f, double originX, double originY) {
     const Frame* frame = f.frame();
     if (!frame) return;
     auto outline = [&](const Box& b, SDL_Color color) {
-        double flip = (frame->flipH ? -1 : 1) * f.facing;
+        double flip = (frame->flipH ? -1 : 1) * f.facing * f.unit();
         double a = originX + f.x + b.x1 * flip;
         double c = originX + f.x + b.x2 * flip;
-        video.outline(static_cast<int>(std::min(a, c)), static_cast<int>(originY + f.y + b.y1),
-                      static_cast<int>(std::fabs(c - a)), static_cast<int>(b.y2 - b.y1), color);
+        video.outline(static_cast<int>(std::min(a, c)), static_cast<int>(originY + f.y + b.y1 * f.unit()),
+                      static_cast<int>(std::fabs(c - a)), static_cast<int>((b.y2 - b.y1) * f.unit()), color);
     };
     for (const Box& b : frame->body) outline(b, {80, 140, 255, 255});
     for (const Box& b : frame->attack) outline(b, {255, 60, 60, 255});

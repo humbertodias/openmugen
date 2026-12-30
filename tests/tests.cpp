@@ -716,6 +716,62 @@ int main() {
         check(plain.zoom == 1 && plain.fighter(0).x > -360, "no zoom by default");
     }
 
+    // HD characters: Kung Fu Man with localcoord 640,480 is a half-size Kung Fu Man, going through the same
+    // states with every position halved, its hits pushing at half the speed.
+    {
+        std::string def = om::readFile(testerDef("hd", ""));
+        def.replace(def.find("name = tester\n"), 14, "name = tester\nlocalcoord = 640,480\n");
+        om::Character hd, sd;
+        hd.load(sample("hd.def", def.c_str()), {"data"}, 1);
+        sd.load(testerDef("sd", ""), {"data"}, 1);
+        check(hd.unit == 0.5 && sd.unit == 1, "localcoord gives the unit");
+        om::Match big(sd, sd), half(hd, hd);
+        bool same = true;
+        double highest = 0;
+        for (int i = 0; i < 90; ++i) {
+            uint16_t keys = i < 20 ? om::KeyRight : i < 24 ? om::KeyUp : 0;  // walk, then a neutral jump
+            big.step(keys, 0);
+            half.step(keys, 0);
+            const om::Fighter& a = big.fighter(0);
+            const om::Fighter& b = half.fighter(0);
+            highest = std::min(highest, b.y);
+            same = same && a.stateNo == b.stateNo && std::fabs((a.x - big.bounds.startLeft) * 0.5 -
+                                                               (b.x - half.bounds.startLeft)) < 1e-6 &&
+                   std::fabs(a.y * 0.5 - b.y) < 1e-6;
+        }
+        check(same && highest < -20, "a 640x480 character walks and jumps at half the size");
+        auto push = [&](om::Character& attacker) {
+            om::Match m(attacker, sd);
+            m.fighter(1).x = m.fighter(0).x + 25;
+            m.step(om::KeyX, 0);  // standing light punch
+            for (int i = 0; i < 12 && m.fighter(1).moveType != 'H'; ++i) m.step(0, 0);
+            return m.fighter(1).moveType == 'H' ? m.fighter(1).getHit.xvel : 0.0;
+        };
+        double full = push(sd), small = push(hd);
+        check(full != 0 && std::fabs(small - full * 0.5) < 1e-6, "its hits push at half the speed");
+    }
+
+    // HD stages: the same dojo declared in 640x480 pixels is half the size in the world.
+    {
+        om::Stage plain, hd;
+        plain.load("data/stages/dojo.def");
+        std::string text = om::readFile("data/stages/dojo.def");
+        size_t info = om::lower(text).find("[stageinfo]");
+        text.insert(text.find('\n', info) + 1, "localcoord = 640,480\n");
+        std::filesystem::path copy = std::filesystem::absolute("data/stages") / "dojo_hd_test.def";
+        std::ofstream(copy, std::ios::binary) << text;
+        hd.load(copy);
+        std::filesystem::remove(copy);
+        bool layers = hd.layers.size() == plain.layers.size();
+        for (size_t i = 0; layers && i < hd.layers.size(); ++i)
+            layers = hd.layers[i].scale == 0.5 && hd.layers[i].startX == plain.layers[i].startX * 0.5 &&
+                     hd.layers[i].startY == plain.layers[i].startY * 0.5;
+        check(hd.unit == 0.5 && plain.unit == 1 && hd.ground == plain.ground * 0.5 &&
+                  hd.bounds.left == plain.bounds.left * 0.5 && hd.bounds.startRight == plain.bounds.startRight * 0.5 &&
+                  layers && !hd.layers.empty(),
+              "a 640x480 stage is scaled to the world");
+    }
+
     std::printf("%d failure(s)\n", failures);
     return failures ? 1 : 0;
 }

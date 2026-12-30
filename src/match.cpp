@@ -19,7 +19,9 @@ Box place(const Box& b, double x, double y, int facing, const Frame& frame, doub
     return {std::min(a, c), y + b.y1 * scaleY, std::max(a, c), y + b.y2 * scaleY};
 }
 
-Box place(const Box& b, const Fighter& f, const Frame& frame) { return place(b, f.x, f.y, f.facing, frame); }
+Box place(const Box& b, const Fighter& f, const Frame& frame) {
+    return place(b, f.x, f.y, f.facing, frame, f.unit(), f.unit());
+}
 
 bool meet(const std::vector<Box>& first, const std::vector<Box>& second, auto placeFirst, auto placeSecond) {
     for (const Box& one : first) {
@@ -278,7 +280,10 @@ void Match::resolveProjectiles() {
             Frame pf;
             const Frame* mine = projectileFrame(*owner, p, pf);
             if (!mine) continue;
-            auto placeMine = [&](const Box& b) { return place(b, p.x, p.y, p.facing, *mine, p.scaleX, p.scaleY); };
+            double mineUnit = owner->unit();
+            auto placeMine = [&](const Box& b) {
+                return place(b, p.x, p.y, p.facing, *mine, p.scaleX * mineUnit, p.scaleY * mineUnit);
+            };
             for (auto& other : entities_) {
                 if (other->side == owner->side || p.ending) continue;
                 for (Projectile& q : other->projectiles) {
@@ -287,7 +292,8 @@ void Match::resolveProjectiles() {
                     const Frame* theirs = projectileFrame(*other, q, qf);
                     if (!theirs) continue;
                     auto placeTheirs = [&](const Box& b) {
-                        return place(b, q.x, q.y, q.facing, *theirs, q.scaleX, q.scaleY);
+                        double theirUnit = other->unit();
+                        return place(b, q.x, q.y, q.facing, *theirs, q.scaleX * theirUnit, q.scaleY * theirUnit);
                     };
                     std::vector<Box> all = theirs->attack;
                     all.insert(all.end(), theirs->body.begin(), theirs->body.end());

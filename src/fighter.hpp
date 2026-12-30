@@ -266,7 +266,12 @@ public:
     bool keyCtrl = false;    // a helper reading its player's input and running state -1
     bool destroyed = false;
     bool knockedOut = false;  // the match has announced this player's K.O.
-    std::vector<Fighter*> teamPlayers(bool enemies) const;  // DestroySelf: removed at the end of the tick
+    std::vector<Fighter*> teamPlayers(bool enemies) const;
+    // The fighter lives in world pixels; its character's numbers come in its own (see Character::unit).
+    double unit() const { return character.unit; }
+    double distance(const Controller& c, const std::string& key, size_t index, double fallback) {
+        return number(c, key, index, fallback) * unit();
+    }  // DestroySelf: removed at the end of the tick
     Fighter* bindTo = nullptr;  // BindToParent, BindToRoot
     int bindToTime = 0;
     double bindToX = 0, bindToY = 0;
