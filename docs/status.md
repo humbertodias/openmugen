@@ -9,7 +9,7 @@
 |------------|------------------------------------------------------------|---------|
 | Sprites    | SFF v1, SFF v2 (raw, RLE8, RLE5, LZ5), ACT palettes        | PNG sprites in SFF v2 |
 | Animation  | AIR with Clsn1/Clsn2, flips, scale, angle, additive and subtractive blend | |
-| Characters | DEF, CNS, CMD, common triggers and state controllers, afterimages, PalFX/AllPalFX/BGPalFX, explods, sound channels | Helpers, projectiles, redirects |
+| Characters | DEF, CNS, CMD, common triggers and state controllers, afterimages, PalFX/AllPalFX/BGPalFX, explods, helpers, projectiles, target controllers, reversals, trigger redirects, sound channels | Custom states: p2stateno uses the victim's own states, not the attacker's |
 | Combat     | HitDef, hits, guarding, simple throws, falls, trips, ground bounce, air recovery, juggle points, hit priority, K.O., time over | Teams |
 | Stages     | Normal, parallax and animated BGs, shadows, reflections, vertical follow | Zoom |
 | Sound      | SND effects, announcer and K.O. sounds                     | Music |
@@ -25,7 +25,7 @@
 - [x] Basic AI opponent
 - [x] Classic title, character select and VS screens
 - [ ] Music
-- [ ] Helpers, projectiles and explods
+- [x] Helpers, projectiles and explods
 - [ ] Team and survival modes
 - [ ] Key configuration
 - [ ] HD characters and stages

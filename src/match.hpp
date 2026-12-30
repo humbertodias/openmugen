@@ -36,7 +36,9 @@ public:
     void step(uint16_t firstKeys, uint16_t secondKeys);
     void reset();
 
-    Fighter& fighter(int i) { return *fighters_[i]; }
+    Fighter& fighter(int i) { return *entities_[i]; }  // the players: 0 and 1
+    // The players first, then everything else that fights (helpers).
+    const std::vector<std::unique_ptr<Fighter>>& entities() const { return entities_; }
     Events events;
     void useCommonSounds(const SoundFile* sounds) { events.common = sounds; common_ = sounds; }
     void useCommonAnimations(const std::map<int, Animation>* animations) {
@@ -56,12 +58,23 @@ public:
 
 private:
     void resolveHits();
+    bool reaches(const Fighter& attacker, const Fighter& defender) const;
+    bool canHit(const HitDef& hit, int side, const Fighter& defender) const;
+    double stageLeft() const { return bounds.left - bounds.halfScreen; }
+    double stageRight() const { return bounds.right + bounds.halfScreen; }
+    void spawnHelpers();
+    void removeDestroyed();
     void separate();
     void constrain();
     bool guards(const Fighter& defender, const HitDef& hit) const;
     void applyHit(Fighter& attacker, Fighter& defender, bool guarded);
+    void hurt(Fighter& attacker, const HitDef& hit, double fromX, double fromY, int fromFacing, Fighter& defender,
+              bool guarded);
+    void resolveProjectiles();
+    void resolveReversals();
 
-    std::unique_ptr<Fighter> fighters_[2];
+    std::vector<std::unique_ptr<Fighter>> entities_;
+    int nextPlayerId_ = 3;
     const SoundFile* common_ = nullptr;
     const std::map<int, Animation>* commonAnimations_ = nullptr;
 };

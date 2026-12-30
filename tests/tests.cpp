@@ -5,6 +5,7 @@
 #include <algorithm>
 #include <cstdio>
 #include <fstream>
+#include <iterator>
 
 #include "character.hpp"
 #include "fighter_test.hpp"
@@ -23,8 +24,15 @@ void check(bool ok, const char* what) {
 }
 
 struct Fake : om::Context {
+    int time = 7;
+    Fake* other = nullptr;  // where "parent," and "helper(n)," lead; "root," leads nowhere
+    double argument = -1;
+    om::Context* redirect(const std::string& name, const om::Value* arg) override {
+        argument = arg ? arg->v : -1;
+        return name == "parent" || name == "helper" ? other : nullptr;
+    }
     om::Value trigger(const std::string& name, const std::vector<om::Value>& args) override {
-        if (name == "time") return om::Value::of(7);
+        if (name == "time") return om::Value::of(time);
         if (name == "statetype") return om::Value::of(static_cast<int>('S'));
         if (name == "animelemtime") return om::Value::of(args[0].toInt() == 3 ? 0 : -5);
         if (name == "vel.x") return om::Value::real(2.5);
@@ -34,8 +42,15 @@ struct Fake : om::Context {
     om::Value constant(const std::string&) override { return om::Value::real(1.5); }
 };
 
+Fake* lastFake = nullptr;
+
 double eval(const char* source) {
-    Fake fake;
+    static Fake other;
+    other.time = 99;
+    static Fake fake;
+    fake = Fake{};
+    fake.other = &other;
+    lastFake = &fake;
     return om::compile(source)->eval(fake).v;
 }
 
@@ -45,11 +60,14 @@ std::filesystem::path sample(const char* name, const char* text) {
     return path;
 }
 
-// A character made of Kung Fu Man's files plus the states in cns.
-std::filesystem::path testerDef(const char* name, const char* cns) {
+// A character made of Kung Fu Man's files plus the states in cns and the AIR actions in air.
+std::filesystem::path testerDef(const char* name, const char* cns, const char* air = "") {
     std::filesystem::path kfm = std::filesystem::absolute("data/kfm");
     std::string def = "[Info]\nname = tester\n[Files]\n";
-    for (const char* entry : {"cmd = kfm.cmd", "cns = kfm.cns", "st = kfm.cns", "sprite = kfm.sff", "anim = kfm.air",
+    std::ifstream original(kfm / "kfm.air");
+    std::string animations((std::istreambuf_iterator<char>(original)), std::istreambuf_iterator<char>());
+    def += "anim = " + sample((std::string(name) + ".air").c_str(), (animations + "\n" + air).c_str()).string() + "\n";
+    for (const char* entry : {"cmd = kfm.cmd", "cns = kfm.cns", "st = kfm.cns", "sprite = kfm.sff",
                               "sound = kfm.snd"}) {
         std::string line = entry;
         size_t at = line.find("= ") + 2;
@@ -91,6 +109,11 @@ int main() {
     check(eval("animelem = 4, >= 0") == 0, "animelem with operator");
     check(eval("vel x > 2 && const(velocity.walk.fwd.x) = 1.5") == 1, "axis selector and const");
     check(eval("ifelse(time < 0, 1, -2)") == -2, "ifelse");
+    check(eval("parent, time") == 99, "redirect");
+    check(eval("parent, time = 99 && time = 7") == 1, "a redirect covers only the trigger after it");
+    check(eval("helper(1200), time + 1") == 100 && lastFake->argument == 1200, "redirect with an argument");
+    check(eval("root, time") == 0, "a redirect that leads nowhere gives 0");
+    check(eval("ifelse(parent, time = 99, 1, 2)") == 1, "redirect inside a function call");
 
     om::Command motion = om::parseCommand("qcf", "~D, DF, F, x", 15, 1);
     om::InputHistory history;
@@ -348,6 +371,150 @@ int main() {
             ++ticks;
         }
         check(length > 5 && ticks == length && f.unsupported.empty(), "removetime = -2 waits for the animation to end");
+    }
+
+    // Helpers: made by the player, reached through redirects, bound to their parent, destroyed.
+    {
+        om::Character tester;
+        tester.load(testerDef("helpers", "[Statedef 9200]\ntype = S\nphysics = S\nctrl = 0\n"
+                                         "[State 9200, make]\ntype = Helper\ntrigger1 = Time = 0\nid = 5\n"
+                                         "stateno = 9201\npos = 30,0\n"
+                                         "[State 9200, count]\ntype = VarSet\ntrigger1 = 1\nv = 1\n"
+                                         "value = NumHelper(5)\n"
+                                         "[State 9200, read]\ntype = VarSet\ntrigger1 = 1\nv = 2\n"
+                                         "value = helper(5), var(7)\n"
+                                         "[State 9200, enemy]\ntype = VarSet\ntrigger1 = 1\nv = 3\n"
+                                         "value = enemy, life\n"
+                                         "[Statedef 9201]\ntype = S\nphysics = N\nctrl = 0\n"
+                                         "[State 9201, own]\ntype = VarSet\ntrigger1 = 1\nv = 7\nvalue = 42\n"
+                                         "[State 9201, parent]\ntype = ParentVarSet\ntrigger1 = Time = 0\nv = 9\n"
+                                         "value = 77\n"
+                                         "[State 9201, root]\ntype = VarSet\ntrigger1 = 1\nv = 8\n"
+                                         "value = (root, ID) * 10 + IsHelper(5)\n"
+                                         "[State 9201, bind]\ntype = BindToParent\ntrigger1 = 1\npos = 0,-40\n"
+                                         "[State 9201, done]\ntype = DestroySelf\ntrigger1 = Time = 5\n"
+                                         "[Statedef 9300]\ntype = S\nphysics = S\nctrl = 0\n"
+                                         "[State 9300, make]\ntype = Helper\ntrigger1 = Time = 0\nid = 6\n"
+                                         "stateno = 200\npostype = p2\npos = 40,0\nfacing = -1\n"),
+                    {"data"}, 1);
+        om::Match fight(tester, kfm);
+        om::Fighter& f = fight.fighter(0);
+        f.changeState(9200, 0);
+        fight.step(0, 0);
+        bool made = fight.entities().size() == 3 && fight.entities()[2]->helper &&
+                    fight.entities()[2]->helperId == 5 && fight.entities()[2]->parent == &f &&
+                    fight.entities()[2]->x == f.x + 30;
+        check(made, "helper made at pos from its parent");
+        fight.step(0, 0);
+        fight.step(0, 0);
+        const om::Fighter& h = *fight.entities()[2];
+        check(f.vars[1].toInt() == 1 && f.vars[2].toInt() == 42 && f.vars[3].toInt() == 1000,
+              "numhelper, and the helper and enemy redirects");
+        check(f.vars[9].toInt() == 77 && h.vars.at(8).toInt() == 11, "parentvarset, and the root redirect");
+        check(h.x == f.x && h.y == f.y - 40, "bindtoparent");
+        for (int i = 0; i < 4; ++i) fight.step(0, 0);
+        check(fight.entities().size() == 2, "destroyself");
+        fight.step(0, 0);
+        check(f.vars[1].toInt() == 0 && f.vars[2].toInt() == 0 && f.unsupported.empty(),
+              "redirect to a destroyed helper gives 0");
+
+        fight.reset();
+        f.changeState(9300, 0);
+        for (int i = 0; i < 30; ++i) fight.step(0, 0);
+        check(fight.fighter(1).life < 1000 && fight.landed[0] == 1, "a helper hits the other player");
+    }
+
+    // Projectiles: hitting player 2, cancelling each other by projpriority, leaving the screen.
+    {
+        const char* fireball = "[Begin Action 9900]\nClsn2Default: 1\n Clsn2[0] = -10,-20, 10, 0\n"
+                               "Clsn1Default: 1\n Clsn1[0] = -10,-20, 10, 0\n0,0, 0,0, 5\n0,0, 0,0, 5\n"
+                               "[Begin Action 9901]\n0,0, 0,0, 3\n";
+        std::string shot = "type = Projectile\ntrigger1 = Time = 0\nprojid = 3\nprojanim = 9900\nprojhitanim = 9901\n"
+                           "offset = 20,-50\nattr = S, SP\ndamage = 40\nhitflag = MAF\n";
+        std::string states = "[Statedef 9400]\ntype = S\nphysics = S\nctrl = 0\n[State 9400, shot]\n" + shot +
+                             "velocity = 6,0\n"
+                             "[State 9400, hit]\ntype = VarSet\ntrigger1 = 1\nv = 1\nvalue = ProjHit3 = 1\n"
+                             "[State 9400, other id]\ntype = VarSet\ntrigger1 = 1\nv = 2\nvalue = ProjHit4 = 1\n"
+                             "[State 9400, time]\ntype = VarSet\ntrigger1 = 1\nv = 3\n"
+                             "value = ProjContact = 1, < 100\n"
+                             "[Statedef 9401]\ntype = S\nphysics = S\nctrl = 0\n[State 9401, shot]\n" + shot +
+                             "velocity = 6,0\nprojpriority = 2\n"
+                             "[Statedef 9402]\ntype = S\nphysics = S\nctrl = 0\n[State 9402, shot]\n" + shot +
+                             "velocity = -10,0\n";
+        om::Character shooter;
+        shooter.load(testerDef("projectiles", states.c_str(), fireball), {"data"}, 1);
+        om::Match fight(shooter, shooter);
+        om::Fighter& f = fight.fighter(0);
+        om::Fighter& other = fight.fighter(1);
+        auto run = [&](int first, int second, int ticks) {
+            fight.reset();
+            f.changeState(first, 0);
+            if (second >= 0) other.changeState(second, 0);
+            for (int i = 0; i < ticks; ++i) fight.step(0, 0);
+        };
+        run(9400, -1, 40);
+        check(other.life == 960 && fight.landed[0] == 1 && f.projectiles.empty(), "a projectile hits, then ends");
+        check(f.vars[1].toInt() == 1 && f.vars[2].toInt() == 0 && f.vars[3].toInt() == 1 &&
+                  f.trigger("projhittime", {om::Value::of(3)}).toInt() > 0,
+              "projhit by projid, projcontact with a time, projhittime");
+        run(9400, 9400, 40);
+        check(f.life == 1000 && other.life == 1000 && f.projectiles.empty() && other.projectiles.empty(),
+              "projectiles of equal priority cancel each other");
+        run(9401, 9400, 40);
+        check(f.life == 1000 && other.life == 960, "the higher projpriority wins");
+        run(9402, -1, 40);
+        check(f.projectiles.empty() && other.life == 1000 && f.unsupported.empty(),
+              "a projectile leaving the screen is removed");
+    }
+
+    // Target controllers, ReversalDef and HitOverride, with a reach of 50 pixels in front.
+    {
+        const char* reach = "[Begin Action 9902]\nClsn2Default: 1\n Clsn2[0] = -10,-60, 10, 0\n"
+                            "Clsn1Default: 1\n Clsn1[0] = 0,-60, 50, 0\n0,0, 0,0, 5\n0,0, 0,0, 5\n";
+        const char* states =
+            "[Statedef 9500]\ntype = S\nphysics = N\nctrl = 0\nanim = 9902\n"
+            "[State 9500, hit]\ntype = HitDef\ntrigger1 = Time = 0\nattr = S, NA\ndamage = 10\npausetime = 0,30\n"
+            "[State 9500, vel]\ntype = TargetVelSet\ntrigger1 = MoveHit\nx = -3\ny = -2\n"
+            "[State 9500, power]\ntype = TargetPowerAdd\ntrigger1 = MoveHit\npersistent = 0\nvalue = 500\n"
+            "[State 9500, combo]\ntype = HitAdd\ntrigger1 = MoveHit\npersistent = 0\nvalue = 2\n"
+            "[State 9500, push]\ntype = PlayerPush\ntrigger1 = 1\nvalue = 0\n"
+            "[State 9500, bind]\ntype = BindToTarget\ntrigger1 = MoveHit\npos = 10,-30\n"
+            "[State 9500, drop]\ntype = TargetDrop\ntrigger1 = Time = 8\n"
+            "[Statedef 9600]\ntype = S\nphysics = N\nctrl = 0\nanim = 9902\n"
+            "[State 9600, reverse]\ntype = ReversalDef\ntrigger1 = 1\nreversal.attr = SCA, NA, SA\n"
+            "p1stateno = 9601\npausetime = 5,5\n"
+            "[Statedef 9601]\ntype = S\nphysics = N\nctrl = 0\n"
+            "[Statedef 9700]\ntype = S\nphysics = N\nctrl = 0\n"
+            "[State 9700, override]\ntype = HitOverride\ntrigger1 = 1\nattr = SCA, NA\nstateno = 9701\n"
+            "[Statedef 9701]\ntype = S\nphysics = N\nctrl = 0\n";
+        om::Character tester;
+        tester.load(testerDef("targets", states, reach), {"data"}, 1);
+        om::Match fight(tester, tester);
+        om::Fighter& f = fight.fighter(0);
+        om::Fighter& other = fight.fighter(1);
+        auto start = [&](int second) {
+            fight.reset();
+            other.x = f.x + 40;
+            other.changeState(second, 0);
+            f.changeState(9500, 0);
+        };
+        start(0);
+        for (int i = 0; i < 3; ++i) fight.step(0, 0);
+        check(other.life == 990 && other.vx == -3 && other.vy == -2 && other.power == 505 && fight.landed[0] == 3,
+              "targetvelset, targetpoweradd and hitadd");
+        check(f.x == other.x + 10 * other.facing && f.y == other.y - 30, "bindtotarget");
+        for (int i = 0; i < 8; ++i) fight.step(0, 0);
+        check(!f.target, "targetdrop");
+        start(9600);
+        fight.step(0, 0);
+        check(other.stateNo == 9601 && other.life == 1000 && f.moveReversed && other.target == &f &&
+                  other.hitPause == 4,
+              "reversaldef turns the attack back");
+        start(9700);
+        fight.step(0, 0);
+        fight.step(0, 0);
+        check(other.stateNo == 9701 && other.life == 990 && f.unsupported.empty() && other.unsupported.empty(),
+              "hitoverride");
     }
 
     std::printf("%d failure(s)\n", failures);

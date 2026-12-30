@@ -27,10 +27,12 @@ struct Context {
     virtual bool command(const std::string& name) = 0;
     virtual Value constant(const std::string& name) = 0;
     virtual bool hitAttr(const std::string&) { return false; }
+    // Another context for "parent, trigger" and the like; argument is null without "(expr)". Null: none.
+    virtual Context* redirect(const std::string&, const Value*) { return nullptr; }
 };
 
 struct Expr {
-    enum class Kind { Number, Text, Unary, Binary, Call, Command, AnimElem, TimeMod, Range };
+    enum class Kind { Number, Text, Unary, Binary, Call, Command, AnimElem, TimeMod, Range, Redirect, Proj };
 
     Kind kind = Kind::Number;
     std::string op;

@@ -6,6 +6,7 @@
 
 #include <deque>
 #include <map>
+#include <memory>
 #include <set>
 #include <string>
 #include <vector>
@@ -124,6 +125,69 @@ struct Explod {
     int pauseMoveTime = 0;  // the same during a Pause
 };
 
+// A moving attack with its own HitDef and no state machine (Projectile).
+struct Projectile {
+    int id = 0;  // projid
+    HitDef hit;
+    int anim = 0;
+    int hitAnim = -1;     // projhitanim: after its last hit
+    int removeAnim = -1;  // projremanim: when removetime runs out
+    int cancelAnim = -1;  // projcancelanim: when another projectile cancels it
+    int animNow = 0;      // the one playing
+    int animTick = 0;
+    bool ending = false;  // playing hitAnim, removeAnim or cancelAnim, then gone
+    double x = 0, y = 0;
+    double vx = 0, vy = 0;  // x in the projectile's facing
+    double ax = 0, ay = 0;
+    double mulX = 1, mulY = 1;
+    double removeVx = 0, removeVy = 0;  // remvelocity, once it ends
+    int facing = 1;
+    double scaleX = 1, scaleY = 1;
+    int hits = 1;        // projhits left
+    int missTime = 0;    // projmisstime: ticks between two hits
+    int missTimer = 0;
+    int hitPause = 0;    // frozen after a hit for the HitDef's pausetime
+    int priority = 1;    // projpriority, against other projectiles
+    int sprPriority = 3;
+    bool removeOnHit = true;  // projremove
+    int removeTime = -1;      // projremovetime; -1: never
+    int age = 0;
+    int edgeBound = 40, stageBound = 40;   // distance past the screen edge or the stage edge before removal
+    int heightLow = -240, heightHigh = 1;  // projheightbound
+    int superMoveTime = 0, pauseMoveTime = 0;
+};
+
+// ReversalDef: an attack of these attributes meeting this fighter's Clsn1 is turned back on its attacker.
+struct Reversal {
+    std::string attr;
+    int p1State = -1, p2State = -1;
+    int pauseSelf = 0, pauseOther = 0;
+    int spark = -1;
+    int soundGroup = -1, soundNumber = 0;
+    bool soundOwn = false;
+};
+
+// HitOverride: a hit of these attributes sends this fighter to stateNo instead of the usual gethit states.
+struct HitOverrideSlot {
+    std::string attr;
+    int stateNo = -1;
+    int time = 0;  // ticks left; negative: until replaced
+    bool forceAir = false;
+};
+
+// Whether a HitDef attr ("S, NA") is in a list like "SCA, NA, SA".
+bool attrMatches(const std::string& attr, const std::string& list);
+
+// A Helper controller's request; Match makes the helper once the fighters have run.
+struct HelperSpawn {
+    Fighter* parent;
+    int id;
+    int stateNo;
+    double x, y;
+    int facing;
+    bool keyCtrl;
+};
+
 // A colour over the whole screen for a while (EnvColor).
 struct EnvColor {
     int time = 0;
@@ -165,6 +229,8 @@ struct Events {
     EnvColor envColor;
     std::vector<std::pair<double, double>> dust;  // MakeDust positions this tick, in world pixels
     const std::map<int, Animation>* commonAnimations = nullptr;  // fightfx.air, for F explods
+    std::vector<HelperSpawn> helpers;                             // Helper controllers this tick
+    const std::vector<std::unique_ptr<Fighter>>* entities = nullptr;  // everyone in the match, for redirects
 };
 
 class Fighter : public Context {
@@ -190,6 +256,22 @@ public:
     const Character& character;
     Events& events;
     Fighter* opponent = nullptr;
+    int side = 0;  // 0: player 1's side, 1: player 2's
+    // Helpers: made by parent for the player root, with their own state machine on root's character.
+    Fighter* parent = nullptr;
+    Fighter* root = nullptr;
+    bool helper = false;
+    int helperId = 0;
+    int playerId = 0;        // unique in the match (ID, PlayerID)
+    bool keyCtrl = false;    // a helper reading its player's input and running state -1
+    bool destroyed = false;  // DestroySelf: removed at the end of the tick
+    Fighter* bindTo = nullptr;  // BindToParent, BindToRoot
+    int bindToTime = 0;
+    double bindToX = 0, bindToY = 0;
+    int bindToFacing = 0;
+    void applyBind();
+    Fighter& player() { return root ? *root : *this; }
+    Context* redirect(const std::string& name, const Value* argument) override;
     InputHistory input;
     std::set<std::string> active;
     std::set<std::string> unsupported;
@@ -224,6 +306,11 @@ public:
     GetHit getHit;
     Fighter* target = nullptr;
     int notHitTime = 0;
+    bool reversalActive = false;
+    Reversal reversal;
+    bool moveReversed = false;  // this fighter's attack was reversed in its current state
+    HitOverrideSlot hitOverrides[8];
+    int hitAdd = 0;  // HitAdd this tick, for the combo counter
     PalFx palFx;
     AfterImage afterImage;
     double attackMul = 1;  // AttackMulSet
@@ -237,6 +324,13 @@ public:
     double offsetX = 0, offsetY = 0;
     void captureAfterImage();
     std::vector<Explod> explods;
+    std::vector<Projectile> projectiles;
+    void updateProjectiles(bool paused, double stageLeft, double stageRight);
+    const Animation* animation(int number) const;
+    // Ticks since this fighter's projectiles made contact, hit or were guarded, by projid; -1 for any id.
+    std::map<int, int> projSince[3];
+    void projectileContact(int id, bool guarded);
+    void endProjectile(Projectile& p, int anim);
     void updateExplods(bool paused);
     const Animation* explodAnimation(const Explod& e) const;
     double screenPan(double pan) const;
@@ -262,6 +356,7 @@ private:
     bool triggered(const Controller& controller);
     void execute(const Controller& controller);
     void startHitDef(const Controller& controller);
+    HitDef readHitDef(const Controller& controller);
     double number(const Controller& controller, const std::string& key, size_t index, double fallback);
     std::string text(const Controller& controller, const std::string& key) const;
     double defNumber(const StateDef& def, const std::string& key, size_t index, double fallback);

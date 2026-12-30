@@ -164,7 +164,40 @@ struct Parser {
         return name(t.text);
     }
 
+    // After "parent", "root", "helper(2)"...: is a comma, so this is a redirect?
+    bool redirects(const std::string& id) const {
+        static const std::vector<std::string> plain = {"parent", "root", "partner"};
+        static const std::vector<std::string> numbered = {"helper", "target", "enemy", "enemynear", "playerid"};
+        bool isPlain = std::find(plain.begin(), plain.end(), id) != plain.end();
+        bool isNumbered = std::find(numbered.begin(), numbered.end(), id) != numbered.end();
+        if (!isPlain && !isNumbered) return false;
+        size_t i = at;
+        if (isNumbered && tokens[i].kind == Token::Kind::Symbol && tokens[i].text == "(") {
+            int depth = 0;
+            for (; i < tokens.size(); ++i) {
+                if (tokens[i].kind != Token::Kind::Symbol) continue;
+                if (tokens[i].text == "(") ++depth;
+                if (tokens[i].text == ")" && --depth == 0) break;
+            }
+            ++i;
+        }
+        return i < tokens.size() && tokens[i].kind == Token::Kind::Symbol && tokens[i].text == ",";
+    }
+
     ExprPtr name(const std::string& id) {
+        if (redirects(id)) {
+            // The redirect applies to the one trigger after the comma, as in "parent, var(3) = 1".
+            std::vector<ExprPtr> args;
+            if (eat("(")) {
+                args.push_back(binary(1));
+                expect(")");
+            }
+            expect(",");
+            Token t = take();
+            if (t.kind != Token::Kind::Name) throw std::runtime_error("trigger expected after " + id + ",");
+            args.insert(args.begin(), name(t.text));
+            return make(Expr::Kind::Redirect, id, std::move(args));
+        }
         if (id == "command" && (peek().text == "=" || peek().text == "!=")) {
             std::string op = take().text;
             return make(Expr::Kind::Command, op, {make(Expr::Kind::Text, take().text)});
@@ -174,6 +207,26 @@ struct Parser {
             std::string list = take().text;
             while (eat(",")) list += "," + take().text;
             return make(Expr::Kind::Call, "hitdefattr", {make(Expr::Kind::Text, op), make(Expr::Kind::Text, list)});
+        }
+        // ProjContact, ProjHit and ProjGuarded, with an optional projid in the name: "ProjHit1200 = 1, < 15".
+        for (const char* kind : {"projcontact", "projhit", "projguarded"}) {
+            std::string prefix = kind;
+            if (id.rfind(prefix, 0) != 0 || (peek().text != "=" && peek().text != "!=")) continue;
+            std::string digits = id.substr(prefix.size());
+            auto digit = [](char c) { return std::isdigit(static_cast<unsigned char>(c)) != 0; };
+            if (!std::all_of(digits.begin(), digits.end(), digit)) continue;
+            int which = prefix == "projcontact" ? 0 : prefix == "projhit" ? 1 : 2;
+            bool negated = take().text == "!=";
+            ExprPtr value = binary(8);
+            std::string op;
+            ExprPtr time = literal(Value::of(0));
+            if (eat(",")) {
+                op = precedence(peek().text) >= 7 ? take().text : "=";
+                time = binary(8);
+            }
+            int projId = digits.empty() ? -1 : std::atoi(digits.c_str());
+            auto e = make(Expr::Kind::Proj, op, {literal(Value::of(which)), literal(Value::of(projId)), value, time});
+            return negated ? make(Expr::Kind::Unary, "!", {e}) : e;
         }
         if (id == "animelem" && peek().text == "=") {
             take();
@@ -301,6 +354,19 @@ Value Expr::eval(Context& context) const {
             double b = args[2]->eval(context).v;
             bool inside = (openLow ? x > a : x >= a) && (openHigh ? x < b : x <= b);
             return Value::of(op == "=" ? inside : !inside);
+        }
+        case Kind::Proj: {
+            // Contact without a time: since the current state began. With one: the ticks since it compared.
+            int since = context.trigger("projtime", {args[0]->number, args[1]->number}).toInt();
+            bool contact = since >= 0 && (op.empty() ? since <= context.trigger("time", {}).toInt()
+                                                     : compare(op, since, args[3]->eval(context).v).truth());
+            return Value::of(contact == args[2]->eval(context).truth());
+        }
+        case Kind::Redirect: {
+            Value argument;
+            if (args.size() > 1) argument = args[1]->eval(context);
+            Context* other = context.redirect(op, args.size() > 1 ? &argument : nullptr);
+            return other ? args[0]->eval(*other) : Value::of(0);
         }
         case Kind::Call:
             break;

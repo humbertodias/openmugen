@@ -26,6 +26,11 @@ void Fighter::reset(double startX, int startFacing) {
     palFx = {};
     afterImage = {};
     explods.clear();
+    projectiles.clear();
+    reversalActive = false;
+    for (HitOverrideSlot& slot : hitOverrides) slot = {};
+    hitAdd = 0;
+    for (auto& since : projSince) since.clear();
     attackMul = 1;
     angle = 0;
     victoryQuote = -1;
@@ -51,9 +56,10 @@ bool Fighter::command(const std::string& name) { return active.count(name) != 0;
 
 Value Fighter::constant(const std::string& name) { return Value::real(character.constant(name)); }
 
-bool Fighter::hitAttr(const std::string& list) {
-    if (!hitDefActive) return false;
-    auto mine = splitList(lower(hitDef.attr));
+bool Fighter::hitAttr(const std::string& list) { return hitDefActive && attrMatches(hitDef.attr, list); }
+
+bool attrMatches(const std::string& attr, const std::string& list) {
+    auto mine = splitList(lower(attr));
     auto wanted = splitList(lower(list));
     if (mine.size() < 2 || wanted.size() < 2 || wanted[0].find(mine[0]) == std::string::npos) return false;
     return std::find(wanted.begin() + 1, wanted.end(), mine[1]) != wanted.end();
@@ -108,8 +114,8 @@ void Fighter::changeState(int number, int newCtrl) {
     time = 0;
     stateChanged_ = true;
     fired_.clear();
-    moveContact = moveHit = moveGuarded = false;
-    hitDefActive = hitDefUsed = false;
+    moveContact = moveHit = moveGuarded = moveReversed = false;
+    hitDefActive = hitDefUsed = reversalActive = false;
 
     auto letter = [&](const char* key, char current) {
         auto p = def.params.find(key);
@@ -239,16 +245,101 @@ void Fighter::update(bool frozen) {
     transAlpha = 256;
     offsetX = offsetY = 0;
     frozen = frozen || hitPause > 0;
-    if (!frozen) builtinTransitions();
-    runState(-3, frozen);
-    runState(-2, frozen);
-    runState(-1, frozen);
+    if (!helper) {
+        if (!frozen) builtinTransitions();
+        runState(-3, frozen);
+        runState(-2, frozen);
+    }
+    if (!helper || keyCtrl) runState(-1, frozen);
     for (int i = 0; i < 4; ++i) {
         int before = stateNo;
         stateChanged_ = false;
         runState(stateNo, frozen);
         if (!stateChanged_ || stateNo == before) break;
     }
+}
+
+const Animation* Fighter::animation(int number) const {
+    auto it = character.animations.find(number);
+    return it == character.animations.end() ? nullptr : &it->second;
+}
+
+void Fighter::projectileContact(int id, bool guarded) {
+    for (int key : {id, -1}) {
+        projSince[0][key] = 0;
+        projSince[guarded ? 2 : 1][key] = 0;
+    }
+}
+
+// Plays anim (none: gone next tick) moving at remvelocity, then the projectile is removed.
+void Fighter::endProjectile(Projectile& p, int anim) {
+    p.ending = true;
+    p.animNow = anim;
+    p.animTick = 0;
+    p.vx = p.removeVx;
+    p.vy = p.removeVy;
+    p.ax = p.ay = 0;
+    p.mulX = p.mulY = 1;
+}
+
+// One tick of every projectile: it moves, then ends by removetime, its bounds or its last animation.
+void Fighter::updateProjectiles(bool paused, double stageLeft, double stageRight) {
+    if (!paused)
+        for (auto& since : projSince)
+            for (auto& entry : since) ++entry.second;
+    for (Projectile& p : projectiles) {
+        if (paused) {
+            if (p.superMoveTime == 0 && p.pauseMoveTime == 0) continue;
+            if (p.superMoveTime > 0) --p.superMoveTime;
+            if (p.pauseMoveTime > 0) --p.pauseMoveTime;
+        }
+        if (p.hitPause > 0) {
+            --p.hitPause;
+            continue;
+        }
+        ++p.age;
+        ++p.animTick;
+        if (p.missTimer > 0) --p.missTimer;
+        p.x += p.vx * p.facing;
+        p.y += p.vy;
+        p.vx = p.vx * p.mulX + p.ax;
+        p.vy = p.vy * p.mulY + p.ay;
+        if (!p.ending && p.removeTime >= 0 && p.age >= p.removeTime) endProjectile(p, p.removeAnim);
+        if (!p.ending && p.hits <= 0 && p.removeOnHit) endProjectile(p, p.hitAnim);
+    }
+    std::erase_if(projectiles, [&](const Projectile& p) {
+        if (p.x < boundLeft - p.edgeBound || p.x > boundRight + p.edgeBound) return true;
+        if (p.x < stageLeft - p.stageBound || p.x > stageRight + p.stageBound) return true;
+        if (p.y < p.heightLow || p.y > p.heightHigh) return true;
+        const Animation* a = animation(p.animNow);
+        if (!a || a->frames.empty()) return true;
+        return p.ending && p.animTick >= a->totalTime();
+    });
+}
+
+// Keeps a bound helper on its parent or root while the binding lasts.
+void Fighter::applyBind() {
+    if (!bindTo || bindToTime == 0) return;
+    x = bindTo->x + bindToX * bindTo->facing;
+    y = bindTo->y + bindToY;
+    if (bindToFacing != 0) facing = bindToFacing > 0 ? bindTo->facing : -bindTo->facing;
+    if (bindToTime > 0) --bindToTime;
+}
+
+Context* Fighter::redirect(const std::string& name, const Value* argument) {
+    int wanted = argument ? argument->toInt() : -1;
+    if (name == "parent") return parent;
+    if (name == "root") return root;
+    if (name == "target") return target;
+    if (name == "enemy" || name == "enemynear") return wanted <= 0 ? player().opponent : nullptr;
+    if (!events.entities) return nullptr;
+    for (const auto& e : *events.entities) {
+        if (e->destroyed) continue;
+        if (name == "playerid" && e->playerId == wanted) return e.get();
+        if (name == "helper" && e->helper && &e->player() == &player() && (wanted < 0 || e->helperId == wanted))
+            return e.get();
+    }
+    return nullptr;
 }
 
 const Animation* Fighter::explodAnimation(const Explod& e) const {
@@ -315,6 +406,8 @@ void Fighter::advance() {
         return;
     }
     if (notHitTime > 0) --notHitTime;
+    for (HitOverrideSlot& slot : hitOverrides)
+        if (slot.time > 0) --slot.time;
     if (boundTime > 0) --boundTime;
     if (!posFrozen) {
         x += vx * facing;
@@ -337,6 +430,28 @@ void Fighter::advance() {
 Value Fighter::trigger(const std::string& name, const std::vector<Value>& args) {
     int first = args.empty() ? 0 : args[0].toInt();
     if (name == "time" || name == "statetime") return Value::of(time);
+    if (name == "projtime" || name == "projcontacttime" || name == "projhittime" || name == "projguardedtime") {
+        int kind = name == "projtime" ? first : name == "projcontacttime" ? 0 : name == "projhittime" ? 1 : 2;
+        int id = name == "projtime" ? (args.size() > 1 ? args[1].toInt() : -1) : (args.empty() ? -1 : first);
+        if (kind < 0 || kind > 2) return Value::of(-1);
+        auto it = projSince[kind].find(id);
+        return Value::of(it == projSince[kind].end() ? -1 : it->second);
+    }
+    if (name == "ishelper") return Value::of(helper && (args.empty() || helperId == first));
+    if (name == "id") return Value::of(playerId);
+    if (name == "numhelper") {
+        int count = 0;
+        if (events.entities)
+            for (const auto& e : *events.entities)
+                if (e->helper && !e->destroyed && &e->player() == &player() && (args.empty() || e->helperId == first))
+                    ++count;
+        return Value::of(count);
+    }
+    if (name == "parentdist.x" || name == "parentdist.y" || name == "rootdist.x" || name == "rootdist.y") {
+        const Fighter* to = name[0] == 'p' ? parent : root;
+        if (!to) return Value::of(0);
+        return Value::real(name.back() == 'x' ? (to->x - x) * facing : to->y - y);
+    }
     if (name == "numexplod") {
         if (args.empty()) return Value::of(static_cast<int>(explods.size()));
         return Value::of(static_cast<int>(
@@ -358,6 +473,7 @@ Value Fighter::trigger(const std::string& name, const std::vector<Value>& args) 
     if (name == "facing") return Value::of(facing);
     if (name == "movecontact") return Value::of(moveContact);
     if (name == "movehit") return Value::of(moveHit);
+    if (name == "movereversed") return Value::of(moveReversed);
     if (name == "moveguarded") return Value::of(moveGuarded);
     if (name == "inguarddist") return Value::of(inGuardDistance());
     if (name == "roundstate") return Value::of(2);
@@ -433,6 +549,12 @@ std::string Fighter::text(const Controller& c, const std::string& key) const {
 }
 
 void Fighter::startHitDef(const Controller& c) {
+    hitDef = readHitDef(c);
+    hitDefActive = true;
+    hitDefUsed = false;
+}
+
+HitDef Fighter::readHitDef(const Controller& c) {
     HitDef d;
     d.attr = text(c, "attr");
     d.guardFlag = text(c, "guardflag");
@@ -498,9 +620,7 @@ void Fighter::startHitDef(const Controller& c) {
     size_t comma = priorityType.find(',');
     priorityType = comma == std::string::npos ? "" : trim(priorityType.substr(comma + 1));
     d.priorityType = priorityType.empty() ? 'H' : priorityType[0] == 'm' ? 'M' : priorityType[0] == 'd' ? 'D' : 'H';
-    hitDef = d;
-    hitDefActive = true;
-    hitDefUsed = false;
+    return d;
 }
 
 void Fighter::execute(const Controller& c) {
@@ -576,8 +696,14 @@ void Fighter::execute(const Controller& c) {
         life = std::max(0, life + integer("value", 0));
     } else if (type == "poweradd") {
         power = std::max(0, std::min(3000, power + integer("value", 0)));
-    } else if (type == "varset" || type == "varadd") {
-        bool add = type == "varadd";
+    } else if (type == "varset" || type == "varadd" || type == "parentvarset" || type == "parentvaradd") {
+        bool add = type == "varadd" || type == "parentvaradd";
+        bool ofParent = type.rfind("parent", 0) == 0;
+        if (ofParent && !parent) return;
+        Fighter& owner = ofParent ? *parent : *this;
+        auto& vars = owner.vars;
+        auto& fvars = owner.fvars;
+        auto& sysvars = owner.sysvars;
         auto store = [&](std::map<int, Value>& map, int index, const Value& v) {
             if (add) map[index] = {map[index].v + v.v, map[index].integer && v.integer};
             else map[index] = v;
@@ -764,6 +890,131 @@ void Fighter::execute(const Controller& c) {
         int time = has("time") ? integer("time", 0) : integer("value", 0);
         for (Explod& e : explods)
             if (id < 0 || e.id == id) e.bindTime = time;
+    } else if (type == "projectile") {
+        Projectile p;
+        p.hit = readHitDef(c);
+        p.id = integer("projid", 0);
+        p.anim = p.animNow = integer("projanim", 0);
+        p.hitAnim = integer("projhitanim", -1);
+        p.removeAnim = integer("projremanim", -1);
+        p.cancelAnim = integer("projcancelanim", p.removeAnim);
+        p.scaleX = number(c, "projscale", 0, 1);
+        p.scaleY = number(c, "projscale", 1, 1);
+        p.removeOnHit = integer("projremove", 1) != 0;
+        p.removeTime = integer("projremovetime", -1);
+        p.vx = number(c, "velocity", 0, 0);
+        p.vy = number(c, "velocity", 1, 0);
+        p.removeVx = number(c, "remvelocity", 0, 0);
+        p.removeVy = number(c, "remvelocity", 1, 0);
+        p.ax = number(c, "accel", 0, 0);
+        p.ay = number(c, "accel", 1, 0);
+        p.mulX = number(c, "velmul", 0, 1);
+        p.mulY = number(c, "velmul", 1, 1);
+        p.hits = std::max(1, integer("projhits", 1));
+        p.missTime = integer("projmisstime", 0);
+        p.priority = integer("projpriority", 1);
+        p.sprPriority = integer("projsprpriority", 3);
+        p.edgeBound = integer("projedgebound", 40);
+        p.stageBound = integer("projstagebound", 40);
+        p.heightLow = static_cast<int>(number(c, "projheightbound", 0, -240));
+        p.heightHigh = static_cast<int>(number(c, "projheightbound", 1, 1));
+        p.superMoveTime = integer("supermovetime", 0);
+        p.pauseMoveTime = integer("pausemovetime", 0);
+        double ox = number(c, "offset", 0, 0);
+        double oy = number(c, "offset", 1, 0);
+        std::string where = lower(trim(text(c, "postype")));
+        const Fighter* from = where == "p2" && opponent ? opponent : this;
+        p.facing = facing;
+        p.x = from->x + ox * from->facing;
+        p.y = from->y + oy;
+        if (projectiles.size() >= 32) projectiles.erase(projectiles.begin());
+        projectiles.push_back(p);
+    } else if (type == "helper") {
+        std::string where = lower(trim(text(c, "postype")));
+        int side = integer("facing", 1) < 0 ? -1 : 1;
+        double px = number(c, "pos", 0, 0);
+        double py = number(c, "pos", 1, 0);
+        HelperSpawn h{this, integer("id", 0), integer("stateno", 0), 0, 0, facing * side, integer("keyctrl", 0) != 0};
+        if (where == "p2" && opponent) {
+            h.x = opponent->x + px * opponent->facing;
+            h.y = opponent->y + py;
+            h.facing = opponent->facing * side;
+        } else if (where == "front" || where == "back" || where == "left" || where == "right") {
+            // From the named edge of the screen, toward the fighter's facing for front and back; y from the ground.
+            bool relative = where == "front" || where == "back";
+            bool rightEdge = where == "right" || (where == "front" && facing > 0) || (where == "back" && facing < 0);
+            h.x = (rightEdge ? boundRight : boundLeft) + px * (relative ? facing : 1);
+            h.y = py;
+            h.facing = (relative ? facing : 1) * side;
+        } else {
+            h.x = x + px * facing;
+            h.y = y + py;
+        }
+        events.helpers.push_back(h);
+    } else if (type == "destroyself") {
+        if (helper) destroyed = true;
+    } else if (type == "bindtoparent" || type == "bindtoroot") {
+        Fighter* to = type == "bindtoparent" ? parent : root;
+        if (to) {
+            bindTo = to;
+            bindToTime = integer("time", 1);
+            bindToX = number(c, "pos", 0, 0);
+            bindToY = number(c, "pos", 1, 0);
+            bindToFacing = integer("facing", 0);
+        }
+    } else if (type == "targetvelset" || type == "targetveladd") {
+        if (target) {
+            bool add = type == "targetveladd";
+            if (has("x")) target->vx = (add ? target->vx : 0) + number(c, "x", 0, 0);
+            if (has("y")) target->vy = (add ? target->vy : 0) + number(c, "y", 0, 0);
+        }
+    } else if (type == "targetpoweradd") {
+        if (target) target->power = std::clamp(target->power + integer("value", 0), 0, 3000);
+    } else if (type == "targetdrop") {
+        if (target) target->boundTime = 0;
+        target = nullptr;
+    } else if (type == "bindtotarget") {
+        if (target) {
+            // pos from the target's feet, or from its size.mid.pos or size.head.pos with postype Mid or Head.
+            std::string where = lower(trim(text(c, "pos")));
+            double baseX = 0, baseY = 0;
+            if (where.find("mid") != std::string::npos || where.find("head") != std::string::npos) {
+                std::string key = where.find("mid") != std::string::npos ? "size.mid.pos" : "size.head.pos";
+                baseX = target->character.constant(key + ".x", 0);
+                baseY = target->character.constant(key + ".y", 0);
+            }
+            bindTo = target;
+            bindToTime = integer("time", 1);
+            bindToX = baseX + number(c, "pos", 0, 0);
+            bindToY = baseY + number(c, "pos", 1, 0);
+            bindToFacing = 0;
+        }
+    } else if (type == "hitadd") {
+        hitAdd += integer("value", 0);
+    } else if (type == "reversaldef") {
+        Reversal r;
+        r.attr = text(c, "reversal.attr");
+        r.p1State = static_cast<int>(number(c, "p1stateno", 0, -1));
+        r.p2State = static_cast<int>(number(c, "p2stateno", 0, -1));
+        r.pauseSelf = static_cast<int>(number(c, "pausetime", 0, 0));
+        r.pauseOther = static_cast<int>(number(c, "pausetime", 1, 0));
+        r.spark = static_cast<int>(number(c, "sparkno", 0, -1));
+        std::string sound = trim(text(c, "hitsound"));
+        if (!sound.empty()) {
+            r.soundOwn = sound[0] == 'S' || sound[0] == 's';
+            if (r.soundOwn || sound[0] == 'F' || sound[0] == 'f') sound = sound.substr(1);
+            auto list = splitList(sound);
+            r.soundGroup = static_cast<int>(numberAt(list, 0, -1));
+            r.soundNumber = static_cast<int>(numberAt(list, 1, 0));
+        }
+        reversal = r;
+        reversalActive = true;
+    } else if (type == "hitoverride") {
+        HitOverrideSlot& slot = hitOverrides[std::clamp(integer("slot", 0), 0, 7)];
+        slot.attr = text(c, "attr");
+        slot.stateNo = integer("stateno", -1);
+        slot.time = integer("time", 1);
+        slot.forceAir = integer("forceair", 0) != 0;
     } else if (type == "lifeset") {
         life = std::clamp(integer("value", life), 0, static_cast<int>(character.constant("data.life", 1000)));
     } else if (type == "powerset") {
