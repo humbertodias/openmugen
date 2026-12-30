@@ -30,7 +30,7 @@ Gamepads are supported soon.
 
 | Mode     | Description                                |
 |----------|--------------------------------------------|
-| Arcade   | Fights against the CPU, one per character  |
+| Arcade   | Fights against the CPU, one per character, with the character's intro before and ending after (A or Esc skips them) |
 | VS Mode  | Two players                                |
 | Team Arcade | Arcade with a team, against CPU teams of the same kind |
 | Team VS  | Two players, each with a team                |

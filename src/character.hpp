@@ -45,9 +45,11 @@ struct Character {
     SpriteFile sprites;
     SoundFile sounds;
     std::set<std::string> problems;
-    bool hasAI = false;
+    bool hasAI = false;  // some trigger reads AILevel: the character plays as the CPU on its own
     // World pixels per character pixel: 320 over the width of [Info] localcoord, 0.5 for 640x480 characters.
-    double unit = 1;  // some trigger reads AILevel: the character plays as the CPU on its own
+    double unit = 1;
+    std::filesystem::path intro;   // [Arcade] intro.storyboard, played before the first Arcade match
+    std::filesystem::path ending;  // [Arcade] ending.storyboard, played after the last one is won
 
     void load(const std::filesystem::path& def, const std::vector<std::filesystem::path>& data, int palette);
     double constant(const std::string& key, double fallback = 0) const;

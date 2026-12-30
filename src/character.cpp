@@ -118,6 +118,12 @@ void Character::load(const std::filesystem::path& def, const std::vector<std::fi
             preferred = splitList(section.get("pal.defaults"));
         if (section.title == "files")
             for (const auto& e : section.entries) files.emplace(e.first, e.second);
+        if (section.title == "arcade") {
+            std::string introName = unquote(section.get("intro.storyboard"));
+            std::string endingName = unquote(section.get("ending.storyboard"));
+            if (!introName.empty()) intro = resolveFile(base, introName);
+            if (!endingName.empty()) ending = resolveFile(base, endingName);
+        }
     }
     for (const char* required : {"sprite", "anim", "cmd", "cns"})
         if (files[required].empty()) throw std::runtime_error(def.string() + " has no '" + required + "' file");
