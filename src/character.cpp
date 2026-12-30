@@ -114,8 +114,10 @@ void Character::load(const std::filesystem::path& def, const std::vector<std::fi
     for (const Section& section : parseIni(def)) {
         if (section.title == "info") name = unquote(section.get("displayname", section.get("name", "?")));
         if (section.title == "info" && !section.get("localcoord").empty()) {
-            double width = numberAt(splitList(section.get("localcoord")), 0, 320);
-            if (width > 0) unit = 320 / width;
+            // The height decides, so a 16:9 localcoord such as 1280,720 keeps its size next to a 4:3 one.
+            auto size = splitList(section.get("localcoord"));
+            double height = numberAt(size, 1, numberAt(size, 0, 320) * 3 / 4);
+            if (height > 0) unit = 240 / height;
         }
         if (section.title == "info" && !section.get("pal.defaults").empty())
             preferred = splitList(section.get("pal.defaults"));

@@ -88,8 +88,8 @@ void Stage::load(const std::filesystem::path& def) {
         }
         if (s.title == "stageinfo") {
             ground = number(s, "zoffset", 0, ground);
-            double width = number(s, "localcoord", 0, 320);
-            if (width > 0) unit = 320 / width;
+            double height = number(s, "localcoord", 1, number(s, "localcoord", 0, 320) * 3 / 4);
+            if (height > 0) unit = 240 / height;
         }
         if (s.title == "bgdef" && !s.get("spr").empty()) {
             std::filesystem::path file = resolveFile(base, s.get("spr"));
