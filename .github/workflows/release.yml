@@ -77,13 +77,13 @@ jobs:
       - name: Install MSYS2 and SDL2
         uses: msys2/setup-msys2@v2
         with:
-          msystem: MINGW64
+          msystem: UCRT64
           update: true
           install: >-
-            mingw-w64-x86_64-gcc
-            mingw-w64-x86_64-cmake
-            mingw-w64-x86_64-ninja
-            mingw-w64-x86_64-SDL2
+            mingw-w64-ucrt-x86_64-gcc
+            mingw-w64-ucrt-x86_64-cmake
+            mingw-w64-ucrt-x86_64-ninja
+            mingw-w64-ucrt-x86_64-SDL2
             zip
 
       - name: Build and test
@@ -99,7 +99,7 @@ jobs:
           cp build/openmugen.exe LICENSE README.md CREDITS.md $package/
           cp -r data $package/
           # The executable needs the MinGW and SDL2 DLLs next to it.
-          for dll in $(ldd build/openmugen.exe | sed -n 's/.*=> \(\/mingw64\/bin\/[^ ]*\.dll\).*/\1/p'); do
+          for dll in $(ldd build/openmugen.exe | sed -n 's/.*=> \(\/ucrt64\/bin\/[^ ]*\.dll\).*/\1/p'); do
             cp "$dll" $package/
           done
           zip -r $package.zip $package
