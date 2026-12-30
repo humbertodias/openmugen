@@ -25,6 +25,7 @@ void Fighter::reset(double startX, int startFacing) {
     getHit = {};
     palFx = {};
     afterImage = {};
+    explods.clear();
     attackMul = 1;
     angle = 0;
     victoryQuote = -1;
@@ -250,6 +251,41 @@ void Fighter::update(bool frozen) {
     }
 }
 
+const Animation* Fighter::explodAnimation(const Explod& e) const {
+    const std::map<int, Animation>* source = e.common ? events.commonAnimations : &character.animations;
+    if (!source) return nullptr;
+    auto it = source->find(e.anim);
+    return it == source->end() ? nullptr : &it->second;
+}
+
+// One tick of every explod; during a pause only those with supermovetime or pausemovetime left move.
+void Fighter::updateExplods(bool paused) {
+    for (Explod& e : explods) {
+        if (paused) {
+            if (e.superMoveTime == 0 && e.pauseMoveTime == 0) continue;
+            if (e.superMoveTime > 0) --e.superMoveTime;
+            if (e.pauseMoveTime > 0) --e.pauseMoveTime;
+        }
+        ++e.age;
+        if (e.anchor && e.bindTime != 0) {
+            e.x = e.anchor->x + e.offsetX * e.anchor->facing;
+            e.y = e.anchor->y + e.offsetY;
+            if (e.bindTime > 0) --e.bindTime;
+        } else {
+            e.x += e.vx * e.facing;
+            e.y += e.vy;
+            e.vx += e.ax;
+            e.vy += e.ay;
+        }
+    }
+    std::erase_if(explods, [&](const Explod& e) {
+        if (e.removeTime >= 0) return e.age >= e.removeTime;
+        if (e.removeTime != -2) return false;
+        const Animation* a = explodAnimation(e);
+        return !a || a->frames.empty() || (a->frames.back().time >= 0 && e.age >= a->totalTime());
+    });
+}
+
 // Where a sound pan pixels in front of the fighter is on screen: -1 at the left edge, 1 at the right.
 double Fighter::screenPan(double pan) const {
     double offset = x + pan * facing - (boundLeft + boundRight) / 2;
@@ -301,6 +337,11 @@ void Fighter::advance() {
 Value Fighter::trigger(const std::string& name, const std::vector<Value>& args) {
     int first = args.empty() ? 0 : args[0].toInt();
     if (name == "time" || name == "statetime") return Value::of(time);
+    if (name == "numexplod") {
+        if (args.empty()) return Value::of(static_cast<int>(explods.size()));
+        return Value::of(static_cast<int>(
+            std::count_if(explods.begin(), explods.end(), [&](const Explod& e) { return e.id == first; })));
+    }
     if (name == "stateno") return Value::of(stateNo);
     if (name == "prevstateno") return Value::of(prevStateNo);
     if (name == "anim") return Value::of(anim);
@@ -637,6 +678,92 @@ void Fighter::execute(const Controller& c) {
         }
     } else if (type == "afterimagetime") {
         afterImage.time = has("time") ? integer("time", 0) : integer("value", 0);
+    } else if (type == "explod" || type == "modifyexplod") {
+        bool fresh = type == "explod";
+        auto apply = [&](Explod& e) {
+            auto given = [&](const char* key) { return fresh || has(key); };
+            if (has("anim")) {
+                std::string raw = trim(text(c, "anim"));
+                e.common = !raw.empty() && (raw[0] == 'F' || raw[0] == 'f');
+                if (e.common) e.anim = static_cast<int>(numberAt(splitList(raw.substr(1)), 0, 0));
+                else e.anim = integer("anim", 0);
+            }
+            if (fresh) e.id = integer("id", -1);
+            if (given("pos") || has("postype") || has("facing")) {
+                std::string where = lower(trim(text(c, "postype")));
+                if (where.empty()) where = "p1";
+                int side = integer("facing", 1) < 0 ? -1 : 1;
+                double px = number(c, "pos", 0, 0);
+                double py = number(c, "pos", 1, 0);
+                int rx = static_cast<int>(number(c, "random", 0, 0));
+                int ry = static_cast<int>(number(c, "random", 1, 0));
+                if (rx > 0) px += randomBelow(rx + 1) - rx / 2.0;
+                if (ry > 0) py += randomBelow(ry + 1) - ry / 2.0;
+                e.anchor = nullptr;
+                e.screen = false;
+                if (where == "p2" || where == "p1") {
+                    const Fighter* anchor = where == "p2" && opponent ? opponent : this;
+                    e.anchor = anchor;
+                    e.offsetX = px;
+                    e.offsetY = py;
+                    e.facing = anchor->facing * side;
+                    e.x = anchor->x + px * anchor->facing;
+                    e.y = anchor->y + py;
+                } else {
+                    // Screen pixels: x from the named edge, toward the fighter's facing for front and back.
+                    double width = boundRight - boundLeft;
+                    bool rightEdge = where == "right" || (where == "front" && facing > 0) ||
+                                     (where == "back" && facing < 0);
+                    e.screen = true;
+                    bool relative = where == "front" || where == "back";
+                    e.facing = relative ? facing * side : side;
+                    e.x = (rightEdge ? width : 0) + px * (relative ? facing : 1);
+                    e.y = py;
+                }
+            }
+            if (given("vel")) {
+                e.vx = number(c, "vel", 0, 0);
+                e.vy = number(c, "vel", 1, 0);
+            }
+            if (given("accel")) {
+                e.ax = number(c, "accel", 0, 0);
+                e.ay = number(c, "accel", 1, 0);
+            }
+            if (given("vfacing")) e.vfacing = integer("vfacing", 1) < 0 ? -1 : 1;
+            if (given("bindtime")) e.bindTime = integer("bindtime", 0);
+            if (given("removetime")) e.removeTime = integer("removetime", -2);
+            if (given("scale")) {
+                e.scaleX = number(c, "scale", 0, 1);
+                e.scaleY = number(c, "scale", 1, 1);
+            }
+            if (given("sprpriority")) e.sprPriority = integer("sprpriority", 0);
+            if (given("ontop")) e.onTop = integer("ontop", 0) != 0;
+            if (given("removeongethit")) e.removeOnGetHit = integer("removeongethit", 0) != 0;
+            if (given("supermovetime")) e.superMoveTime = integer("supermovetime", 0);
+            if (given("pausemovetime")) e.pauseMoveTime = integer("pausemovetime", 0);
+            if (given("trans")) {
+                std::string kind = lower(trim(text(c, "trans")));
+                e.trans = kind.rfind("add", 0) == 0 ? 'A' : kind.rfind("sub", 0) == 0 ? 'S' : 'N';
+                e.alpha = kind == "add1" ? 128 : static_cast<int>(number(c, "alpha", 0, 256));
+            }
+        };
+        if (fresh) {
+            if (explods.size() >= 64) explods.erase(explods.begin());
+            explods.emplace_back();
+            apply(explods.back());
+        } else {
+            int id = integer("id", -1);
+            for (Explod& e : explods)
+                if (id < 0 || e.id == id) apply(e);
+        }
+    } else if (type == "removeexplod") {
+        int id = integer("id", -1);
+        std::erase_if(explods, [&](const Explod& e) { return id < 0 || e.id == id; });
+    } else if (type == "explodbindtime") {
+        int id = integer("id", -1);
+        int time = has("time") ? integer("time", 0) : integer("value", 0);
+        for (Explod& e : explods)
+            if (id < 0 || e.id == id) e.bindTime = time;
     } else if (type == "lifeset") {
         life = std::clamp(integer("value", life), 0, static_cast<int>(character.constant("data.life", 1000)));
     } else if (type == "powerset") {

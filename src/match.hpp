@@ -39,6 +39,10 @@ public:
     Fighter& fighter(int i) { return *fighters_[i]; }
     Events events;
     void useCommonSounds(const SoundFile* sounds) { events.common = sounds; common_ = sounds; }
+    void useCommonAnimations(const std::map<int, Animation>* animations) {
+        events.commonAnimations = animations;
+        commonAnimations_ = animations;
+    }
     std::vector<Spark> sparks;
     Bounds bounds;
     double camera = 0;
@@ -59,6 +63,7 @@ private:
 
     std::unique_ptr<Fighter> fighters_[2];
     const SoundFile* common_ = nullptr;
+    const std::map<int, Animation>* commonAnimations_ = nullptr;
 };
 
 bool overlaps(const Fighter& attacker, const Fighter& defender);

@@ -95,6 +95,35 @@ struct Sound {
     Action action = Action::Play;  // Stop and Pan act on the player's channel (-1: all its channels)
 };
 
+class Fighter;
+
+// An animation a fighter places in the scene, without collision (Explod, ModifyExplod, RemoveExplod,
+// ExplodBindTime).
+struct Explod {
+    int id = -1;
+    int anim = 0;
+    bool common = false;              // F prefix: fightfx.air instead of the character's animations
+    bool screen = false;              // postype front, back, left or right: x and y are screen pixels
+    const Fighter* anchor = nullptr;  // postype p1 or p2: the fighter it is placed by, and follows while bound
+    int bindTime = 0;                 // ticks left following the anchor; negative: always
+    double offsetX = 0, offsetY = 0;  // from the anchor, x in the anchor's facing
+    double x = 0, y = 0;              // world position of the axis, or screen position when screen
+    double vx = 0, vy = 0;            // x in the explod's facing
+    double ax = 0, ay = 0;
+    int facing = 1;
+    int vfacing = 1;
+    int removeTime = -2;  // ticks; -2: when the animation ends, -1: never
+    int age = 0;
+    double scaleX = 1, scaleY = 1;
+    int sprPriority = 0;
+    bool onTop = false;
+    bool removeOnGetHit = false;
+    char trans = 'N';  // N(one), A(dd), S(ub)
+    int alpha = 256;
+    int superMoveTime = 0;  // ticks it keeps moving during a SuperPause
+    int pauseMoveTime = 0;  // the same during a Pause
+};
+
 // A colour over the whole screen for a while (EnvColor).
 struct EnvColor {
     int time = 0;
@@ -135,6 +164,7 @@ struct Events {
     PalFx bgPalFx;   // BGPalFX: stage only
     EnvColor envColor;
     std::vector<std::pair<double, double>> dust;  // MakeDust positions this tick, in world pixels
+    const std::map<int, Animation>* commonAnimations = nullptr;  // fightfx.air, for F explods
 };
 
 class Fighter : public Context {
@@ -206,6 +236,9 @@ public:
     int transAlpha = 256;
     double offsetX = 0, offsetY = 0;
     void captureAfterImage();
+    std::vector<Explod> explods;
+    void updateExplods(bool paused);
+    const Animation* explodAnimation(const Explod& e) const;
     double screenPan(double pan) const;
     int juggle = 0;        // the current state's juggle parameter
     int jugglePoints = 0;  // points left for the opponent to juggle this fighter (data.airjuggle at the start)

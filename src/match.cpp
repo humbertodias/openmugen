@@ -50,6 +50,7 @@ void Match::reset() {
     landed[0] = landed[1] = 0;
     events = {};
     events.common = common_;
+    events.commonAnimations = commonAnimations_;
     fighters_[0]->reset(bounds.startLeft, 1);
     fighters_[1]->reset(bounds.startRight, -1);
     constrain();
@@ -70,12 +71,14 @@ void Match::step(uint16_t firstKeys, uint16_t secondKeys) {
     fighters_[1]->readInput(over ? 0 : secondKeys);
     if (superPause > 0) {
         --superPause;
+        for (auto& f : fighters_) f->updateExplods(true);
         return;
     }
     for (auto& f : fighters_) f->update(false);
     resolveHits();
     for (auto& f : fighters_) f->advance();
     for (auto& f : fighters_) f->captureAfterImage();
+    for (auto& f : fighters_) f->updateExplods(false);
     separate();
     constrain();
 
@@ -145,6 +148,7 @@ void Match::resolveHits() {
 void Match::applyHit(Fighter& a, Fighter& d, bool guarded) {
     HitDef h = a.hitDef;
     a.hitDefUsed = true;
+    std::erase_if(d.explods, [](const Explod& e) { return e.removeOnGetHit; });
     a.moveContact = true;
     a.moveHit = !guarded;
     a.moveGuarded = guarded;
