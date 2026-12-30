@@ -55,7 +55,32 @@ Game::Game(Settings s) : settings(std::move(s)) {
     fight_.load(fight);
     titleLayers_ = system_.layers("titlebg");
     selectLayers_ = system_.layers("selectbg");
+    std::filesystem::path folder = system.parent_path();
+    const char* names[] = {"title", "select", "vs"};
+    for (size_t i = 0; i < menuMusic_.size(); ++i) {
+        std::string key = std::string("music.") + names[i] + ".bgm";
+        MusicCue& cue = menuMusic_[i];
+        cue.file = findMusic(system_.text(key), {folder, folder.parent_path(), settings.mugen});
+        cue.loop = system_.number(key + ".loop", 0, 1) != 0;
+        cue.loopStart = static_cast<long>(system_.number(key + ".loopstart", 0, 0));
+        cue.loopEnd = static_cast<long>(system_.number(key + ".loopend", 0, -1));
+    }
     scan();
+}
+
+MusicCue Game::music() const {
+    switch (screen_) {
+        case Screen::Title:
+        case Screen::Options: return menuMusic_[0];
+        case Screen::Select: return menuMusic_[1];
+        case Screen::Versus: return menuMusic_[2];
+        case Screen::Fight: return stage_ ? stage_->music : MusicCue{};
+        case Screen::Story: {
+            const Storyboard::Scene* scene = storyPlayer_ ? storyPlayer_->scene() : nullptr;
+            return scene ? scene->music : MusicCue{};
+        }
+    }
+    return {};
 }
 
 void Game::scan() {
@@ -388,7 +413,7 @@ void Game::back() {
         if (binding_) {
             binding_ = false;
         } else {
-            option_ = 4 + keysPlayer_;
+            option_ = 5 + keysPlayer_;
             keysPlayer_ = -1;
         }
         return;
@@ -543,22 +568,23 @@ void Game::stepTitle(uint16_t pressed) {
 
 void Game::stepOptions(uint16_t pressed) {
     if (keysPlayer_ >= 0) return stepKeys(pressed);
-    constexpr int count = 7;
+    constexpr int count = 8;
     if (pressed & KeyUp) option_ = (option_ + count - 1) % count;
     if (pressed & KeyDown) option_ = (option_ + 1) % count;
     if (pressed & (KeyUp | KeyDown)) sound("option info.cursor.move.snd");
     int change = pressed & KeyRight ? 1 : pressed & KeyLeft ? -1 : 0;
-    if (change && option_ < 4) {
+    if (change && option_ < 5) {
         sound("option info.cursor.move.snd");
         if (option_ == 0) settings.difficulty = std::clamp(settings.difficulty + change, 1, 8);
         if (option_ == 1) settings.roundSeconds = std::clamp(settings.roundSeconds + change * 33, 0, 99);
         if (option_ == 2) settings.rounds = std::clamp(settings.rounds + change, 1, 5);
         if (option_ == 3) settings.volume = std::clamp(settings.volume + change * 10, 0, 100);
+        if (option_ == 4) settings.musicVolume = std::clamp(settings.musicVolume + change * 10, 0, 100);
     }
     if (!(pressed & confirm)) return;
-    if (option_ == 4 || option_ == 5) {
+    if (option_ == 5 || option_ == 6) {
         sound("title info.cursor.done.snd");
-        keysPlayer_ = option_ - 4;
+        keysPlayer_ = option_ - 5;
         option_ = 0;
     } else if (option_ == count - 1) {
         back();
@@ -583,7 +609,7 @@ void Game::stepKeys(uint16_t pressed) {
     } else if (option_ == count - 2) {
         settings.keys[keysPlayer_] = {};
     } else {
-        option_ = 4 + keysPlayer_;
+        option_ = 5 + keysPlayer_;
         keysPlayer_ = -1;
     }
 }
@@ -767,6 +793,7 @@ void Game::drawOptions(Video& video) {
                 {"Time Limit", settings.roundSeconds ? std::to_string(settings.roundSeconds) : "None"},
                 {"Rounds", std::to_string(settings.rounds)},
                 {"Master Volume", std::to_string(settings.volume)},
+                {"Music Volume", std::to_string(settings.musicVolume)},
                 {"Key Config P1", ""},
                 {"Key Config P2", ""},
                 {"Return to Main Menu", ""}};

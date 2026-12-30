@@ -122,3 +122,8 @@ spriteno = 100,0
 start = 0,0
 tile = 1,1
 velocity = -1,0
+
+[Music]
+title.bgm = sound/title_screen.ogg
+select.bgm = sound/menu.ogg
+vs.bgm = sound/menu.ogg

@@ -31,6 +31,16 @@ void Audio::mix(void* user, Uint8* stream, int length) {
     auto* out = reinterpret_cast<int16_t*>(stream);
     size_t count = length / 2;
     int volume = self->volume.load();
+    if (const Music* m = self->music_.get()) {
+        double gain = self->musicGain_ * volume / 100 * self->musicVolume.load() / 100;
+        size_t end = std::min(m->loopEnd, m->frames());
+        for (size_t i = 0; i + 1 < count && self->musicAt_ < end;) {
+            for (int c = 0; c < 2; ++c, ++i)
+                out[i] = static_cast<int16_t>(std::clamp(static_cast<int>(m->samples[self->musicAt_ * 2 + c] * gain),
+                                                         -32768, 32767));
+            if (++self->musicAt_ >= end && self->musicLoop_) self->musicAt_ = m->loopStart;
+        }
+    }
     for (Voice& v : self->voices_) {
         size_t n = std::min(count, v.samples->size() - v.at);
         double left = v.volume * std::min(1.0, 1 - v.pan) * volume / 100;  // samples are interleaved L, R
@@ -67,6 +77,16 @@ const std::vector<int16_t>* Audio::decode(const Sound& sound) {
     }
     SDL_FreeWAV(buffer);
     return &(cache_[key] = std::move(samples));
+}
+
+void Audio::playMusic(std::shared_ptr<const Music> music, bool loop, double gain) {
+    if (!device_) return;
+    SDL_LockAudioDevice(device_);
+    std::swap(music_, music);  // the old music is freed after unlocking, outside the mixer's way
+    musicAt_ = 0;
+    musicLoop_ = loop;
+    musicGain_ = gain;
+    SDL_UnlockAudioDevice(device_);
 }
 
 void Audio::play(const Sound& sound) {

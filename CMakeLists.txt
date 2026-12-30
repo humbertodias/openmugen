@@ -33,8 +33,12 @@ add_library(om_core STATIC
     src/settings.cpp
     src/png.cpp
     src/storyboard.cpp
+    src/music.cpp
+    src/decoders.cpp
     src/fighter_test.cpp)
 target_include_directories(om_core PUBLIC src)
+# The third-party decoders are kept as they come: their warnings are not ours.
+set_source_files_properties(src/decoders.cpp PROPERTIES COMPILE_OPTIONS -w)
 target_compile_options(om_core PUBLIC -Wall -Wextra ${OM_WEB_FLAGS})
 
 add_executable(openmugen

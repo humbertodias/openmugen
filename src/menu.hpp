@@ -45,6 +45,8 @@ public:
     void step(Keys keys);
     void draw(Video& video, bool boxes);
     std::vector<Sound> takeSounds();
+    // The music this screen wants now: system.def's title, select and VS music, the stage's, or the storyboard's.
+    MusicCue music() const;
     bool quitting() const { return quit_; }
     void back();
     // The key configuration screen waits for a key; bindKey gives it, by SDL scancode name.
@@ -99,6 +101,7 @@ private:
                int scale = 1);
 
     Screenpack system_;
+    std::array<MusicCue, 3> menuMusic_;  // [Music] title.bgm, select.bgm, vs.bgm
     Screenpack fight_;
     std::vector<Layer> titleLayers_;
     std::vector<Layer> selectLayers_;

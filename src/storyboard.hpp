@@ -10,6 +10,7 @@
 #include <vector>
 
 #include "formats.hpp"
+#include "music.hpp"
 
 namespace om {
 
@@ -31,6 +32,7 @@ struct Storyboard {
         std::array<int, 3> clearColor{0, 0, 0};  // carried over from the scene before unless given
         std::vector<Layer> layers;
         int endTime = 0;
+        MusicCue music;  // bgm and bgm.loop; a scene without bgm keeps the music of the one before
     };
 
     SpriteFile sprites;

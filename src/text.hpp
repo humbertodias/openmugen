@@ -71,6 +71,11 @@ struct Section {
             if (e.first == key) return e.second;
         return fallback;
     }
+    bool has(const std::string& key) const {
+        for (const auto& e : entries)
+            if (e.first == key) return true;
+        return false;
+    }
 };
 
 inline std::string readFile(const std::filesystem::path& path) {
