@@ -274,12 +274,17 @@ const Stage& Game::arena(const std::filesystem::path& def) {
     return *loaded;
 }
 
+int Game::detailFor(Match& match, const Stage& stage) {
+    double smallest = std::min({stage.unit, match.fighter(0).character.unit, match.fighter(1).character.unit});
+    return std::clamp(static_cast<int>(std::lround(1 / smallest)), 1, 4);
+}
+
 void Game::drawMatch(Video& video, Match& match, const std::string& stage, int ticks, bool boxes) {
     static const Stage plain;
     const Stage* where = &plain;
     for (const std::filesystem::path& def : stages_)
         if (def.stem() == stage || def == stage) where = &arena(def);
-    video.resize(canvasWidth(), canvasHeight());
+    video.resize(canvasWidth(), canvasHeight(), detailFor(match, *where));
     video.beginScene(match.zoom);
     drawScene(video, match, *where, &fight_, ticks, boxes);
     video.endScene();
@@ -720,7 +725,7 @@ void Game::label(Video& video, const std::string& key, const std::string& value,
 }
 
 void Game::draw(Video& video, bool boxes) {
-    video.resize(canvasWidth(), canvasHeight());
+    video.resize(canvasWidth(), canvasHeight(), screen_ == Screen::Fight ? detailFor(*match_, *stage_) : 1);
     switch (screen_) {
         case Screen::Title:
             drawTitle(video);
