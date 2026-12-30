@@ -51,7 +51,7 @@ ctest --test-dir build --output-on-failure
 
 ### Run
 
-Run it from the repository root:
+The engine looks for its `data` folder in the current directory first, then next to the executable, so it also starts from a release package or by double-clicking it:
 
 ```bash
 ./build/openmugen

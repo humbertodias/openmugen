@@ -52,6 +52,10 @@ if(EMSCRIPTEN)
     add_custom_command(TARGET openmugen POST_BUILD
         COMMAND ${CMAKE_COMMAND} -E copy ${CMAKE_CURRENT_SOURCE_DIR}/web/index.html $<TARGET_FILE_DIR:openmugen>/index.html)
 elseif(TARGET SDL2::SDL2)
+    # On Windows SDL.h renames main to SDL_main, which SDL2main calls.
+    if(WIN32 AND TARGET SDL2::SDL2main)
+        target_link_libraries(openmugen PRIVATE SDL2::SDL2main)
+    endif()
     target_link_libraries(openmugen PRIVATE om_core SDL2::SDL2)
 else()
     target_include_directories(openmugen PRIVATE ${SDL2_INCLUDE_DIRS})
