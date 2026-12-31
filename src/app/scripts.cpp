@@ -43,10 +43,11 @@ void Game::runScripts([[maybe_unused]] Video& video) {
     std::vector<SceneScript*> scripts;
     if (screen_ == Screen::Fight) {
         view.camera = match_->camera;
+        view.time = match_->timeLimit > 0 ? (match_->timer + 59) / 60 : -1;
         for (int i = 0; i < match_->players(); ++i) {
             const Fighter& f = match_->fighter(i);
-            view.players.push_back(
-                {f.x, f.y, f.life, static_cast<int>(f.character.constant("data.life", 1000)), f.stateNo});
+            view.players.push_back({f.x, f.y, f.life, static_cast<int>(f.character.constant("data.life", 1000)),
+                                    f.stateNo, f.power, f.powerMax(), f.character.name});
         }
         scripts = {stageScript_.get(), hudScript_.get()};
     } else {

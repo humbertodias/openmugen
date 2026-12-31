@@ -133,7 +133,7 @@ OM_TEST(scene_script) {
         function draw(scene)
             layer("Sky", { x = scene.tick, alpha = 999 })
             layer("floor", { visible = false })
-            text{ text = scene.screen .. " " .. scene.p1.life, x = 160, y = 20, align = 0 }
+            text{ text = scene.screen .. " " .. scene.p1.life .. " " .. scene.p1.name .. " " .. scene.time, x = 160, y = 20, align = 0 }
             box{ x = 1, y = 2, w = scene.width, h = 4, r = 10 }
             if scene.tick == 9 then while true do end end
         end
@@ -141,9 +141,10 @@ OM_TEST(scene_script) {
     om::SceneView view;
     view.screen = "stage";
     view.tick = 5;
-    view.players = {{0, 0, 800, 1000, 0}};
+    view.players = {{0, 0, 800, 1000, 0, 500, 3000, "kfm"}};
+    view.time = 42;
     const om::SceneOutput output = script.draw(view);
-    check(output.texts.size() == 1 && output.texts[0].text == "stage 800" && output.boxes.size() == 1 &&
+    check(output.texts.size() == 1 && output.texts[0].text == "stage 800 kfm 42" && output.boxes.size() == 1 &&
               output.boxes[0].w == 320 && output.boxes[0].color[0] == 10,
           "a scene script draws text and boxes");
     om::Layer sky, floor, wall;

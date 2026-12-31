@@ -53,6 +53,9 @@ struct ScenePlayer {
     int life = 0;
     int lifeMax = 0;
     int state = 0;
+    int power = 0;
+    int powerMax = 0;
+    std::string name;
 };
 
 struct SceneView {
@@ -61,6 +64,7 @@ struct SceneView {
     int width = 320;
     int height = 240;
     double camera = 0;
+    int time = -1;
     std::vector<ScenePlayer> players;
 };
 

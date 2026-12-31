@@ -103,6 +103,7 @@ void push(lua_State* L, const SceneView& view) {
     field(L, "width", view.width);
     field(L, "height", view.height);
     field(L, "camera", view.camera);
+    field(L, "time", view.time);
     for (size_t i = 0; i < view.players.size(); ++i) {
         const ScenePlayer& p = view.players[i];
         lua_newtable(L);
@@ -111,6 +112,10 @@ void push(lua_State* L, const SceneView& view) {
         field(L, "life", p.life);
         field(L, "lifemax", p.lifeMax);
         field(L, "state", p.state);
+        field(L, "power", p.power);
+        field(L, "powermax", p.powerMax);
+        lua_pushstring(L, p.name.c_str());
+        lua_setfield(L, -2, "name");
         lua_setfield(L, -2, ("p" + std::to_string(i + 1)).c_str());
     }
 }

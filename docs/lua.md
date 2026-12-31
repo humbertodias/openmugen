@@ -98,7 +98,7 @@ function draw(scene)
 end
 ```
 
-- `scene` has `screen` (`title`, `select`, `versus`, `options`, `editor` or `fight`), `tick`, `width`, `height` and `camera`. In a fight, `p1`, `p2` and the partners `p3`, `p4` have `x`, `y`, `life`, `lifemax` and `state`.
+- `scene` has `screen` (`title`, `select`, `versus`, `options`, `story`, `editor` or `fight`), `tick`, `width`, `height` and `camera`. In a fight, `p1`, `p2` and the partners `p3`, `p4` have `x`, `y`, `life`, `lifemax`, `power`, `powermax`, `name` and `state`, and `time` is the seconds left (-1 without a limit).
 - `layer(name, {...})` changes the background layers of that name, as in `[BG Mountains]` or `[TitleBG logo]` (the name is `logo`): `x` and `y` are added to its start, and `alpha` (0 to 255), `anim` and `visible` replace its own. It lasts one frame.
 - `text{ text, x, y, align, font, r, g, b }` writes over the screen. `align` is 0 centred, 1 left or -1 right, and `font` is a number from the `[Files]` of `system.def` or `fight.def`.
 - `box{ x, y, w, h, r, g, b, a }` fills a rectangle. `r`, `g` and `b` are 0 and `a` is 255 unless given.
