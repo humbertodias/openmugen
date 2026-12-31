@@ -35,6 +35,7 @@ Player 1 moves with `W` `A` `S` `D`, punches with `U` `I` `O`, kicks with `J` `K
 | [Status and roadmap](docs/status.md) | What works, what is missing and what comes next |
 | [Lua states](docs/lua.md) | Writing a character's states in Lua (optional) |
 | [Testing](docs/testing.md) | Unit tests and the scripted move tests for each fighter |
+| [Architecture](docs/architecture.md) | Libraries and folders, one frame, one match tick, where each file is read |
 | [Contributing](CONTRIBUTING.md) | How to help and the project layout |
 | [Credits](CREDITS.md) | Contributors, project history and third-party content |
 | [Changelog](CHANGELOG.md) | Changes by year |

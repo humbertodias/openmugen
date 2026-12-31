@@ -3,7 +3,17 @@
 Pull requests are welcome!  
 If you find a bug or have a feature suggestion, feel free to [open an issue](https://github.com/humbertodias/openmugen/issues).
 
-To build the engine, see [Building and running](docs/building.md). To run and write tests, see [Testing](docs/testing.md).
+To build the engine, see [Building and running](docs/building.md). To run and write tests, see [Testing](docs/testing.md). For how the code fits together, see [Architecture](docs/architecture.md).
+
+## Pull requests
+
+- One feature or fix per pull request, on a branch of its own.
+- Update [`CHANGELOG.md`](CHANGELOG.md) and, when what works changes, [`docs/status.md`](docs/status.md) in the same pull request.
+- Run `ctest --test-dir build` before pushing. A new controller, trigger or file format gets a unit test area (see [Testing](docs/testing.md)); a new move or behavior of a character, a case in its `tests/fighters/*.test`.
+- CI builds and tests on Linux, macOS and Windows, with sanitizers, warnings as errors and a format check, and builds the web version. It must pass before merging.
+- Commit messages: a short summary in the imperative ("Add", "Fix", "Move"), then what changed and why.
+- The graphics and sounds in `data` that the engine ships (interface, fonts, stage, sparks, common sounds) are made by [`tools/make_assets.py`](tools/make_assets.py): change the script and run it, rather than editing the files.
+- Only add content you may share: your own, or under a license that allows it, with its credits in [`CREDITS.md`](CREDITS.md).
 
 ## Project layout
 
