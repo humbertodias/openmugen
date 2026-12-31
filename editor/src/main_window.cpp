@@ -107,6 +107,8 @@ void MainWindow::buildUi() {
     auto* editing = new QHBoxLayout;
     editing->addWidget(button(tr("Insert element"), "insertElement", &MainWindow::insertElement));
     editing->addWidget(button(tr("Remove element"), "removeElement", &MainWindow::removeElement));
+    editing->addWidget(button(tr("Move up"), "moveElementUp", [this] { moveElement(false); }));
+    editing->addWidget(button(tr("Move down"), "moveElementDown", [this] { moveElement(true); }));
     editing->addSpacing(12);
     editing->addWidget(button(tr("Add body box"), "addBodyBox", [this] { addBox(false); }));
     editing->addWidget(button(tr("Add attack box"), "addAttackBox", [this] { addBox(true); }));
@@ -435,6 +437,21 @@ void MainWindow::removeElement() {
     size_t line = actions_[current_].elementLines[element];
     edit(tr("Remove element"), [&](AirDocument& doc) { doc.removeElement(line); });
     setTick(current_ >= 0 && element > 0 ? actions_[current_].animation.startOf(element - 1) : 0);
+}
+
+void MainWindow::moveElement(bool down) {
+    int element = currentElement();
+    if (element < 0) return;
+    size_t line = actions_[current_].elementLines[element];
+    int frames = static_cast<int>(actions_[current_].animation.frames.size());
+    int to = down ? element + 1 : element - 1;
+    if (to < 0 || to >= frames) return;
+    bool moved = false;  // refused, the element stays where it was, and the status bar says why
+    edit(down ? tr("Move element down") : tr("Move element up"), [&](AirDocument& doc) {
+        doc.moveElement(line, down);
+        moved = true;
+    });
+    setTick(actions_[current_].animation.startOf(moved ? to : element));
 }
 
 void MainWindow::addBox(bool attack) {

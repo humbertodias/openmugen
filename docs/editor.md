@@ -32,6 +32,7 @@ Open a character's `.def` (`File > Open character`, or on the command line). Its
 | Drag the sprite | Move the element shown (its x and y) |
 | Click a box, drag it | Choose a box and move it; drag a corner to resize it |
 | Insert element, Remove element | Add a copy of the element shown after it, or remove it with its own boxes |
+| Move up, Move down | Swap the element shown with the one before or after it, each with its own boxes. A swap that would change more than their order is refused, with the reason in the status bar: default boxes or a `Loopstart` between them would then apply to other elements |
 | Add body box, Add attack box | Add a box to the element shown: to the default boxes when it uses them, so to every element sharing them, otherwise to its own, which it gets if it has none |
 | Remove box | Remove the box chosen |
 | Own boxes | Copy the default boxes the element shows into a block of its own, written just before it, to edit them for it alone; the game reads the same boxes until one is changed |
@@ -47,7 +48,7 @@ A value that would break the line, such as one with a comma, is refused and the 
 
 ## What it doesn't do yet
 
-- Choosing where a new element or action goes.
+- Choosing where a new action goes (it is added at the end of the file).
 - Subtractive blending in the preview (drawn as normal).
 - The character's other files: DEF, CNS, CMD, SFF and SND.
 - Linux, Windows and web builds are not tested yet: only macOS with Homebrew's Qt.
