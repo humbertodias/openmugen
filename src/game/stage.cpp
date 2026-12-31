@@ -13,14 +13,14 @@ Layer parseLayer(const Section& s) {
         return numberAt(splitList(s.get(key)), index, fallback);
     };
     Layer layer;
-    layer.group = static_cast<int>(number("spriteno", 0, 0));
-    layer.number = static_cast<int>(number("spriteno", 1, 0));
+    layer.group = toInt(number("spriteno", 0, 0));
+    layer.number = toInt(number("spriteno", 1, 0));
     layer.startX = number("start", 0, 0);
     layer.startY = number("start", 1, 0);
     layer.deltaX = number("delta", 0, 1);
     layer.deltaY = number("delta", 1, 1);
-    layer.tileX = static_cast<int>(number("tile", 0, 0));
-    layer.tileY = static_cast<int>(number("tile", 1, 0));
+    layer.tileX = toInt(number("tile", 0, 0));
+    layer.tileY = toInt(number("tile", 1, 0));
     layer.widthTop = number("width", 0, 0);
     layer.widthBottom = number("width", 1, 0);
     layer.velocityX = number("velocity", 0, 0);
@@ -40,7 +40,7 @@ Layer parseLayer(const Section& s) {
         layer.alpha = static_cast<int>(std::min(255.0, number("alpha", 0, 255)));
         layer.masked = true;
     }
-    layer.anim = static_cast<int>(number("actionno", 0, -1));
+    layer.anim = toInt(number("actionno", 0, -1));
     layer.front = number("layerno", 0, 0) != 0;
     layer.windowed = !s.get("window").empty();
     for (size_t i = 0; i < 4; ++i) layer.window[i] = number("window", i, layer.window[i]);
@@ -68,9 +68,9 @@ void Stage::load(const std::filesystem::path& def) {
         }
         if (s.title == "shadow") {
             shadowScale = number(s, "yscale", 0, shadowScale);
-            shadowAlpha = static_cast<int>(number(s, "intensity", 0, shadowAlpha));
+            shadowAlpha = toInt(number(s, "intensity", 0, shadowAlpha));
         }
-        if (s.title == "reflection") reflection = static_cast<int>(number(s, "intensity", 0, 0));
+        if (s.title == "reflection") reflection = toInt(number(s, "intensity", 0, 0));
         if (s.title == "info") name = unquote(s.get("name", name));
         if (s.title == "camera") {
             bounds.left = number(s, "boundleft", 0, bounds.left);

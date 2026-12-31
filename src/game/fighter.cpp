@@ -625,51 +625,51 @@ HitDef Fighter::readHitDef(const Controller& c) {
     d.attr = text(c, "attr");
     d.guardFlag = text(c, "guardflag");
     if (c.params.count("hitflag")) d.hitFlag = text(c, "hitflag");
-    d.damage = static_cast<int>(number(c, "damage", 0, 0));
-    d.guardDamage = static_cast<int>(number(c, "damage", 1, 0));
-    d.pauseSelf = static_cast<int>(number(c, "pausetime", 0, 0));
-    d.pauseOther = static_cast<int>(number(c, "pausetime", 1, 0));
-    d.groundHitTime = static_cast<int>(number(c, "ground.hittime", 0, 0));
-    d.slideTime = static_cast<int>(number(c, "ground.slidetime", 0, 0));
-    d.airHitTime = static_cast<int>(number(c, "air.hittime", 0, 20));
+    d.damage = toInt(number(c, "damage", 0, 0));
+    d.guardDamage = toInt(number(c, "damage", 1, 0));
+    d.pauseSelf = toInt(number(c, "pausetime", 0, 0));
+    d.pauseOther = toInt(number(c, "pausetime", 1, 0));
+    d.groundHitTime = toInt(number(c, "ground.hittime", 0, 0));
+    d.slideTime = toInt(number(c, "ground.slidetime", 0, 0));
+    d.airHitTime = toInt(number(c, "air.hittime", 0, 20));
     // Velocities and offsets in world pixels, so the victim gets them whatever its own units.
     d.groundVelX = distance(c, "ground.velocity", 0, 0);
     d.groundVelY = distance(c, "ground.velocity", 1, 0);
     d.airVelX = distance(c, "air.velocity", 0, 0);
     d.airVelY = distance(c, "air.velocity", 1, 0);
     d.guardVelX = c.params.count("guard.velocity") ? distance(c, "guard.velocity", 0, 0) : d.groundVelX;
-    d.guardHitTime = static_cast<int>(number(c, "guard.hittime", 0, d.groundHitTime));
-    d.guardSlideTime = static_cast<int>(number(c, "guard.slidetime", 0, d.guardHitTime));
-    d.guardCtrlTime = static_cast<int>(number(c, "guard.ctrltime", 0, d.guardSlideTime));
-    d.airGuardCtrlTime = static_cast<int>(number(c, "airguard.ctrltime", 0, d.guardCtrlTime));
+    d.guardHitTime = toInt(number(c, "guard.hittime", 0, d.groundHitTime));
+    d.guardSlideTime = toInt(number(c, "guard.slidetime", 0, d.guardHitTime));
+    d.guardCtrlTime = toInt(number(c, "guard.ctrltime", 0, d.guardSlideTime));
+    d.airGuardCtrlTime = toInt(number(c, "airguard.ctrltime", 0, d.guardCtrlTime));
     std::string anim = lower(text(c, "animtype"));
     d.animType = anim.empty() ? 0 : anim[0] == 'm' ? 1 : anim[0] == 'l' ? 0 : 2;
     std::string ground = lower(text(c, "ground.type"));
     d.groundType = ground.empty() ? 1 : ground[0] == 'l' ? 2 : ground[0] == 't' ? 3 : 1;
     d.fall = number(c, "fall", 0, 0) != 0;
-    d.hitSoundGroup = static_cast<int>(number(c, "hitsound", 0, -1));
-    d.hitSoundNumber = static_cast<int>(number(c, "hitsound", 1, 0));
-    d.guardSoundGroup = static_cast<int>(number(c, "guardsound", 0, -1));
-    d.guardSoundNumber = static_cast<int>(number(c, "guardsound", 1, 0));
+    d.hitSoundGroup = toInt(number(c, "hitsound", 0, -1));
+    d.hitSoundNumber = toInt(number(c, "hitsound", 1, 0));
+    d.guardSoundGroup = toInt(number(c, "guardsound", 0, -1));
+    d.guardSoundNumber = toInt(number(c, "guardsound", 1, 0));
     d.sparkX = distance(c, "sparkxy", 0, 0);
     d.sparkY = distance(c, "sparkxy", 1, 0);
-    d.p1State = static_cast<int>(number(c, "p1stateno", 0, -1));
-    d.p2State = static_cast<int>(number(c, "p2stateno", 0, -1));
+    d.p1State = toInt(number(c, "p1stateno", 0, -1));
+    d.p2State = toInt(number(c, "p2stateno", 0, -1));
     d.fallVelY = distance(c, "fall.yvelocity", 0, -4.5);
     d.fallKeepX = !c.params.count("fall.xvelocity");
     d.fallVelX = distance(c, "fall.xvelocity", 0, 0);
-    d.fallDamage = static_cast<int>(number(c, "fall.damage", 0, 0));
+    d.fallDamage = toInt(number(c, "fall.damage", 0, 0));
     d.yaccel = c.params.count("yaccel") ? distance(c, "yaccel", 0, 0) : -1;
     d.fallRecover = number(c, "fall.recover", 0, 1) != 0;
-    d.fallRecoverTime = static_cast<int>(number(c, "fall.recovertime", 0, -1));
+    d.fallRecoverTime = toInt(number(c, "fall.recovertime", 0, -1));
     auto resource = [&](const char* key, int& group, int& sample, bool& own) {
         std::string raw = trim(text(c, key));
         if (raw.empty()) return;
         own = raw[0] == 'S' || raw[0] == 's';
         if (own || raw[0] == 'F' || raw[0] == 'f') raw = raw.substr(1);
         auto list = splitList(raw);
-        group = static_cast<int>(numberAt(list, 0, -1));
-        sample = static_cast<int>(numberAt(list, 1, 0));
+        group = toInt(numberAt(list, 0, -1));
+        sample = toInt(numberAt(list, 1, 0));
     };
     resource("hitsound", d.hitSoundGroup, d.hitSoundNumber, d.hitSoundOwn);
     resource("guardsound", d.guardSoundGroup, d.guardSoundNumber, d.guardSoundOwn);
@@ -682,7 +682,7 @@ HitDef Fighter::readHitDef(const Controller& c) {
     d.spark = spark("sparkno", "data.sparkno", 2);
     d.guardSpark = spark("guard.sparkno", "data.guard.sparkno", 40);
     d.juggle = juggle;
-    d.priority = static_cast<int>(number(c, "priority", 0, 4));
+    d.priority = toInt(number(c, "priority", 0, 4));
     std::string priorityType = lower(trim(text(c, "priority")));
     size_t comma = priorityType.find(',');
     priorityType = comma == std::string::npos ? "" : trim(priorityType.substr(comma + 1));
@@ -693,7 +693,7 @@ HitDef Fighter::readHitDef(const Controller& c) {
 void Fighter::execute(const Controller& c) {
     const std::string& type = c.type;
     auto has = [&](const char* key) { return c.params.count(key) != 0; };
-    auto integer = [&](const char* key, int fallback) { return static_cast<int>(number(c, key, 0, fallback)); };
+    auto integer = [&](const char* key, int fallback) { return toInt(number(c, key, 0, fallback)); };
 
     if (type == "changestate" || type == "selfstate") {
         int wanted = integer("value", stateNo);
@@ -731,11 +731,11 @@ void Fighter::execute(const Controller& c) {
         if (raw[0] == 'F' || raw[0] == 'f' || raw[0] == 'S' || raw[0] == 's') {
             auto list = splitList(raw.substr(1));
             if (raw[0] == 'F' || raw[0] == 'f') s.owner = events.common;
-            s.group = static_cast<int>(numberAt(list, 0, 0));
-            s.number = static_cast<int>(numberAt(list, 1, 0));
+            s.group = toInt(numberAt(list, 0, 0));
+            s.number = toInt(numberAt(list, 1, 0));
         } else {
-            s.group = static_cast<int>(number(c, "value", 0, 0));
-            s.number = static_cast<int>(number(c, "value", 1, 0));
+            s.group = toInt(number(c, "value", 0, 0));
+            s.number = toInt(number(c, "value", 1, 0));
         }
         if (!s.owner) return;
         s.player = this;
@@ -842,11 +842,11 @@ void Fighter::execute(const Controller& c) {
         PalFx fx;
         fx.time = integer("time", 0);
         for (int i = 0; i < 3; ++i) {
-            fx.add[i] = static_cast<int>(number(c, "add", i, 0));
-            fx.mul[i] = static_cast<int>(number(c, "mul", i, 256));
-            fx.sinAdd[i] = static_cast<int>(number(c, "sinadd", i, 0));
+            fx.add[i] = toInt(number(c, "add", i, 0));
+            fx.mul[i] = toInt(number(c, "mul", i, 256));
+            fx.sinAdd[i] = toInt(number(c, "sinadd", i, 0));
         }
-        fx.period = static_cast<int>(number(c, "sinadd", 3, 0));
+        fx.period = toInt(number(c, "sinadd", 3, 0));
         fx.color = integer("color", 256);
         fx.invert = integer("invertall", 0) != 0;
         (type == "palfx" ? palFx : type == "allpalfx" ? events.allPalFx : events.bgPalFx) = fx;
@@ -877,7 +877,7 @@ void Fighter::execute(const Controller& c) {
             if (has("anim")) {
                 std::string raw = trim(text(c, "anim"));
                 e.common = !raw.empty() && (raw[0] == 'F' || raw[0] == 'f');
-                if (e.common) e.anim = static_cast<int>(numberAt(splitList(raw.substr(1)), 0, 0));
+                if (e.common) e.anim = toInt(numberAt(splitList(raw.substr(1)), 0, 0));
                 else e.anim = integer("anim", 0);
             }
             if (fresh) e.id = integer("id", -1);
@@ -887,8 +887,8 @@ void Fighter::execute(const Controller& c) {
                 int side = integer("facing", 1) < 0 ? -1 : 1;
                 double px = number(c, "pos", 0, 0);
                 double py = number(c, "pos", 1, 0);
-                int rx = static_cast<int>(number(c, "random", 0, 0));
-                int ry = static_cast<int>(number(c, "random", 1, 0));
+                int rx = toInt(number(c, "random", 0, 0));
+                int ry = toInt(number(c, "random", 1, 0));
                 if (rx > 0) px += randomBelow(rx + 1) - rx / 2.0;
                 if (ry > 0) py += randomBelow(ry + 1) - ry / 2.0;
                 px *= unit();
@@ -938,7 +938,7 @@ void Fighter::execute(const Controller& c) {
             if (given("trans")) {
                 std::string kind = lower(trim(text(c, "trans")));
                 e.trans = kind.rfind("add", 0) == 0 ? 'A' : kind.rfind("sub", 0) == 0 ? 'S' : 'N';
-                e.alpha = kind == "add1" ? 128 : static_cast<int>(number(c, "alpha", 0, 256));
+                e.alpha = kind == "add1" ? 128 : toInt(number(c, "alpha", 0, 256));
             }
         };
         if (fresh) {
@@ -1062,18 +1062,18 @@ void Fighter::execute(const Controller& c) {
     } else if (type == "reversaldef") {
         Reversal r;
         r.attr = text(c, "reversal.attr");
-        r.p1State = static_cast<int>(number(c, "p1stateno", 0, -1));
-        r.p2State = static_cast<int>(number(c, "p2stateno", 0, -1));
-        r.pauseSelf = static_cast<int>(number(c, "pausetime", 0, 0));
-        r.pauseOther = static_cast<int>(number(c, "pausetime", 1, 0));
-        r.spark = static_cast<int>(number(c, "sparkno", 0, -1));
+        r.p1State = toInt(number(c, "p1stateno", 0, -1));
+        r.p2State = toInt(number(c, "p2stateno", 0, -1));
+        r.pauseSelf = toInt(number(c, "pausetime", 0, 0));
+        r.pauseOther = toInt(number(c, "pausetime", 1, 0));
+        r.spark = toInt(number(c, "sparkno", 0, -1));
         std::string sound = trim(text(c, "hitsound"));
         if (!sound.empty()) {
             r.soundOwn = sound[0] == 'S' || sound[0] == 's';
             if (r.soundOwn || sound[0] == 'F' || sound[0] == 'f') sound = sound.substr(1);
             auto list = splitList(sound);
-            r.soundGroup = static_cast<int>(numberAt(list, 0, -1));
-            r.soundNumber = static_cast<int>(numberAt(list, 1, 0));
+            r.soundGroup = toInt(numberAt(list, 0, -1));
+            r.soundNumber = toInt(numberAt(list, 1, 0));
         }
         reversal = r;
         reversalActive = true;
@@ -1091,9 +1091,9 @@ void Fighter::execute(const Controller& c) {
         attackMul = number(c, "value", 0, 1);
     } else if (type == "varrandom") {
         size_t given = has("range") ? splitList(text(c, "range")).size() : 0;
-        int low = given >= 2 ? static_cast<int>(number(c, "range", 0, 0)) : 0;
-        int high = given >= 2   ? static_cast<int>(number(c, "range", 1, 1000))
-                   : given == 1 ? static_cast<int>(number(c, "range", 0, 1000))
+        int low = given >= 2 ? toInt(number(c, "range", 0, 0)) : 0;
+        int high = given >= 2   ? toInt(number(c, "range", 1, 1000))
+                   : given == 1 ? toInt(number(c, "range", 0, 1000))
                                 : 1000;
         if (high < low) std::swap(low, high);
         vars[integer("v", 0)] = Value::of(low + randomBelow(high - low + 1));
@@ -1115,15 +1115,15 @@ void Fighter::execute(const Controller& c) {
     } else if (type == "trans") {
         std::string kind = lower(trim(text(c, "trans")));
         trans = kind.rfind("add", 0) == 0 ? 'A' : kind.rfind("sub", 0) == 0 ? 'S' : 'N';
-        transAlpha = kind == "add1" ? 128 : static_cast<int>(number(c, "alpha", 0, 256));
+        transAlpha = kind == "add1" ? 128 : toInt(number(c, "alpha", 0, 256));
     } else if (type == "offset") {
         offsetX = distance(c, "x", 0, 0);
         offsetY = distance(c, "y", 0, 0);
     } else if (type == "envcolor") {
         events.envColor.time = integer("time", 1);
-        events.envColor.red = static_cast<int>(number(c, "value", 0, 255));
-        events.envColor.green = static_cast<int>(number(c, "value", 1, 255));
-        events.envColor.blue = static_cast<int>(number(c, "value", 2, 255));
+        events.envColor.red = toInt(number(c, "value", 0, 255));
+        events.envColor.green = toInt(number(c, "value", 1, 255));
+        events.envColor.blue = toInt(number(c, "value", 2, 255));
         events.envColor.under = integer("under", 0) != 0;
     } else if (type == "makedust") {
         if (time % std::max(1, integer("spacing", 1)) == 0) {

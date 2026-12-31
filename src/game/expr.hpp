@@ -8,6 +8,8 @@
 #include <string>
 #include <vector>
 
+#include "integer.hpp"
+
 namespace om {
 
 struct Value {
@@ -18,7 +20,7 @@ struct Value {
     static Value of(bool b) { return {b ? 1.0 : 0.0, true}; }
     static Value real(double d) { return {d, false}; }
     bool truth() const { return v != 0; }
-    int toInt() const { return static_cast<int>(v); }
+    int toInt() const { return om::toInt(v); }
 };
 
 struct Context {

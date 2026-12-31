@@ -121,6 +121,8 @@ Music decodeMusic(const std::string& bytes, long loopStart, long loopEnd) {
     else if (looksLikeMp3(bytes)) pcm = readMp3(bytes);
     else throw std::runtime_error("not a WAV, MP3 or Ogg Vorbis file");
     if (pcm.rate <= 0 || pcm.channels <= 0) throw std::runtime_error("music without a sample rate");
+    // Real music is 8 to 96 kHz. A rate far below would make the resampling below ask for a huge buffer.
+    if (pcm.rate < 4000 || pcm.rate > 192000) throw std::runtime_error("unsupported music sample rate");
     // To stereo at musicRate, by linear interpolation; mono is doubled, channels past the second dropped.
     size_t inFrames = pcm.samples.size() / pcm.channels;
     double step = static_cast<double>(pcm.rate) / musicRate;

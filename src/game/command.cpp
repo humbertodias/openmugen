@@ -4,6 +4,8 @@
 
 #include "command.hpp"
 
+#include <algorithm>
+
 #include "text.hpp"
 
 namespace om {
@@ -46,7 +48,8 @@ Command parseCommand(const std::string& name, const std::string& text, int time,
             else if (c == '~') {
                 step.release = true;
                 while (i + 1 < part.size() && std::isdigit(static_cast<unsigned char>(part[i + 1])))
-                    step.charge = step.charge * 10 + (part[++i] - '0');
+                    // Capped well above any match's length, so a long run of digits can't overflow.
+                    step.charge = std::min(step.charge * 10 + (part[++i] - '0'), 1 << 20);
             } else if (c != ' ') break;
             ++i;
         }
