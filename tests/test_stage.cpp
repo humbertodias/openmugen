@@ -4,11 +4,11 @@
 #include <filesystem>
 #include <fstream>
 
-#include "character.hpp"
+#include <mugen/formats/text.hpp>
+#include <mugen/game/character.hpp>
+#include <mugen/game/match.hpp>
+#include <mugen/game/stage.hpp>
 #include "harness.hpp"
-#include "match.hpp"
-#include "stage.hpp"
-#include "text.hpp"
 
 // Stage layers: masks, blending and the front layer.
 OM_TEST(stage_layers) {

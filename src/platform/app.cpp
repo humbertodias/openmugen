@@ -10,10 +10,10 @@
 #include <iostream>
 #include <stdexcept>
 
+#include <mugen/formats/text.hpp>
+#include <mugen/game/random.hpp>
 #include "debug.hpp"
 #include "input.hpp"
-#include "random.hpp"
-#include "text.hpp"
 
 namespace om {
 

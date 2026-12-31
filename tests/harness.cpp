@@ -11,8 +11,8 @@
 #include <string>
 #include <vector>
 
-#include "match.hpp"
-#include "random.hpp"
+#include <mugen/game/match.hpp>
+#include <mugen/game/random.hpp>
 
 namespace om_tests {
 

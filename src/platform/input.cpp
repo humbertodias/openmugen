@@ -4,8 +4,8 @@
 
 #include <cstdlib>
 
-#include "command.hpp"
-#include "text.hpp"
+#include <mugen/formats/text.hpp>
+#include <mugen/game/command.hpp>
 
 namespace om {
 

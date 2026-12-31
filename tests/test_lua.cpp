@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: MIT
 
-#include "character.hpp"
+#include <mugen/formats/text.hpp>
+#include <mugen/game/character.hpp>
+#include <mugen/game/match.hpp>
 #include "harness.hpp"
-#include "match.hpp"
-#include "text.hpp"
 
 #ifdef OM_LUA
 

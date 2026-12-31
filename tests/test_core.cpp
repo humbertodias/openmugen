@@ -8,19 +8,19 @@
 #include <stdexcept>
 #include <string>
 
-#include "command.hpp"
-#include "expr.hpp"
-#include "formats.hpp"
+#include <mugen/formats/formats.hpp>
+#include <mugen/formats/integer.hpp>
+#include <mugen/formats/music.hpp>
+#include <mugen/formats/png.hpp>
+#include <mugen/formats/text.hpp>
+#include <mugen/game/command.hpp>
+#include <mugen/game/expr.hpp>
+#include <mugen/game/palfx.hpp>
+#include <mugen/game/random.hpp>
+#include <mugen/screens/screenpack.hpp>
 #include "grid.hpp"
 #include "harness.hpp"
-#include "integer.hpp"
-#include "music.hpp"
-#include "palfx.hpp"
-#include "png.hpp"
-#include "random.hpp"
-#include "screenpack.hpp"
 #include "settings.hpp"
-#include "text.hpp"
 
 namespace {
 

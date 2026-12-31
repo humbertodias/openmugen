@@ -21,9 +21,11 @@ To build the engine, see [Building and running](docs/building.md). To run and wr
 
 | Folder  | Contents |
 |---------|----------|
-| `src/formats`  | File formats: SFF, PNG, AIR, SND, music, and the INI reader (`text.hpp`) |
-| `src/game`     | The fight: characters, fighters, match, CNS expressions and commands, stages |
-| `src/ui`       | Screens: title, menus, select, VS, rounds, screenpack, storyboards, drawing a match |
+| `libmugen/formats` | File formats: SFF, PNG, AIR, SND, music, and the INI reader (`text.hpp`) |
+| `libmugen/game`    | The fight: characters, fighters, match, CNS expressions and commands, stages |
+| `libmugen/screens` | Screenpack (`system.def`, `fight.def`, FNT) and storyboards |
+| `libmugen/testing` | The scripted fighter tests (`.test` files) |
+| `src/app`      | Screens: title, menus, select, VS, rounds, drawing a match, debug panel, options file |
 | `src/platform` | SDL: window and video, audio, input, the app loop and `main` |
 | `data`  | Common states, commands, interface, stage, sounds and the sample character (Kung Fu Man, by Elecbyte, see its [readme](data/kfm/readme.txt)) |
 | `audio` | Source audio clips, see the [credits](audio/CREDITS.md) |
@@ -37,7 +39,8 @@ Code follows `.clang-format`, checked in CI with clang-format 23.1.8. Other vers
 
 ```bash
 pip install clang-format==23.1.8   # or brew install clang-format, if it is that version
-git ls-files 'src/*.cpp' 'src/*.hpp' 'tests/*.cpp' 'tests/*.hpp' | grep -v '^src/formats/decoders.cpp$' | xargs clang-format -i
+git ls-files 'libmugen/*.cpp' 'libmugen/*.hpp' 'src/*.cpp' 'src/*.hpp' 'tests/*.cpp' 'tests/*.hpp' \
+  | grep -v '^libmugen/formats/src/decoders.cpp$' | xargs clang-format -i
 ```
 
 Warnings fail the CI build (`-DCMAKE_COMPILE_WARNING_AS_ERROR=ON`); local builds only show them.
