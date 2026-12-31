@@ -20,7 +20,7 @@ int main(int argc, char** argv) {
     QCommandLineOption action("action", "The action to show.", "n");
     QCommandLineOption tick("tick", "The tick of the action to show, paused.", "t");
     QCommandLineOption palette("palette", "The palette to show the character in.", "n");
-    QCommandLineOption tab("tab", "The tab to show: animations, character, states or commands.", "name");
+    QCommandLineOption tab("tab", "The tab to show: animations, character, states, commands or constants.", "name");
     QCommandLineOption state("state", "The statedef to show in the States tab.", "n");
     QCommandLineOption screenshot("screenshot", "Draw the window to this PNG and quit.", "file");
     parser.addOptions({action, tick, palette, tab, state, screenshot});

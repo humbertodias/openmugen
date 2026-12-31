@@ -32,6 +32,7 @@
 #include <stdexcept>
 
 #include "commands_page.hpp"
+#include "constants_page.hpp"
 #include "preview.hpp"
 #include "states_page.hpp"
 #include "text_files.hpp"
@@ -190,6 +191,11 @@ void MainWindow::buildUi() {
             [this](const QString& text) { statusBar()->showMessage(text, 6000); });
     connect(commands_, &CommandsPage::edited, this, [this] { tabs_->setCurrentWidget(commands_); });
     tabs_->addTab(commands_, tr("Commands"));
+    constants_ = new ConstantsPage(sources_, &undo_);
+    connect(constants_, &ConstantsPage::message, this,
+            [this](const QString& text) { statusBar()->showMessage(text, 6000); });
+    connect(constants_, &ConstantsPage::edited, this, [this] { tabs_->setCurrentWidget(constants_); });
+    tabs_->addTab(constants_, tr("Constants"));
     setCentralWidget(tabs_);
     resize(1100, 760);
 }
@@ -228,6 +234,7 @@ bool MainWindow::openCharacter(const QString& def) {
     fillCharacter();
     states_->open();
     commands_->open(files_.cmd.empty() ? -1 : sources_->find(files_.cmd));
+    constants_->open();
     refresh();
     if (!actions_.empty()) actionList_->setCurrentRow(0);
     statusBar()->showMessage(textOf(files_.anim));
@@ -772,7 +779,11 @@ void MainWindow::showState(int number) {
 }
 
 void MainWindow::showTab(const QString& name) {
-    tabs_->setCurrentIndex(name == "character" ? 1 : name == "states" ? 2 : name == "commands" ? 3 : 0);
+    tabs_->setCurrentIndex(name == "character"   ? 1
+                           : name == "states"    ? 2
+                           : name == "commands"  ? 3
+                           : name == "constants" ? 4
+                                                 : 0);
 }
 
 }

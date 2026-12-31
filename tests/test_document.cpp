@@ -12,6 +12,7 @@
 
 #include <mugen/document/air.hpp>
 #include <mugen/document/commands.hpp>
+#include <mugen/document/constants.hpp>
 #include <mugen/document/ini.hpp>
 #include <mugen/document/states.hpp>
 #include <mugen/formats/formats.hpp>
@@ -678,4 +679,105 @@ OM_TEST(commands_documents) {
     check(throws([&] { doc.set(1, "time", "3"); }) && throws([&] { doc.set(header, "command", "a; b"); }) &&
               throws([&] { doc.removeCommand(0); }) && doc.text() == text,
           "commands documents refuse edits on other lines, and values with ';', changing nothing");
+}
+
+// The constants: the [Data], [Size], [Velocity] and [Movement] entries as Character::loadStates reads them.
+namespace {
+
+// The constants the game keeps from a file: the first of each key.
+std::map<std::string, std::string> keptConstants(const om::IniDocument& doc) {
+    std::map<std::string, std::string> out;
+    for (const auto& entry : om::constantEntries(doc)) out.emplace(entry.key, entry.value);
+    return out;
+}
+
+std::map<std::string, std::string> engineConstantsOf(const std::filesystem::path& file) {
+    om::Character character;
+    character.loadStates(file);
+    return character.constants;
+}
+
+std::map<std::string, std::string> engineConstantsOfText(const std::string& text) {
+    std::filesystem::path file = std::filesystem::temp_directory_path() / "om_constants_document.cns";
+    om::IniDocument::parse(text).save(file);
+    auto out = engineConstantsOf(file);
+    std::filesystem::remove(file);
+    return out;
+}
+
+}
+
+OM_TEST(constants_documents) {
+    int files = 0, constants = 0;
+    bool same = true;
+    for (const char* folder : {"data", "tests"})
+        for (const auto& item : std::filesystem::recursive_directory_iterator(folder)) {
+            std::string extension = om::lower(item.path().extension().string());
+            if (!item.is_regular_file() || (extension != ".cns" && extension != ".st" && extension != ".cmd")) continue;
+            ++files;
+            auto kept = keptConstants(om::IniDocument::load(item.path()));
+            constants += static_cast<int>(kept.size());
+            if (kept != engineConstantsOf(item.path())) {
+                same = false;
+                std::printf("     read otherwise: %s\n", item.path().generic_string().c_str());
+            }
+        }
+    std::printf("     %d files, %d constants\n", files, constants);
+    check(files >= 4 && constants > 40, "constants documents found the data's CNS, ST and CMD files and constants");
+    check(same, "constants documents read every file's constants as Character::loadStates does");
+
+    // Odd files, read by the engine itself.
+    bool odd = true;
+    for (const std::string& text :
+         {std::string("[data]\nLife = 900\nlife = 800\n[Data]\nlife = 700\nattack = 90\n"),
+          std::string("[Statedef 0]\ntype = S\n[Size] ; size\nxscale = 1 ; a comment\n[State 0, x]\ntype = Null\n"
+                      "[Velocity]\nwalk.fwd = 2.4, 0\nrun.back = -4.5,-3.8\n"),
+          std::string("life = 5\n[Movement]\nyaccel = .44\nnovalue\nempty =\n[Datas]\nlife = 1\n[Data2]\n")}) {
+        if (keptConstants(om::IniDocument::parse(text)) != engineConstantsOfText(text)) {
+            odd = false;
+            std::printf("     read otherwise:\n%s\n", text.c_str());
+        }
+    }
+    check(odd, "constants documents read odd files as the engine does");
+
+    const std::string text =
+        "; kfm\n[Data]\nlife = 1000 ; life\nattack = 100\n\n; sizes\n[Size]\nxscale = 1\n\n"
+        "[Statedef 0]\ntype = S\n";
+    om::IniDocument doc = om::IniDocument::parse(text);
+    size_t line = om::setConstant(doc, "Data.Life", "900");
+    check(line == 2 && doc.lines()[2].text == "life = 900 ; life" &&
+              engineConstantsOfText(doc.text())["data.life"] == "900",
+          "constants documents change a constant in place, keeping its comment");
+    line = om::setConstant(doc, "data.defence", "120");
+    check(line == 4 && doc.lines()[4].text == "defence = 120" &&
+              engineConstantsOfText(doc.text())["data.defence"] == "120",
+          "constants documents add a constant after its section's last entry");
+    line = om::setConstant(doc, "velocity.walk.fwd", "2.4,0");
+    check(doc.text().find("xscale = 1\n\n[Velocity]\nwalk.fwd = 2.4,0\n\n[Statedef 0]") != std::string::npos &&
+              doc.lines()[line].text == "walk.fwd = 2.4,0" &&
+              engineConstantsOfText(doc.text())["velocity.walk.fwd"] == "2.4,0",
+          "constants documents add a section after the last constants section");
+    om::IniDocument bare = om::IniDocument::parse("; states\n[Statedef 0]\ntype = S\n");
+    om::setConstant(bare, "movement.yaccel", ".5");
+    check(bare.text() == "[Movement]\nyaccel = .5\n\n; states\n[Statedef 0]\ntype = S\n" &&
+              engineConstantsOfText(bare.text())["movement.yaccel"] == ".5",
+          "constants documents add a section before the first one, and its comments, in a file without constants");
+    om::IniDocument empty = om::IniDocument::parse("");
+    om::setConstant(empty, "size.xscale", "2");
+    check(engineConstantsOfText(empty.text()) == std::map<std::string, std::string>{{"size.xscale", "2"}},
+          "constants documents add a section to an empty file");
+    std::string before = doc.text();
+    check(throws([&] { om::setConstant(doc, "states.life", "1"); }) &&
+              throws([&] { om::setConstant(doc, "data.", "1"); }) &&
+              throws([&] { om::setConstant(doc, "data", "1"); }) &&
+              throws([&] { om::setConstant(doc, "data.life", "1;2"); }) &&
+              throws([&] { om::setConstant(doc, "data.life", ""); }) && doc.text() == before,
+          "constants documents refuse other keys and values with ';', changing nothing");
+    om::IniDocument twice = om::IniDocument::parse("[Data]\nlife = 900\n[Data]\nlife = 800\n");
+    om::setConstant(twice, "data.life", "1");
+    check(twice.text() == "[Data]\nlife = 1\n[Data]\nlife = 800\n" &&
+              engineConstantsOfText(twice.text())["data.life"] == "1",
+          "constants documents set the entry the game keeps, the first of its key");
+    check(om::constantSection("Velocity.walk.fwd") == "velocity" && om::constantSection("statedef.x").empty(),
+          "constants documents name a key's section");
 }

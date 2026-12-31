@@ -51,7 +51,7 @@ Open a character's `.def` (`File > Open character`, or on the command line). Its
 
 A value that would break the line, such as one with a comma, is refused and the cell goes back. On macOS, `Ctrl` is `Cmd`.
 
-`--action n`, `--tick t`, `--palette n`, `--tab name` (animations, character, states or commands), `--state n` and `--screenshot file.png` open an action at a tick in a palette, or a tab or a statedef, and draw the window to a PNG, then quit, for documentation: `QT_QPA_PLATFORM=offscreen ./build/editor/openmugen-editor data/kfm/kfm.def --action 200 --tick 3 --screenshot shot.png`.
+`--action n`, `--tick t`, `--palette n`, `--tab name` (animations, character, states, commands or constants), `--state n` and `--screenshot file.png` open an action at a tick in a palette, or a tab or a statedef, and draw the window to a PNG, then quit, for documentation: `QT_QPA_PLATFORM=offscreen ./build/editor/openmugen-editor data/kfm/kfm.def --action 200 --tick 3 --screenshot shot.png`.
 
 ## The Character tab
 
@@ -87,9 +87,22 @@ The CMD's `[Command]` sections, in the file's order, as the game reads them: the
 
 A CMD also holds states (`[Statedef -1]`): the States tab shows the same file, and both tabs edit one copy of its text, so neither saves over the other's edits.
 
+## The Constants tab
+
+The `[Data]`, `[Size]`, `[Velocity]` and `[Movement]` constants as the game keeps them: from the CNS, ST and CMD files in the order it reads them, the first entry of each key, with the file and line it comes from. In grey, the constants the game gives a character whose files don't set them (`movement.down.bounce.groundlevel = 12`, say). Other keys the game reads have built-in values where it reads them, which the tab doesn't list.
+
+| Control | What it does |
+|---|---|
+| A value | Changes it where the game reads it from, keeping a comment after it; a grey one is written to the first file, the CNS. Cleared, the entry is removed, and the next one the game finds, if any, takes its place |
+| Set constant | A key as `section.name` (`data.power`) and its value: changed where it is, or added after the last entry of its section in the CNS, or in a new section of its own |
+| Remove constant | The entry chosen |
+
+Keys outside the four sections, and values that are empty or hold `;`, are refused. The tab shares the CNS's text with the States tab.
+
 ## What it doesn't do yet
 
-- The CNS's `[Data]`, `[Size]`, `[Velocity]` and `[Movement]`, and checking controllers and triggers as they are typed: the States tab edits text.
+- Checking controllers and triggers as they are typed: the States tab edits text.
+- What each constant means, and the built-in values of the keys no file sets other than those listed.
 - Trying a command on the keyboard, or moving commands: the game tries them in the file's order.
 - The character's other files: SFF and SND, and DEF sections other than `[Info]` and `[Files]` (`[Arcade]`, say).
 - A web build (Qt for WebAssembly).

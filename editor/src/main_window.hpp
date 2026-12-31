@@ -26,6 +26,7 @@ class QTabWidget;
 
 namespace om::editor {
 class CommandsPage;
+class ConstantsPage;
 class StatesPage;
 class TextFiles;
 }
@@ -54,7 +55,7 @@ public:
     void choosePalette(int number);  // as the game: the DEF's palN ACT, otherwise the SFF's palette number
     void setTick(int tick);
     bool saveScreenshot(const QString& file);
-    void showTab(const QString& name);  // animations, character, states or commands
+    void showTab(const QString& name);  // animations, character, states, commands or constants
     void showState(int number);         // in the States tab
 
 protected:
@@ -88,6 +89,7 @@ private:
     QTabWidget* tabs_ = nullptr;
     StatesPage* states_ = nullptr;
     CommandsPage* commands_ = nullptr;
+    ConstantsPage* constants_ = nullptr;
     TextFiles* sources_ = nullptr;  // the CNS, ST and CMD files, which the States and Commands tabs share
     QMap<QString, QLineEdit*> defFields_;  // "section/key"
     QMap<QString, QLabel*> fileStatus_;    // [Files] key
