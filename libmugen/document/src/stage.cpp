@@ -48,10 +48,73 @@ size_t StageDocument::set(size_t header, std::string_view key, std::string_view 
         ini_.setValue(*entry, value);
         return *entry;
     }
+    return ini_.insert(lastContent(header) + 1, std::string(key) + " = " + std::string(value));
+}
+
+size_t StageDocument::lastContent(size_t header) const {
+    const auto& lines = ini_.lines();
     size_t last = header;
     for (size_t i = header + 1; i < lines.size() && lines[i].kind != IniDocument::Kind::Section; ++i)
         if (lines[i].kind == IniDocument::Kind::Entry || lines[i].kind == IniDocument::Kind::Other) last = i;
-    return ini_.insert(last + 1, std::string(key) + " = " + std::string(value));
+    return last;
+}
+
+size_t StageDocument::blockStart(size_t header) const {
+    while (header > 0 && ini_.lines()[header - 1].kind == IniDocument::Kind::Comment) --header;
+    return header;
+}
+
+size_t StageDocument::layerAt(size_t header) const {
+    const auto all = layers();
+    for (size_t i = 0; i < all.size(); ++i)
+        if (all[i].line == header) return i;
+    throw std::invalid_argument("not a layer: line " + std::to_string(header));
+}
+
+size_t StageDocument::addLayer(std::string_view name) {
+    if (name.empty() || name.find_first_of("];\r\n") != std::string_view::npos)
+        throw std::invalid_argument("not a layer name");
+    const auto all = layers();
+    size_t after = ini_.lines().size();
+    if (!all.empty()) after = lastContent(all.back().line) + 1;
+    else if (auto bgdef = ini_.findSection("bgdef")) after = lastContent(*bgdef) + 1;
+    const bool blank = after > 0 && ini_.lines()[after - 1].kind != IniDocument::Kind::Blank;
+    if (blank) ini_.insert(after++, "");
+    const size_t header = ini_.insert(after++, "[BG " + std::string(name) + "]");
+    ini_.insert(after++, "type = normal");
+    ini_.insert(after, "spriteno = 0, 0");
+    return header;
+}
+
+void StageDocument::removeLayer(size_t header) {
+    layerAt(header);
+    for (size_t i = lastContent(header) + 1; i-- > header;) ini_.remove(i);
+    const auto& lines = ini_.lines();
+    if (header > 0 && lines[header - 1].kind == IniDocument::Kind::Blank &&
+        (header == lines.size() || lines[header].kind == IniDocument::Kind::Blank))
+        ini_.remove(header - 1);
+}
+
+size_t StageDocument::moveLayer(size_t header, bool down) {
+    const auto all = layers();
+    const size_t index = layerAt(header);
+    if (down ? index + 1 >= all.size() : index == 0) throw std::invalid_argument("no layer to swap with");
+    const size_t first = all[down ? index : index - 1].line;
+    const size_t second = all[down ? index + 1 : index].line;
+    const size_t aStart = blockStart(first), aEnd = lastContent(first);
+    const size_t bStart = blockStart(second), bEnd = lastContent(second);
+    auto texts = [&](size_t from, size_t to) {
+        std::vector<std::string> out;
+        for (size_t k = from; k <= to; ++k) out.push_back(ini_.lines()[k].text);
+        return out;
+    };
+    const std::vector<std::string> a = texts(aStart, aEnd), b = texts(bStart, bEnd);
+    for (size_t k = bEnd + 1; k-- > bStart;) ini_.remove(k);
+    for (size_t k = 0; k < a.size(); ++k) ini_.insert(bStart + k, a[k]);
+    for (size_t k = aEnd + 1; k-- > aStart;) ini_.remove(k);
+    for (size_t k = 0; k < b.size(); ++k) ini_.insert(aStart + k, b[k]);
+    if (down) return bStart + b.size() - a.size() + (first - aStart);
+    return aStart + (second - bStart);
 }
 
 }

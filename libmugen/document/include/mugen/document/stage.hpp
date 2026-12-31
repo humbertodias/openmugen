@@ -31,9 +31,16 @@ public:
     bool isStage() const;
     std::vector<Layer> layers() const;
     size_t set(size_t header, std::string_view key, std::string_view value);
+    size_t addLayer(std::string_view name);
+    void removeLayer(size_t header);
+    size_t moveLayer(size_t header, bool down);
 
 private:
     IniDocument ini_;
+
+    size_t lastContent(size_t header) const;
+    size_t blockStart(size_t header) const;
+    size_t layerAt(size_t header) const;
 };
 
 }

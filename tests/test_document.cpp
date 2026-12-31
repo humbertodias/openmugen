@@ -14,11 +14,11 @@
 #include <mugen/document/commands.hpp>
 #include <mugen/document/ini.hpp>
 #include <mugen/document/stage.hpp>
-#include <mugen/game/stage.hpp>
 #include <mugen/document/states.hpp>
 #include <mugen/formats/formats.hpp>
 #include <mugen/formats/text.hpp>
 #include <mugen/game/character.hpp>
+#include <mugen/game/stage.hpp>
 #include "harness.hpp"
 
 namespace {
@@ -715,4 +715,14 @@ OM_TEST(stage_documents) {
     doc.ini().remove(added);
     doc.set(layers[0].line, "spriteno", "0, 0");
     check(doc.text() == text, "stage documents give back the file after the edits are undone by hand");
+    const size_t fresh = doc.addLayer("new");
+    check(doc.layers().size() == 3 && doc.layers()[2].line == fresh && doc.layers()[2].name == "new",
+          "stage documents add a layer after the last one");
+    doc.removeLayer(fresh);
+    check(doc.text() == text, "stage documents give back the file after adding a layer and removing it");
+    const size_t moved = doc.moveLayer(doc.layers()[0].line, true);
+    check(doc.layers()[0].name == "b" && doc.layers()[1].line == moved,
+          "stage documents move a layer down, past the sections between");
+    doc.moveLayer(moved, false);
+    check(doc.text() == text, "stage documents give back the file after moving a layer back");
 }

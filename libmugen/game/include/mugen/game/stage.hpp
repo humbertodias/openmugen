@@ -66,6 +66,7 @@ struct Stage {
     bool wide = false;  // set before load: a 16:9 localcoord gets a wide screen
 
     void load(const std::filesystem::path& def);
+    void load(const std::filesystem::path& def, const std::string& text);
 };
 
 }
