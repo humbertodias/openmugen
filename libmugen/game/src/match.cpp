@@ -415,9 +415,11 @@ void Match::hurt(Fighter& a, const HitDef& h, double fromX, double fromY, int fr
     bool juggled = d.stateType == 'A' && d.moveType == 'H' && d.getHit.fall;
     if (juggled && !guarded) d.jugglePoints -= h.juggle;
     else d.jugglePoints = static_cast<int>(d.character.constant("data.airjuggle", 15));
-    int damage = static_cast<int>((guarded ? h.guardDamage : h.damage) * a.attackMul * d.defence);
+    int damage = static_cast<int>((guarded ? h.guardDamage : h.damage) * a.attackMul * d.defence *
+                                  a.character.constant("data.attack", 100) /
+                                  std::max(1.0, d.character.constant("data.defence", 100)));
     d.life = std::max(noKnockout ? 1 : 0, d.life - damage);
-    d.power = std::min(3000, d.power + damage / 2);
+    d.power = std::min(d.powerMax(), d.power + damage / 2);
     d.getHit = {};
     d.getHit.damage = damage;
     d.getHit.guarded = guarded;

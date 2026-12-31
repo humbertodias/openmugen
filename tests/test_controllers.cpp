@@ -422,3 +422,11 @@ OM_TEST(size_scales_hit_boxes) {
     kfm.constants["size.yscale"] = "0.5";
     check(f.scaleX() == 2 && f.scaleY() == 0.5, "xscale and yscale");
 }
+
+OM_TEST(power_max_comes_from_data) {
+    om::Character kfm;
+    kfm.load("data/chars/kfm/kfm.def", {"data"}, 1);
+    om::Match fight(kfm, kfm);
+    kfm.constants["data.power"] = "1500";
+    check(fight.fighter(0).powerMax() == 1500, "data.power");
+}

@@ -239,7 +239,7 @@ void Rounds::draw(Video& video) {
         y = fight_.number("powerbar." + side + ".pos", 1);
         element(video, "powerbar." + side + ".bg0", x, y, tick_);
         element(video, "powerbar." + side + ".bg1", x, y, tick_);
-        part("powerbar", "front", f.power >= 3000 ? 1.0 : f.power % 1000 / 1000.0);
+        part("powerbar", "front", f.power >= f.powerMax() ? 1.0 : f.power % 1000 / 1000.0);
         std::string counter = "powerbar." + side + ".counter";
         video.text(font(static_cast<int>(fight_.number(counter + ".font", 0, -1))), std::to_string(f.power / 1000),
                    static_cast<int>(x + fight_.number(counter + ".offset", 0)),

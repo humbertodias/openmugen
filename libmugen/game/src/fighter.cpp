@@ -149,7 +149,7 @@ void Fighter::changeState(int number, int newCtrl) {
     if (def.params.count("anim")) changeAnim(static_cast<int>(defNumber(def, "anim", 0, anim)));
     if (def.params.count("poweradd")) {
         power += static_cast<int>(defNumber(def, "poweradd", 0, 0));
-        power = std::max(0, std::min(power, 3000));
+        power = std::max(0, std::min(power, powerMax()));
     }
     sprPriority = static_cast<int>(defNumber(def, "sprpriority", 0, sprPriority));
     if (def.params.count("facep2") && defNumber(def, "facep2", 0, 0) != 0 && opponent)
@@ -761,7 +761,7 @@ void Fighter::execute(const Controller& c) {
         }
         case T::SprPriority: sprPriority = integer(c, "value", 0); break;
         case T::LifeAdd: life = std::max(0, life + integer(c, "value", 0)); break;
-        case T::PowerAdd: power = std::max(0, std::min(3000, power + integer(c, "value", 0))); break;
+        case T::PowerAdd: power = std::max(0, std::min(powerMax(), power + integer(c, "value", 0))); break;
         case T::VarSet:
         case T::VarAdd:
         case T::ParentVarSet:
@@ -792,7 +792,7 @@ void Fighter::execute(const Controller& c) {
         case T::SuperPause:
         case T::Pause:
             events.superPause = integer(c, "time", 30);
-            if (has(c, "poweradd")) power = std::max(0, std::min(3000, power + integer(c, "poweradd", 0)));
+            if (has(c, "poweradd")) power = std::max(0, std::min(powerMax(), power + integer(c, "poweradd", 0)));
             break;
         case T::TargetState:
             if (target) target->changeState(integer(c, "value", 0), 0);
@@ -856,7 +856,7 @@ void Fighter::execute(const Controller& c) {
         case T::TargetVelSet:
         case T::TargetVelAdd: setTargetVelocity(c); break;
         case T::TargetPowerAdd:
-            if (target) target->power = std::clamp(target->power + integer(c, "value", 0), 0, 3000);
+            if (target) target->power = std::clamp(target->power + integer(c, "value", 0), 0, target->powerMax());
             break;
         case T::TargetDrop:
             if (target) target->boundTime = 0;
@@ -869,7 +869,7 @@ void Fighter::execute(const Controller& c) {
         case T::LifeSet:
             life = std::clamp(integer(c, "value", life), 0, static_cast<int>(character.constant("data.life", 1000)));
             break;
-        case T::PowerSet: power = std::clamp(integer(c, "value", power), 0, 3000); break;
+        case T::PowerSet: power = std::clamp(integer(c, "value", power), 0, powerMax()); break;
         case T::AttackMulSet: attackMul = number(c, "value", 0, 1); break;
         case T::VarRandom: setVarRandom(c); break;
         case T::VarRangeSet: setVarRange(c); break;

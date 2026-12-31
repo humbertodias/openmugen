@@ -169,7 +169,7 @@ target_link_libraries(om_tests PRIVATE mugen::mugen mugen::testing)
 set(OM_TEST_AREAS
     random expressions commands palfx screenpack select sprite_colors options png hostile_files
     kfm_files kfm_moves juggle palm hd_characters
-    controllers air_physics_lands_a_hit_state size_scales_hit_boxes controllers_known triggers_known explods helpers projectiles targets ai simul
+    controllers air_physics_lands_a_hit_state size_scales_hit_boxes power_max_comes_from_data controllers_known triggers_known explods helpers projectiles targets ai simul
     stage_layers zoom hd_stages
     storyboards music
     documents air_documents mod_info)
