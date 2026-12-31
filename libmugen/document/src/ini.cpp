@@ -40,6 +40,8 @@ IniDocument::Line IniDocument::parseLine(std::string text, std::string end) {
     size_t a = 0;
     size_t b = comment;
     trimSpan(s, a, b);
+    line.contentAt = a;
+    line.contentLength = b - a;
     if (a == b) {
         line.kind = comment == s.size() ? Kind::Blank : Kind::Comment;
         return line;
@@ -170,6 +172,13 @@ size_t IniDocument::set(std::string_view section, std::string_view key, std::str
     for (size_t i = *s + 1; i < lines_.size() && lines_[i].kind != Kind::Section; ++i)
         if (lines_[i].kind == Kind::Entry || lines_[i].kind == Kind::Other) last = i;
     return insert(last + 1, entry);
+}
+
+void IniDocument::setText(size_t index, std::string_view text) {
+    if (index >= lines_.size()) throw std::invalid_argument("no line " + std::to_string(index));
+    if (text.find_first_of("\r\n") != std::string_view::npos)
+        throw std::invalid_argument("a line can't hold a line end");
+    lines_[index] = parseLine(std::string(text), lines_[index].end);
 }
 
 size_t IniDocument::insert(size_t at, std::string_view text) {

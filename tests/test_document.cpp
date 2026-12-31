@@ -7,7 +7,9 @@
 #include <string>
 #include <vector>
 
+#include <mugen/document/air.hpp>
 #include <mugen/document/ini.hpp>
+#include <mugen/formats/formats.hpp>
 #include <mugen/formats/text.hpp>
 #include "harness.hpp"
 
@@ -34,7 +36,7 @@ bool sameAsEngine(const om::IniDocument& doc, const std::vector<om::Section>& se
         }
         if (line.kind != Kind::Entry && line.kind != Kind::Other) continue;
         if (found.empty()) found.push_back({"", {}, {}});
-        found.back().lines.push_back(om::stripLine(line.text));
+        found.back().lines.push_back(std::string(line.content()));
         if (line.kind == Kind::Entry)
             found.back().entries.emplace_back(om::lower(std::string(line.name())), std::string(line.value()));
     }
@@ -114,5 +116,86 @@ OM_TEST(documents) {
     for (const om::Section& s : om::parseIni(file))
         if (s.title == "info") read = s.get("displayname") == "\"Kung Fu Woman\"";
     check(read, "documents save a file the engine reads");
+    std::filesystem::remove(file);
+}
+
+// The AIR document: actions read as the engine reads them, and element and box edits.
+OM_TEST(air_documents) {
+    int files = 0;
+    bool same = true;
+    for (const char* folder : {"data", "tests"})
+        for (const auto& item : std::filesystem::recursive_directory_iterator(folder)) {
+            std::string extension = om::lower(item.path().extension().string());
+            if (!item.is_regular_file() || (extension != ".air" && extension != ".def")) continue;
+            ++files;
+            om::AirDocument doc = om::AirDocument::load(item.path());
+            if (doc.animations() != om::loadAnimations(item.path())) {
+                same = false;
+                std::printf("     read otherwise: %s\n", item.path().generic_string().c_str());
+            }
+        }
+    check(files >= 5, "air documents found the data's AIR and DEF files");
+    check(same, "air documents read every action as loadAnimations does");
+
+    const std::string text =
+        "; Standing\n[Begin Action 0]\nClsn2Default: 1\n Clsn2[0] = -13,  0, 16,-79\n0,0, 0,0, 10\n"
+        "Clsn1: 1\n  Clsn1[0] = 10,-60, 40,-50\n0,1, 0,0, 7 ; hit\nLoopstart\n0,2,  0,0,   7\n\n"
+        "; Empty\n[Begin Action 5]\n\n; Walk\n[Begin Action 20]\n20,0, 0,0, 5\n";
+    om::AirDocument doc = om::AirDocument::parse(text);
+    auto actions = doc.actions();
+    check(doc.text() == text && actions.size() == 3 && actions[1].animation.frames.empty(),
+          "air documents list every action, those without elements included");
+    check(actions[0].elementLines == std::vector<size_t>{4, 7, 9} && actions[0].animation.loopStart == 2 &&
+              actions[0].animation.frames[1].attack.size() == 1 && actions[0].animation.frames[2].attack.empty(),
+          "air documents know each element's line, loop start and boxes");
+    check(doc.fields(9) == std::vector<std::string>{"0", "2", "0", "0", "7"} &&
+              doc.fields(3) == std::vector<std::string>{"-13", "0", "16", "-79"} && doc.fields(2).size() == 1 &&
+              doc.fields(0).empty(),
+          "air documents split elements and boxes into fields");
+
+    doc.setField(9, om::AirDocument::Time, "12");
+    doc.setField(9, om::AirDocument::X, "-3");
+    doc.setField(7, om::AirDocument::Flip, "H");
+    doc.setField(4, om::AirDocument::ScaleX, "2");
+    doc.setField(3, 2, "20");
+    check(doc.ini().lines()[9].text == "0,2,  -3,0,   12" && doc.ini().lines()[7].text == "0,1, 0,0, 7, H ; hit" &&
+              doc.ini().lines()[4].text == "0,0, 0,0, 10, , , 2" &&
+              doc.ini().lines()[3].text == " Clsn2[0] = -13,  0, 20,-79",
+          "air documents set fields in place, adding missing ones empty");
+    om::Animation stand = doc.action(0)->animation;
+    check(stand.frames[2].time == 12 && stand.frames[2].x == -3 && stand.frames[1].flipH &&
+              stand.frames[0].scaleX == 2 && stand.frames[0].scaleY == 1 && stand.frames[0].body[0].x2 == 20,
+          "air documents' edits read back as the engine reads them");
+    check(throws([&] { doc.setField(9, 0, "1,2"); }) && throws([&] { doc.setField(1, 0, "1"); }),
+          "air documents refuse a field with a comma, or a line without fields");
+
+    doc.removeElement(7);
+    actions = doc.actions();
+    check(actions[0].elementLines.size() == 2 && actions[0].animation.frames[1].attack.empty() &&
+              doc.ini().lines()[2].text == "Clsn2Default: 1" && doc.ini().lines()[5].text == "Loopstart",
+          "air documents remove an element with its own boxes, keeping the default ones");
+    om::AirDocument boxes = om::AirDocument::parse(
+        "[Begin Action 1]\nClsn2Default: 1\n Clsn2[0] = 0,0, 1,1\nClsn1: 1\n Clsn1[0] = 2,2, 3,3\n1,0, 0,0, 5\n"
+        "1,1, 0,0, 5\n");
+    boxes.removeElement(5);
+    om::Animation left = boxes.action(1)->animation;
+    check(boxes.text() == "[Begin Action 1]\nClsn2Default: 1\n Clsn2[0] = 0,0, 1,1\n1,1, 0,0, 5\n" &&
+              left.frames.size() == 1 && left.frames[0].body.size() == 1 && left.frames[0].attack.empty(),
+          "air documents tell an element's own boxes from the default ones written just before them");
+    size_t element = doc.addElement(actions[1].line, "5,0, 0,0, 3");
+    check(doc.action(5)->elementLines == std::vector<size_t>{element} &&
+              doc.ini().lines()[element - 1].kind == om::IniDocument::Kind::Section,
+          "air documents add an element to an empty action");
+    doc.removeAction(doc.action(20)->line);
+    size_t added = doc.addAction(30);
+    doc.addElement(added, "30,0, 0,0, -1");
+    check(doc.text().ends_with("; Walk\n\n[Begin Action 30]\n30,0, 0,0, -1\n") && !doc.action(20),
+          "air documents remove an action, keeping the comments around it, and add one at the end");
+
+    std::filesystem::path file = std::filesystem::temp_directory_path() / "om_document.air";
+    doc.save(file);
+    auto loaded = om::loadAnimations(file);
+    check(loaded == doc.animations() && loaded.count(30) && loaded.count(5) && loaded.at(0).frames.size() == 2,
+          "air documents save a file the engine reads");
     std::filesystem::remove(file);
 }
