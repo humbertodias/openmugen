@@ -1,0 +1,38 @@
+# OpenMugen: created in 2004 by Sahin Vardar, revived in 2025 by Humberto Dias.
+# C++20 engine, 2026, by TheVixcho.
+# SPDX-License-Identifier: MIT
+
+# Fuzzes the readers of files made by others (tools/fuzz.sh), once a week and on demand. It is not run on
+# pull requests: a run takes about 20 minutes and finds new inputs at random.
+name: fuzz
+
+on:
+  schedule:
+    - cron: '0 4 * * 0'
+  workflow_dispatch:
+    inputs:
+      seconds:
+        description: Seconds per target
+        default: '120'
+
+permissions:
+  contents: read
+
+jobs:
+  fuzz:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Install dependencies
+        run: sudo apt update -y && sudo apt install -y cmake clang libsdl2-dev
+
+      - name: Fuzz
+        run: tools/fuzz.sh ${{ inputs.seconds || '120' }}
+
+      - name: Keep the inputs that failed
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: fuzz-findings
+          path: build-fuzz/findings
