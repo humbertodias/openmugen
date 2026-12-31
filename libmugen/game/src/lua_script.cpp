@@ -7,10 +7,12 @@
 #include <cmath>
 #include <cstdio>
 #include <lua.hpp>
+#include <regex>
 #include <stdexcept>
 #include <vector>
 
 #include <mugen/formats/text.hpp>
+#include <mugen/game/character.hpp>
 #include <mugen/game/fighter.hpp>
 
 namespace om {
@@ -35,6 +37,23 @@ function Utils.inInterval(value, open, low, high, close)
 end
 function Utils.logXOR(a, b) return (a and a ~= 0 or false) ~= (b and b ~= 0 or false) end
 )lua";
+
+std::string truthTests(std::string source) {
+    static const std::regex equals(
+        R"re((self:(?:command|alive|ctrl|hitFall|hitOver|hitShakeOver|inGuardDist|isHelper|matchOver|moveHit|moveContact|moveGuarded|selfAnimExist|canRecover|playerIdExist)\([^()]*\)\)?) == ([01])(?![0-9.]))re");
+    static const std::regex bare(
+        R"re(((?:\bif |\band |\bor |\bnot )\(*)((?:self:get\w+\([^()]*\):)?self(?::(?:time|animTime|numHelper|numExplod|numTarget)\([^()]*\)|\.(?:sys|f)?var\[\d+\]))(?=\)* (?:then|and|or)\b))re");
+    std::string out;
+    std::sregex_iterator match(source.begin(), source.end(), equals), end;
+    size_t done = 0;
+    for (; match != end; ++match) {
+        out += source.substr(done, match->position() - done);
+        out += ((*match)[2] == "0" ? "not " : "") + (*match)[1].str();
+        done = match->position() + match->length();
+    }
+    out += source.substr(done);
+    return std::regex_replace(out, bare, "$1($2 ~= 0)");
+}
 
 std::string functionName(const char* prefix, int state) {
     return prefix + (state < 0 ? "m" + std::to_string(-state) : std::to_string(state));
@@ -123,6 +142,10 @@ int call(lua_State* L) {
     std::string name = lower(lua_tostring(L, lua_upvalueindex(1)));
     Fighter* target = targetOf(L);
     if (name == "setstateparams") return 0;
+    if (name == "canexecutecontroller") {
+        lua_pushboolean(L, 1);
+        return 1;
+    }
     if (lua_istable(L, 2)) {
         if (target && lua_isnil(L, lua_upvalueindex(2))) target->scriptController(name, fields(L, 2));
         return 0;
@@ -141,6 +164,11 @@ int call(lua_State* L) {
         return 1;
     }
     Fighter& fighter = *target;
+    if (name == "animelem" && lua_gettop(L) == 2) {
+        Value since = fighter.trigger("animelemtime", {Value::of(static_cast<int>(lua_tointeger(L, 2)))});
+        lua_pushboolean(L, since.toInt() == 0);
+        return 1;
+    }
     if (name == "command") {
         const char* command = lua_tostring(L, 2);
         lua_pushboolean(L, command && fighter.command(command));
@@ -177,7 +205,14 @@ int call(lua_State* L) {
         }
         return 1;
     }
-    pushValue(L, name, fighter.trigger(name, args));
+    Value value = fighter.trigger(name, args);
+    Fighter* self = *static_cast<Fighter**>(lua_getextraspace(L));
+    bool predicate = false;
+    for (const char* other : {"alive", "ctrl", "hitfall", "hitover", "hitshakeover", "inguarddist", "ishelper", "matchover",
+                              "movehit", "movecontact", "moveguarded", "selfanimexist", "canrecover", "playeridexist"})
+        predicate = predicate || name == other;
+    if (predicate && self->character.script->replacesCns()) lua_pushboolean(L, value.truth());
+    else pushValue(L, name, value);
     return 1;
 }
 
@@ -256,7 +291,7 @@ LuaScript::LuaScript(const std::filesystem::path& path) {
     lua_sethook(lua_, stopRunaway, LUA_MASKCOUNT, instructionLimit);
     try {
         exec(sourcyRuntime, "sourcy");
-        exec(source, path.filename().string());
+        exec(truthTests(source), path.filename().string());
         lua_pushglobaltable(lua_);
         collect();
         if (lua_getglobal(lua_, "om_class") == LUA_TTABLE) {
@@ -336,7 +371,7 @@ void LuaScript::loadClass(const std::filesystem::path& folder) {
     for (const std::string& file : files) {
         if (std::filesystem::path(file).filename() != file || file == "..")
             throw std::runtime_error("script outside the character's folder: " + file);
-        exec(readFile(resolveFile(folder, file)), file);
+        exec(truthTests(readFile(resolveFile(folder, file))), file);
     }
     lua_pushvalue(lua_, -1);
     collect();
