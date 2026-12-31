@@ -44,6 +44,33 @@ OM_TEST(lua) {
     for (int i = 0; i < 4; ++i) fight.step(0, 0);
     check(p1.stateNo == 9501 && p1.vars[2].toInt() == 1 && p1.vars[3].toInt() == 0, "leaving a Lua state ends it");
     check(p1.vars[4].toInt() == 0 && !p1.unsupported.empty(), "scripts are sandboxed and cannot hang");
+    {
+        sample("part.lua", R"lua(
+        function Tester:state_m2()
+            if self:stateNo() == 0 and self:time() == 0 then self:changeState{ value = 9600 } end
+        end
+        function Tester:state_9600()
+            self:setStateParams{ stateType = "C", physics = "N", ctrl = 0 }
+            if not (self:time()) and (self:alive()) then self.var[1] = (10 + (self:stateType() == "C")) end
+            if (self:command("x") == 0) then self:varSet{ v = 2, value = self:getEnemy():stateNo() + 1 } end
+        end
+    )lua");
+        std::string def = om::readFile(testerDef("sourcy", ""));
+        def.insert(def.find("[Files]") + 7, "\nlua = " + sample("master.lua", R"lua(
+        Tester = BaseClass(FightActor)
+        require("debug")
+        Tester.m_scriptList = { "part.lua" }
+        FightActor.reloadScripts(Tester)
+    )lua")
+                                                             .generic_string());
+        om::Character scripted;
+        scripted.load(sample("sourcy.def", def.c_str()), {"data"}, 1);
+        om::Match fight(scripted, scripted);
+        om::Fighter& p1 = fight.fighter(0);
+        for (int i = 0; i < 4; ++i) fight.step(0, 0);
+        check(p1.stateNo == 9600 && p1.stateType == 'C' && p1.vars[1].toInt() == 11 && p1.vars[2].toInt() > 1,
+              "a Sourcy character runs");
+    }
 }
 
 #endif
