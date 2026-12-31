@@ -10,6 +10,7 @@ namespace om {
 const Sprite* Font::page(char c) const {
     const Sprite* s = pages->find(0, static_cast<unsigned char>(c));
     if (!s) s = pages->find(0, std::toupper(static_cast<unsigned char>(c)));
+    if (!s && plainLetter(c) != c) return page(plainLetter(c));
     return s;
 }
 
@@ -91,17 +92,23 @@ void Font::load(const std::filesystem::path& path) {
     }
 }
 
+const Glyph* Font::glyph(char c) const {
+    auto it = glyphs.find(c);
+    if (it == glyphs.end()) it = glyphs.find(static_cast<char>(std::toupper(static_cast<unsigned char>(c))));
+    if (it != glyphs.end()) return &it->second;
+    return plainLetter(c) != c ? glyph(plainLetter(c)) : nullptr;
+}
+
 int Font::measure(const std::string& s) const {
     int total = 0;
-    for (char c : s) {
+    for (char c : fontBytes(s)) {
         if (pages) {
             const Sprite* glyph = page(c);
             total += (glyph ? glyph->width : width) + spacing;
             continue;
         }
-        auto it = glyphs.find(c);
-        if (it == glyphs.end()) it = glyphs.find(static_cast<char>(std::toupper(static_cast<unsigned char>(c))));
-        total += (it == glyphs.end() ? width : it->second.width) + spacing;
+        const Glyph* found = glyph(c);
+        total += (found ? found->width : width) + spacing;
     }
     return total ? total - spacing : 0;
 }

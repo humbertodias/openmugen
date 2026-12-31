@@ -6,6 +6,8 @@
 
 #include <algorithm>
 
+#include <mugen/formats/font.hpp>
+
 #include "i18n.hpp"
 
 namespace om {
@@ -123,8 +125,12 @@ void Game::stepEditor(uint16_t pressed) {
 void Game::typeText(const std::string& text) {
     if (!typing_ || !sheet_) return;
     std::string& value = sheet_->texts[option_];
-    for (char c : text)
-        if (c >= ' ' && c <= '~' && c != '"' && c != ';' && value.size() < 120) value += c;
+    for (char c : fontBytes(text)) {
+        if (value.size() >= 120) break;
+        if (c == '\xF1') value += "ñ";
+        else if (c == '\xD1') value += "Ñ";
+        else if (c >= ' ' && c <= '~' && c != '"' && c != ';') value += c;
+    }
 }
 
 void Game::eraseText() {

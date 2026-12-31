@@ -36,7 +36,7 @@ notes = "Anything else players should know."
 
 - `requires` lists other mod folders, or `gpu` for the GPU renderer. A mod missing one shows **Blocked** and is not loaded.
 - Options → Mods turns each mod on or off. A change applies from the next fight.
-- Keep the text in plain ASCII: the menu font has no accents.
+- Write the text without accents: the menu font has ñ, but no accented vowels.
 
 ## Character scripts
 

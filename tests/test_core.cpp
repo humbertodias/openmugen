@@ -397,3 +397,10 @@ OM_TEST(mod_info) {
           "a disabled mod and no GPU are missing");
     std::filesystem::remove_all(folder);
 }
+
+OM_TEST(font_enye) {
+    om::Font font;
+    font.load("data/menu.fnt");
+    check(om::fontBytes("Espa\xC3\xB1ol") == "Espa\xF1ol" && font.glyph('\xF1') && font.glyph('\xD1'),
+          "the menu font has the letter");
+}

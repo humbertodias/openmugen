@@ -497,7 +497,7 @@ void Game::drawOptions(Video& video) {
                 {"Rounds", std::to_string(settings.rounds)},
                 {"Master Volume", std::to_string(settings.volume)},
                 {"Music Volume", std::to_string(settings.musicVolume)},
-                {"Language", settings.language == "es" ? "Espanol" : "English"},
+                {"Language", settings.language == "es" ? "Español" : "English"},
                 {"Key Config P1", ""},
                 {"Key Config P2", ""},
                 {"Mods", ""},

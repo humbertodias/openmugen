@@ -384,7 +384,7 @@ void Video::text(const Font* font, const std::string& s, int x, int y, int align
         int total = font->measure(s);
         int at = align > 0 ? x : align < 0 ? x - total : x - total / 2;
         std::shared_ptr<Palette> swap = font->pages->palette(bank);
-        for (char c : s) {
+        for (char c : fontBytes(s)) {
             const Sprite* glyph = font->page(c);
             if (!glyph) {
                 at += font->width + font->spacing;
@@ -401,18 +401,16 @@ void Video::text(const Font* font, const std::string& s, int x, int y, int align
     if (font && font->loaded()) {
         int total = font->measure(s);
         int at = align > 0 ? x : align < 0 ? x - total : x - total / 2;
-        for (char c : s) {
-            auto it = font->glyphs.find(c);
-            if (it == font->glyphs.end())
-                it = font->glyphs.find(static_cast<char>(std::toupper(static_cast<unsigned char>(c))));
-            if (it == font->glyphs.end()) {
+        for (char c : fontBytes(s)) {
+            const Glyph* found = font->glyph(c);
+            if (!found) {
                 at += font->width + font->spacing;
                 continue;
             }
-            SDL_Rect area{at + font->offsetX, y - font->height + 1 + font->offsetY, it->second.width, font->height};
+            SDL_Rect area{at + font->offsetX, y - font->height + 1 + font->offsetY, found->width, font->height};
             clip(&area);
-            sprite(font->sheet, area.x - it->second.x, area.y, false, false, Blend::Normal, false, bank, font->colors);
-            at += it->second.width + font->spacing;
+            sprite(font->sheet, area.x - found->x, area.y, false, false, Blend::Normal, false, bank, font->colors);
+            at += found->width + font->spacing;
         }
         clip(nullptr);
         return;
