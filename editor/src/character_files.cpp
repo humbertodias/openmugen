@@ -2,6 +2,7 @@
 
 #include "character_files.hpp"
 
+#include <set>
 #include <stdexcept>
 #include <string>
 
@@ -33,6 +34,22 @@ void readPalettes(CharacterFiles& files, const IniDocument& doc) {
         if (!act.empty() && std::filesystem::exists(act)) files.acts[number] = act;
     }
     files.act = files.acts.count(files.palette) ? files.acts[files.palette] : std::filesystem::path();
+}
+
+std::vector<std::filesystem::path> stateFiles(const std::filesystem::path& def, const IniDocument& doc) {
+    // As Character::load: by the name as written, in lower case, so that cns and st naming one file read it once.
+    std::vector<std::string> keys{"cns", "st"};
+    for (int i = 0; i < 10; ++i) keys.push_back("st" + std::to_string(i));
+    keys.push_back("cmd");
+    std::set<std::string> seen;
+    std::vector<std::filesystem::path> out;
+    for (const auto& key : keys) {
+        auto value = doc.get("files", key);
+        if (!value || value->empty() || !seen.insert(lower(*value)).second) continue;
+        std::filesystem::path file = resolveFile(def.parent_path(), *value);
+        if (std::filesystem::exists(file)) out.push_back(file);
+    }
+    return out;
 }
 
 CharacterFiles characterFiles(const std::filesystem::path& def, const IniDocument& doc) {

@@ -32,6 +32,7 @@
 #include <stdexcept>
 
 #include "preview.hpp"
+#include "states_page.hpp"
 
 #include <mugen/formats/text.hpp>
 
@@ -89,6 +90,7 @@ void MainWindow::buildUi() {
     editMenu->addAction(redo);
 
     actionList_ = new QListWidget;
+    actionList_->setObjectName("actions");
     actionList_->setMinimumWidth(170);
     connect(actionList_, &QListWidget::currentRowChanged, this, &MainWindow::showAction);
 
@@ -143,6 +145,7 @@ void MainWindow::buildUi() {
     controls->addWidget(position_);
 
     elements_ = new QTableWidget(0, static_cast<int>(columns.size()));
+    elements_->setObjectName("elements");
     elements_->setHorizontalHeaderLabels(columns);
     elements_->horizontalHeader()->setSectionResizeMode(QHeaderView::Stretch);
     elements_->setSelectionBehavior(QAbstractItemView::SelectRows);
@@ -174,6 +177,10 @@ void MainWindow::buildUi() {
     tabs_ = new QTabWidget;
     tabs_->addTab(main, tr("Animations"));
     tabs_->addTab(buildCharacterPage(), tr("Character"));
+    states_ = new StatesPage(&undo_);
+    connect(states_, &StatesPage::message, this, [this](const QString& text) { statusBar()->showMessage(text, 6000); });
+    connect(states_, &StatesPage::edited, this, [this] { tabs_->setCurrentWidget(states_); });
+    tabs_->addTab(states_, tr("States"));
     setCentralWidget(tabs_);
     resize(1100, 760);
 }
@@ -193,6 +200,8 @@ bool MainWindow::openCharacter(const QString& def) {
         if (!files.act.empty()) sprites.applyPalette(files.act);
         else sprites.selectPalette(files.palette);
         AirDocument air = AirDocument::load(files.anim);
+        // Last: it reads all its files before showing any, so a failure leaves the character shown as it was.
+        states_->open(stateFiles(pathOf(def), doc));
         files_ = files;
         sprites_ = std::move(sprites);
         air_ = std::move(air);
@@ -228,6 +237,8 @@ bool MainWindow::save() {
             def_.save(files_.def);
             savedDef_ = def_.text();
         }
+        QString error;
+        if (!states_->save(error)) throw std::runtime_error(error.toStdString());
     } catch (const std::exception& e) {
         QMessageBox::warning(this, tr("Save"), e.what());
         return false;
@@ -744,6 +755,13 @@ void MainWindow::editDef(const QString& section, const QString& key) {
 
 bool MainWindow::saveScreenshot(const QString& file) { return grab().save(file); }
 
-void MainWindow::showCharacterTab(bool character) { tabs_->setCurrentIndex(character ? 1 : 0); }
+void MainWindow::showState(int number) {
+    states_->showState(number);
+    tabs_->setCurrentWidget(states_);
+}
+
+void MainWindow::showTab(const QString& name) {
+    tabs_->setCurrentIndex(name == "character" ? 1 : name == "states" ? 2 : 0);
+}
 
 }
