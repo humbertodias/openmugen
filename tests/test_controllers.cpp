@@ -3,11 +3,11 @@
 #include <cstdio>
 #include <string>
 
-#include "character.hpp"
-#include "controllers.hpp"
+#include <mugen/game/character.hpp>
+#include <mugen/game/controllers.hpp>
+#include <mugen/game/match.hpp>
+#include <mugen/game/triggers.hpp>
 #include "harness.hpp"
-#include "match.hpp"
-#include "triggers.hpp"
 
 // The simple controllers, from a state added to Kung Fu Man.
 OM_TEST(controllers) {

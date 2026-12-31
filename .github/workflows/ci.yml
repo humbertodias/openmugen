@@ -154,5 +154,6 @@ jobs:
 
       - name: Check formatting
         run: |
-          git ls-files 'src/*.cpp' 'src/*.hpp' 'tests/*.cpp' 'tests/*.hpp' | grep -v '^src/formats/decoders.cpp$' |
+          git ls-files 'libmugen/*.cpp' 'libmugen/*.hpp' 'src/*.cpp' 'src/*.hpp' 'tests/*.cpp' 'tests/*.hpp' |
+            grep -v '^libmugen/formats/src/decoders.cpp$' |
             xargs "$RUNNER_TEMP/format/bin/clang-format" --dry-run --Werror

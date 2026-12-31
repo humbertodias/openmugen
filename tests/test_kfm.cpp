@@ -4,11 +4,11 @@
 #include <cmath>
 #include <cstdio>
 
-#include "character.hpp"
-#include "fighter_test.hpp"
+#include <mugen/formats/text.hpp>
+#include <mugen/game/character.hpp>
+#include <mugen/game/match.hpp>
+#include <mugen/testing/fighter_test.hpp>
 #include "harness.hpp"
-#include "match.hpp"
-#include "text.hpp"
 
 // Kung Fu Man's SFF, AIR, SND, CNS and CMD load.
 OM_TEST(kfm_files) {

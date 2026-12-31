@@ -10,8 +10,8 @@
 #include <string>
 #include <vector>
 
-#include "palfx.hpp"
-#include "screenpack.hpp"
+#include <mugen/game/palfx.hpp>
+#include <mugen/screens/screenpack.hpp>
 
 namespace om {
 

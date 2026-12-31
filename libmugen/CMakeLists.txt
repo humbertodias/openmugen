@@ -1,0 +1,55 @@
+# SPDX-License-Identifier: MIT
+
+# libmugen: everything MUGEN without SDL, in layers that each depend only on the ones before:
+#   formats  the files: DEF/INI text, SFF, PCX, PNG, ACT, AIR, SND, music
+#   game     the fight: expressions, commands, characters, fighters, match, stages
+#   screens  screenpack (system.def, fight.def, FNT) and storyboards
+#   testing  the scripted fighter tests (.test files)
+# Headers are included as <mugen/<layer>/<name>.hpp>; a layer only sees the headers of the layers it links, so
+# including one from a later layer fails to build. mugen::mugen is all of them but testing.
+
+function(mugen_layer layer)
+    add_library(mugen_${layer} STATIC ${ARGN})
+    add_library(mugen::${layer} ALIAS mugen_${layer})
+    target_include_directories(mugen_${layer} PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/${layer}/include)
+    target_compile_options(mugen_${layer} PUBLIC -Wall -Wextra ${OM_WEB_FLAGS})
+endfunction()
+
+mugen_layer(formats
+    formats/src/formats.cpp
+    formats/src/png.cpp
+    formats/src/music.cpp
+    formats/src/decoders.cpp)
+# The third-party decoders are kept as they come: their warnings are not ours.
+set_source_files_properties(formats/src/decoders.cpp PROPERTIES COMPILE_OPTIONS -w)
+
+mugen_layer(game
+    game/src/expr.cpp
+    game/src/command.cpp
+    game/src/controllers.cpp
+    game/src/triggers.cpp
+    game/src/character.cpp
+    game/src/fighter.cpp
+    game/src/match.cpp
+    game/src/stage.cpp)
+target_link_libraries(mugen_game PUBLIC mugen::formats)
+if(OM_LUA)
+    find_package(Lua 5.3 REQUIRED)
+    target_sources(mugen_game PRIVATE game/src/lua_script.cpp)
+    target_compile_definitions(mugen_game PUBLIC OM_LUA)
+    target_include_directories(mugen_game PUBLIC ${LUA_INCLUDE_DIR})
+    target_link_libraries(mugen_game PUBLIC ${LUA_LIBRARIES})
+endif()
+
+mugen_layer(screens
+    screens/src/screenpack.cpp
+    screens/src/storyboard.cpp)
+target_link_libraries(mugen_screens PUBLIC mugen::game)
+
+mugen_layer(testing
+    testing/src/fighter_test.cpp)
+target_link_libraries(mugen_testing PUBLIC mugen::game)
+
+add_library(mugen INTERFACE)
+add_library(mugen::mugen ALIAS mugen)
+target_link_libraries(mugen INTERFACE mugen::formats mugen::game mugen::screens)

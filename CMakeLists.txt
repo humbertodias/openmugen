@@ -75,66 +75,40 @@ else()
     set(OM_MAIN src/platform/main.cpp)
 endif()
 
-add_library(om_core STATIC
-    src/formats/formats.cpp
-    src/game/expr.cpp
-    src/game/command.cpp
-    src/game/controllers.cpp
-    src/game/triggers.cpp
-    src/game/character.cpp
-    src/game/fighter.cpp
-    src/game/match.cpp
-    src/game/stage.cpp
-    src/ui/screenpack.cpp
-    src/game/settings.cpp
-    src/formats/png.cpp
-    src/ui/storyboard.cpp
-    src/formats/music.cpp
-    src/formats/decoders.cpp
-    src/game/fighter_test.cpp)
-# Headers are included by name; the folders only group them: formats, game and ui hold no SDL code, platform does.
-target_include_directories(om_core PUBLIC src/formats src/game src/ui)
-# The third-party decoders are kept as they come: their warnings are not ours.
-set_source_files_properties(src/formats/decoders.cpp PROPERTIES COMPILE_OPTIONS -w)
-target_compile_options(om_core PUBLIC -Wall -Wextra ${OM_WEB_FLAGS})
-
 option(OM_LUA "Characters can have states written in Lua (needs Lua 5.3 or later)" OFF)
-if(OM_LUA)
-    find_package(Lua 5.3 REQUIRED)
-    target_sources(om_core PRIVATE src/game/lua_script.cpp)
-    target_compile_definitions(om_core PUBLIC OM_LUA)
-    target_include_directories(om_core PUBLIC ${LUA_INCLUDE_DIR})
-    target_link_libraries(om_core PUBLIC ${LUA_LIBRARIES})
-endif()
+
+# The engine without SDL, see libmugen/CMakeLists.txt.
+add_subdirectory(libmugen)
 
 add_executable(openmugen
     ${OM_MAIN}
     src/platform/app.cpp
     src/platform/video.cpp
     src/platform/audio.cpp
-    src/ui/render.cpp
-    src/ui/round.cpp
-    src/ui/game.cpp
-    src/ui/roster.cpp
-    src/ui/menu.cpp
-    src/ui/debug.cpp
+    src/app/render.cpp
+    src/app/round.cpp
+    src/app/game.cpp
+    src/app/roster.cpp
+    src/app/menu.cpp
+    src/app/debug.cpp
     src/platform/input.cpp
-    src/ui/test_player.cpp)
+    src/app/test_player.cpp
+    src/app/settings.cpp)
 # Keep our own main: app.cpp includes SDL_main.h for SDL_SetMainReady, which without this would rename main to
 # SDL_main. startApp calls SDL_SetMainReady instead.
 target_compile_definitions(openmugen PRIVATE SDL_MAIN_HANDLED)
-target_include_directories(openmugen PRIVATE src/platform)
+target_include_directories(openmugen PRIVATE src/platform src/app)
 if(EMSCRIPTEN)
     # Produces index.js, index.wasm and index.data (the data folder), next to web/index.html.
     set_target_properties(openmugen PROPERTIES OUTPUT_NAME index SUFFIX .js)
-    target_link_libraries(openmugen PRIVATE om_core)
+    target_link_libraries(openmugen PRIVATE mugen::mugen mugen::testing)
     target_link_options(openmugen PRIVATE ${OM_WEB_FLAGS}
         -sALLOW_MEMORY_GROWTH=1
         --preload-file ${CMAKE_CURRENT_SOURCE_DIR}/data@/data)
     add_custom_command(TARGET openmugen POST_BUILD
         COMMAND ${CMAKE_COMMAND} -E copy ${CMAKE_CURRENT_SOURCE_DIR}/web/index.html $<TARGET_FILE_DIR:openmugen>/index.html)
 else()
-    target_link_libraries(openmugen PRIVATE om_core SDL3::SDL3)
+    target_link_libraries(openmugen PRIVATE mugen::mugen mugen::testing SDL3::SDL3)
 endif()
 
 if(EMSCRIPTEN)
@@ -181,9 +155,11 @@ add_executable(om_tests
     tests/test_controllers.cpp
     tests/test_stage.cpp
     tests/test_media.cpp
-    tests/test_lua.cpp)
-target_include_directories(om_tests PRIVATE tests)
-target_link_libraries(om_tests PRIVATE om_core)
+    tests/test_lua.cpp
+    src/app/settings.cpp)
+# The options file and the select grid are the app's, tested here too.
+target_include_directories(om_tests PRIVATE tests src/app)
+target_link_libraries(om_tests PRIVATE mugen::mugen mugen::testing)
 set(OM_TEST_AREAS
     random expressions commands palfx screenpack options png hostile_files
     kfm_files kfm_moves juggle palm hd_characters
@@ -203,7 +179,7 @@ add_test(NAME engine_areas COMMAND om_tests --expect ${OM_TEST_AREAS} WORKING_DI
 # Scripted move tests, one ctest per tests/fighters/*.test file (see docs/testing.md).
 # A new .test file needs CMake to run again (cmake -S . -B build) to be picked up.
 add_executable(om_fighter_tests tests/fighter_tests.cpp)
-target_link_libraries(om_fighter_tests PRIVATE om_core)
+target_link_libraries(om_fighter_tests PRIVATE mugen::testing)
 file(GLOB OM_FIGHTER_TESTS CONFIGURE_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/tests/fighters/*.test)
 foreach(test_file ${OM_FIGHTER_TESTS})
     get_filename_component(test_name ${test_file} NAME_WE)
@@ -221,7 +197,7 @@ if(OM_FUZZ)
         string(TOUPPER ${target} upper)
         add_executable(om_fuzz_${target} tests/fuzz/fuzz.cpp)
         target_compile_definitions(om_fuzz_${target} PRIVATE OM_FUZZ_${upper})
-        target_link_libraries(om_fuzz_${target} PRIVATE om_core)
+        target_link_libraries(om_fuzz_${target} PRIVATE mugen::mugen)
         target_link_options(om_fuzz_${target} PRIVATE -fsanitize=fuzzer)
     endforeach()
 endif()

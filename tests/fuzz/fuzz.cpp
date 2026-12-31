@@ -13,12 +13,12 @@
 
 #include <unistd.h>
 
-#include "command.hpp"
-#include "expr.hpp"
-#include "formats.hpp"
-#include "music.hpp"
-#include "png.hpp"
-#include "screenpack.hpp"
+#include <mugen/formats/formats.hpp>
+#include <mugen/formats/music.hpp>
+#include <mugen/formats/png.hpp>
+#include <mugen/game/command.hpp>
+#include <mugen/game/expr.hpp>
+#include <mugen/screens/screenpack.hpp>
 
 namespace {
 

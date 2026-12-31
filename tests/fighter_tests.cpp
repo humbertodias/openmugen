@@ -5,8 +5,8 @@
 
 #include <cstdio>
 
-#include "character.hpp"
-#include "fighter_test.hpp"
+#include <mugen/game/character.hpp>
+#include <mugen/testing/fighter_test.hpp>
 
 namespace {
 
