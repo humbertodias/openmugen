@@ -487,7 +487,7 @@ void Fighter::advance() {
     if (physics == 'C') vx *= character.constant("movement.crouch.friction", 0.82);
     if (physics == 'A') vy += character.constant("movement.yaccel", 0.44) * unit();
     if ((physics == 'S' || physics == 'C') && std::fabs(vx) < 0.05) vx = 0;
-    if (physics == 'A' && y >= 0 && vy > 0 && moveType != 'H') {
+    if (physics == 'A' && y >= 0 && vy > 0) {
         y = vy = vx = 0;
         int landing = stateNo == 132 || stateNo == 154 || stateNo == 155 ? 130 : 52;
         if (stateNo == 105 && character.states.count(106)) landing = 106;  // the hop back has its own landing

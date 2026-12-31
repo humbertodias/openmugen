@@ -398,3 +398,17 @@ OM_TEST(triggers_known) {
               !tester.problems.count("trigger var") && !tester.problems.count("trigger time"),
           "known triggers are not");
 }
+
+OM_TEST(air_physics_lands_a_hit_state) {
+    om::Character kfm;
+    kfm.load("data/chars/kfm/kfm.def", {"data"}, 1);
+    om::Character tester;
+    tester.load(testerDef("landing", "[Statedef 9900]\ntype = A\nmovetype = H\nphysics = A\n"), {"data"}, 1);
+    om::Match fight(tester, kfm);
+    om::Fighter& f = fight.fighter(0);
+    f.changeState(9900, 0);
+    f.y = -1;
+    f.vy = 5;
+    fight.step(0, 0);
+    check(f.stateNo == 52 && f.y == 0, "lands in state 52");
+}
