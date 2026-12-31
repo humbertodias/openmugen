@@ -20,6 +20,13 @@ struct Spark {
     bool dust = false;  // from MakeDust: drawn as a puff when fightfx.air has no animation for it
 };
 
+struct Hit {
+    double x, y;
+    int damage;
+    bool guarded;
+    int player;
+};
+
 class Match {
 public:
     Match(const Character& first, const Character& second, Bounds bounds = {});
@@ -48,6 +55,7 @@ public:
         commonAnimations_ = animations;
     }
     std::vector<Spark> sparks;
+    std::vector<Hit> hits;
     Bounds bounds;
     double camera = 0;
     double zoom = 1;

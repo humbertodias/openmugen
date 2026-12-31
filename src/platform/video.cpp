@@ -1,6 +1,9 @@
 // SPDX-License-Identifier: MIT
 
 #include "video.hpp"
+#ifdef OM_GPU
+#include "gpu.hpp"
+#endif
 
 #include <algorithm>
 #include <cmath>
@@ -41,6 +44,9 @@ Video::Video(bool headless, bool fullscreen) {
 }
 
 Video::~Video() {
+#ifdef OM_GPU
+    gpu_.reset();
+#endif
     SDL_DestroyTexture(screen_);
     SDL_DestroyRenderer(renderer_);
     SDL_DestroyWindow(window_);
@@ -294,6 +300,49 @@ void Video::layers(const SpriteFile& sprites, const std::vector<Layer>& list, do
     }
 }
 
+void Video::useGpu([[maybe_unused]] bool on) {
+#ifdef OM_GPU
+    gpuOn_ = on;
+    if (on && !gpu_) gpu_ = std::make_unique<Gpu>();
+#endif
+}
+
+#ifdef OM_GPU
+bool Video::gpuDots(const std::vector<Dot>& dots) {
+    std::vector<Dot> placed = dots;
+    for (Dot& d : placed) {
+        d.x = (d.x + shift_) * detail_;
+        d.y *= detail_;
+        d.size *= detail_;
+    }
+    if (!gpu_->draw(placed, width * detail_, height * detail_, drawn_)) return false;
+    for (size_t i = 0; i < pixels_.size(); ++i) {
+        const uint8_t* from = &drawn_[i * 4];
+        if (!(from[0] | from[1] | from[2])) continue;
+        uint32_t out = pixels_[i];
+        uint32_t red = std::min(255u, ((out >> 16) & 255) + from[0]);
+        uint32_t green = std::min(255u, ((out >> 8) & 255) + from[1]);
+        uint32_t blue = std::min(255u, (out & 255) + from[2]);
+        pixels_[i] = 0xFF000000u | (red << 16) | (green << 8) | blue;
+    }
+    return true;
+}
+#endif
+
+void Video::dots(const std::vector<Dot>& dots) {
+#ifdef OM_GPU
+    if (gpuOn_ && !dots.empty() && gpuDots(dots)) return;
+#endif
+    for (const Dot& d : dots) {
+        int size = std::max(1, static_cast<int>(std::lround(d.size)));
+        int alpha = std::clamp(static_cast<int>(d.alpha * 255), 0, 255);
+        fill(static_cast<int>(d.x) - size / 2, static_cast<int>(d.y) - size / 2, size, size,
+             {static_cast<Uint8>(d.red), static_cast<Uint8>(d.green), static_cast<Uint8>(d.blue),
+              static_cast<Uint8>(alpha)},
+             Blend::Add);
+    }
+}
+
 void Video::fill(int x, int y, int w, int h, SDL_Color c, Blend blend) {
     uint32_t color = (static_cast<uint32_t>(c.r) << 16) | (static_cast<uint32_t>(c.g) << 8) | c.b;
     x = (x + shift_) * detail_;
@@ -335,7 +384,7 @@ void Video::text(const Font* font, const std::string& s, int x, int y, int align
         int total = font->measure(s);
         int at = align > 0 ? x : align < 0 ? x - total : x - total / 2;
         std::shared_ptr<Palette> swap = font->pages->palette(bank);
-        for (char c : s) {
+        for (char c : fontBytes(s)) {
             const Sprite* glyph = font->page(c);
             if (!glyph) {
                 at += font->width + font->spacing;
@@ -352,18 +401,16 @@ void Video::text(const Font* font, const std::string& s, int x, int y, int align
     if (font && font->loaded()) {
         int total = font->measure(s);
         int at = align > 0 ? x : align < 0 ? x - total : x - total / 2;
-        for (char c : s) {
-            auto it = font->glyphs.find(c);
-            if (it == font->glyphs.end())
-                it = font->glyphs.find(static_cast<char>(std::toupper(static_cast<unsigned char>(c))));
-            if (it == font->glyphs.end()) {
+        for (char c : fontBytes(s)) {
+            const Glyph* found = font->glyph(c);
+            if (!found) {
                 at += font->width + font->spacing;
                 continue;
             }
-            SDL_Rect area{at + font->offsetX, y - font->height + 1 + font->offsetY, it->second.width, font->height};
+            SDL_Rect area{at + font->offsetX, y - font->height + 1 + font->offsetY, found->width, font->height};
             clip(&area);
-            sprite(font->sheet, area.x - it->second.x, area.y, false, false, Blend::Normal, false, bank, font->colors);
-            at += it->second.width + font->spacing;
+            sprite(font->sheet, area.x - found->x, area.y, false, false, Blend::Normal, false, bank, font->colors);
+            at += found->width + font->spacing;
         }
         clip(nullptr);
         return;

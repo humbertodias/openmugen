@@ -2,7 +2,11 @@
 
 #include "main_window.hpp"
 
+#include "dialogs.hpp"
 #include "paths.hpp"
+#ifdef Q_OS_WASM
+#include "web_files.hpp"
+#endif
 
 #include <QAction>
 #include <QApplication>
@@ -14,13 +18,11 @@
 #include <QGroupBox>
 #include <QHBoxLayout>
 #include <QHeaderView>
-#include <QInputDialog>
 #include <QKeyEvent>
 #include <QLabel>
 #include <QLineEdit>
 #include <QListWidget>
 #include <QMenuBar>
-#include <QMessageBox>
 #include <QPushButton>
 #include <QSplitter>
 #include <QStatusBar>
@@ -32,6 +34,7 @@
 #include <stdexcept>
 
 #include "commands_page.hpp"
+#include "constants_page.hpp"
 #include "preview.hpp"
 #include "stage_window.hpp"
 #include "states_page.hpp"
@@ -199,6 +202,11 @@ void MainWindow::buildUi() {
             [this](const QString& text) { statusBar()->showMessage(text, 6000); });
     connect(commands_, &CommandsPage::edited, this, [this] { tabs_->setCurrentWidget(commands_); });
     tabs_->addTab(commands_, tr("Commands"));
+    constants_ = new ConstantsPage(sources_, &undo_);
+    connect(constants_, &ConstantsPage::message, this,
+            [this](const QString& text) { statusBar()->showMessage(text, 6000); });
+    connect(constants_, &ConstantsPage::edited, this, [this] { tabs_->setCurrentWidget(constants_); });
+    tabs_->addTab(constants_, tr("Constants"));
     setCentralWidget(tabs_);
     resize(1100, 760);
 }
@@ -209,7 +217,6 @@ void MainWindow::updateTitle() {
 }
 
 bool MainWindow::openCharacter(const QString& def) {
-    if (!maybeSave()) return false;
     try {
         IniDocument doc = IniDocument::load(pathOf(def));
         CharacterFiles files = characterFiles(pathOf(def), doc);
@@ -225,8 +232,9 @@ bool MainWindow::openCharacter(const QString& def) {
         air_ = std::move(air);
         def_ = std::move(doc);
         savedDef_ = def_.text();
+        savedAir_ = air_.text();
     } catch (const std::exception& e) {
-        QMessageBox::warning(this, tr("Open character"), tr("Can't open %1:\n%2").arg(def, e.what()));
+        warn(this, tr("Open character"), tr("Can't open %1:\n%2").arg(def, e.what()));
         return false;
     }
     images_.clear();
@@ -237,6 +245,7 @@ bool MainWindow::openCharacter(const QString& def) {
     fillCharacter();
     states_->open();
     commands_->open(files_.cmd.empty() ? -1 : sources_->find(files_.cmd));
+    constants_->open();
     refresh();
     if (!actions_.empty()) actionList_->setCurrentRow(0);
     statusBar()->showMessage(textOf(files_.anim));
@@ -245,40 +254,64 @@ bool MainWindow::openCharacter(const QString& def) {
 }
 
 void MainWindow::open() {
-    QString def = QFileDialog::getOpenFileName(this, tr("Open character"), {}, tr("Character (*.def)"));
-    if (!def.isEmpty()) openCharacter(def);
+    whenSaved([this] {
+#ifdef Q_OS_WASM
+        // The user's files aren't the page's: their character's folder is uploaded into it.
+        chooseFolder([this](const std::filesystem::path& folder) {
+            std::filesystem::path def = findCharacter(folder);
+            if (def.empty()) warn(this, tr("Open character"), tr("The folder has no character DEF."));
+            else openCharacter(textOf(def));
+        });
+#else
+        QString def = QFileDialog::getOpenFileName(this, tr("Open character"), {}, tr("Character (*.def)"));
+        if (!def.isEmpty()) openCharacter(def);
+#endif
+    });
 }
 
 bool MainWindow::save() {
     if (files_.anim.empty()) return false;
+    std::vector<std::filesystem::path> written;
     try {
-        air_.save(files_.anim);
+        if (air_.text() != savedAir_) {
+            air_.save(files_.anim);
+            savedAir_ = air_.text();
+            written.push_back(files_.anim);
+        }
         if (def_.text() != savedDef_) {
             def_.save(files_.def);
             savedDef_ = def_.text();
+            written.push_back(files_.def);
         }
         QString error;
-        if (!sources_->save(error)) throw std::runtime_error(error.toStdString());
+        if (!sources_->save(error, &written)) throw std::runtime_error(error.toStdString());
     } catch (const std::exception& e) {
-        QMessageBox::warning(this, tr("Save"), e.what());
+        warn(this, tr("Save"), e.what());
         return false;
     }
+#ifdef Q_OS_WASM
+    // Saved in the page's files: the browser downloads them, for the user to put back in the character's folder.
+    for (const auto& file : written) download(file);
+#endif
     undo_.setClean();
     statusBar()->showMessage(tr("Saved %1").arg(textOf(files_.anim)), 4000);
     return true;
 }
 
-bool MainWindow::maybeSave() {
-    if (undo_.isClean()) return true;
-    auto answer = QMessageBox::question(this, tr("Unsaved changes"), tr("Save the changes to the character?"),
-                                        QMessageBox::Save | QMessageBox::Discard | QMessageBox::Cancel);
-    if (answer == QMessageBox::Save) return save();
-    return answer == QMessageBox::Discard;
+void MainWindow::whenSaved(std::function<void()> then) {
+    if (undo_.isClean()) return then();
+    askToSave(this, [this, then = std::move(then)](bool keep) {
+        if (!keep || save()) then();
+    });
 }
 
 void MainWindow::closeEvent(QCloseEvent* event) {
-    if (maybeSave()) event->accept();
-    else event->ignore();
+    if (closing_ || undo_.isClean()) return event->accept();
+    event->ignore();
+    whenSaved([this] {
+        closing_ = true;
+        close();
+    });
 }
 
 void MainWindow::keyPressEvent(QKeyEvent* event) {
@@ -612,9 +645,7 @@ void MainWindow::choosePalette(int number) {
 void MainWindow::askNewAction() {
     int next = 0;
     for (const auto& action : actions_) next = std::max(next, action.number + 1);
-    bool ok = false;
-    int number = QInputDialog::getInt(this, tr("Add action"), tr("Action number:"), next, 0, 2147483647, 1, &ok);
-    if (ok) addAction(number);
+    askNumber(this, tr("Add action"), tr("Action number:"), next, [this](int number) { addAction(number); });
 }
 
 void MainWindow::addAction(int number) {
@@ -781,7 +812,11 @@ void MainWindow::showState(int number) {
 }
 
 void MainWindow::showTab(const QString& name) {
-    tabs_->setCurrentIndex(name == "character" ? 1 : name == "states" ? 2 : name == "commands" ? 3 : 0);
+    tabs_->setCurrentIndex(name == "character"   ? 1
+                           : name == "states"    ? 2
+                           : name == "commands"  ? 3
+                           : name == "constants" ? 4
+                                                 : 0);
 }
 
 }

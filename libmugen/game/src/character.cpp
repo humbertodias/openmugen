@@ -194,18 +194,25 @@ void Character::load(const std::filesystem::path& def, const std::vector<std::fi
 #endif
     }
 
-    constants.emplace("movement.down.bounce.offset", "0,20");
-    constants.emplace("movement.down.bounce.yaccel", ".4");
-    constants.emplace("movement.down.bounce.groundlevel", "12");
-    constants.emplace("movement.down.friction.threshold", ".05");
-    constants.emplace("movement.stand.friction.threshold", "2");
-    constants.emplace("data.liedown.time", "60");
-    constants.emplace("velocity.air.gethit.groundrecover", "-.15,-3.5");
-    constants.emplace("velocity.air.gethit.airrecover.mul", ".5,.2");
-    constants.emplace("velocity.air.gethit.airrecover.add", "0,-4.5");
+    for (const auto& [key, value] : engineConstants()) constants.emplace(key, value);
 
     // After the commands a Lua script gave, if any.
     for (Command& command : loadCommands(resolveFile(base, files["cmd"]))) commands.push_back(std::move(command));
+}
+
+const std::vector<std::pair<std::string, std::string>>& engineConstants() {
+    static const std::vector<std::pair<std::string, std::string>> all = {
+        {"movement.down.bounce.offset", "0,20"},
+        {"movement.down.bounce.yaccel", ".4"},
+        {"movement.down.bounce.groundlevel", "12"},
+        {"movement.down.friction.threshold", ".05"},
+        {"movement.stand.friction.threshold", "2"},
+        {"data.liedown.time", "60"},
+        {"velocity.air.gethit.groundrecover", "-.15,-3.5"},
+        {"velocity.air.gethit.airrecover.mul", ".5,.2"},
+        {"velocity.air.gethit.airrecover.add", "0,-4.5"},
+    };
+    return all;
 }
 
 std::vector<Command> loadCommands(const std::filesystem::path& cmd) {

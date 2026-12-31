@@ -5,7 +5,6 @@
 #include <QComboBox>
 #include <QHBoxLayout>
 #include <QHeaderView>
-#include <QInputDialog>
 #include <QLabel>
 #include <QLineEdit>
 #include <QListWidget>
@@ -18,6 +17,7 @@
 #include <algorithm>
 #include <stdexcept>
 
+#include "dialogs.hpp"
 #include "paths.hpp"
 #include "text_files.hpp"
 
@@ -71,10 +71,9 @@ StatesPage::StatesPage(TextFiles* files, QUndoStack* undo, QWidget* parent)
     right->addWidget(entries_, 1);
     auto* entryButtons = new QHBoxLayout;
     entryButtons->addWidget(button(tr("Add entry"), "addEntry", [this] {
-        bool ok = false;
-        QString key = QInputDialog::getText(this, tr("Add entry"), tr("Key (such as trigger1 or value):"),
-                                            QLineEdit::Normal, "trigger1", &ok);
-        if (ok && !key.trimmed().isEmpty()) addEntry(key.trimmed(), "1");
+        askText(this, tr("Add entry"), tr("Key (such as trigger1 or value):"), "trigger1", [this](const QString& key) {
+            if (!key.trimmed().isEmpty()) addEntry(key.trimmed(), "1");
+        });
     }));
     entryButtons->addWidget(button(tr("Remove entry"), "removeEntry", &StatesPage::removeEntry));
     entryButtons->addStretch();

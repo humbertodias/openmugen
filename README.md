@@ -14,7 +14,7 @@ Engine recomp written from scratch in **C++20**, that reads M.U.G.E.N file forma
 
 ## 🎮 Play
 
-- **In the browser:** https://humbertodias.github.io/openmugen/
+- **In the browser:** https://humbertodias.github.io/openmugen/, and the character editor at https://humbertodias.github.io/openmugen/editor/
 - **On your computer:** download a package from [Releases](https://github.com/humbertodias/openmugen/releases), or build it:
 
 ```bash
@@ -69,4 +69,4 @@ Join the [OpenMugen Discord](https://discord.gg/tBuKzrvBux) to ask questions, sh
 
 OpenMugen is licensed under the [MIT License](LICENSE).
 
-M.U.G.E.N is a creation of Elecbyte. This project is not affiliated with Elecbyte. The audio in `audio/` is CC0. The sample character in `data/` is by Elecbyte under a non-commercial license (see its [readme](data/kfm/readme.txt)).
+M.U.G.E.N is a creation of Elecbyte. This project is not affiliated with Elecbyte. The audio in `audio/` is CC0. The sample character in `data/` is by Elecbyte under a non-commercial license (see its [readme](data/chars/kfm/readme.txt)).

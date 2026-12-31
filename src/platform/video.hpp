@@ -7,6 +7,7 @@
 #include <cstdint>
 #include <functional>
 #include <map>
+#include <memory>
 #include <string>
 #include <vector>
 
@@ -38,6 +39,14 @@ inline SDL_Color tintOf(const Screenpack& pack, const std::string& key) {
     return {static_cast<Uint8>(pack.number(key, 3, 255)), static_cast<Uint8>(pack.number(key, 4, 255)),
             static_cast<Uint8>(pack.number(key, 5, 255)), 255};
 }
+
+class Gpu;
+
+struct Dot {
+    double x, y, size;
+    int red, green, blue;
+    double alpha;
+};
 
 class Video {
 public:
@@ -74,12 +83,21 @@ public:
     void outline(int x, int y, int w, int h, SDL_Color color);
     void line(int x1, int y1, int x2, int y2, SDL_Color color, bool additive = false);
     void clip(const SDL_Rect* area);
+    void dots(const std::vector<Dot>& dots);
+    void useGpu(bool on);
     void fade(double amount);
 
 private:
     void plot(int x, int y, uint32_t color, int alpha, Blend blend);
     void parallax(const Sprite& sprite, const Layer& layer, double x, double y, double cameraY, double camera,
                   int ticks);
+
+#ifdef OM_GPU
+    bool gpuDots(const std::vector<Dot>& dots);
+    std::unique_ptr<Gpu> gpu_;
+    std::vector<uint8_t> drawn_;
+    bool gpuOn_ = false;
+#endif
 
     SDL_Window* window_ = nullptr;
     SDL_Renderer* renderer_ = nullptr;

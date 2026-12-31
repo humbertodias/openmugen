@@ -11,6 +11,7 @@ Layer parseLayer(const Section& s) {
         return numberAt(splitList(s.get(key)), index, fallback);
     };
     Layer layer;
+    if (size_t space = s.title.find(' '); space != std::string::npos) layer.name = lower(s.title.substr(space + 1));
     layer.group = toInt(number("spriteno", 0, 0));
     layer.number = toInt(number("spriteno", 1, 0));
     layer.startX = number("start", 0, 0);
@@ -53,6 +54,7 @@ void Stage::load(const std::filesystem::path& def, const std::string& text) {
         return numberAt(splitList(s.get(key)), index, fallback);
     };
     layers.clear();
+    script.clear();
     unit = 1;
     screenWidth = 320;
     bounds.halfScreen = 160;
@@ -83,6 +85,7 @@ void Stage::load(const std::filesystem::path& def, const std::string& text) {
             bounds.partnerLeft = number(s, "p3startx", 0, bounds.partnerLeft);
             bounds.partnerRight = number(s, "p4startx", 0, bounds.partnerRight);
         }
+        if (s.title == "files" && !s.get("lua").empty()) script = resolveFile(base, s.get("lua"));
         if (s.title == "music") {
             music.file = findMusic(s.get("bgmusic"), {base, base.parent_path()});
             // bgvolume is an offset from -255 to 255, 0 being the file's own level.

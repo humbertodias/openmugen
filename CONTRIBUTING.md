@@ -30,7 +30,7 @@ To build the engine, see [Building and running](docs/building.md). To run and wr
 | `src/app`      | Screens: title, menus, select, VS, rounds, drawing a match, debug panel, options file |
 | `src/platform` | SDL: window and video, audio, input, the app loop and `main` |
 | `editor` | The character editor, in Qt 6 (`-DOM_EDITOR=ON`) |
-| `data`  | Common states, commands, interface, stage, sounds and the sample character (Kung Fu Man, by Elecbyte, see its [readme](data/kfm/readme.txt)) |
+| `data`  | Common states, commands, interface, stage, sounds and the sample character (Kung Fu Man, by Elecbyte, see its [readme](data/chars/kfm/readme.txt)) |
 | `audio` | Source audio clips, see the [credits](audio/CREDITS.md) |
 | `fonts` | Source fonts, see the [credits](fonts/CREDITS.md) |
 | `tools` | Builds the graphics and sound files (needs Python, FFmpeg and ImageMagick) |

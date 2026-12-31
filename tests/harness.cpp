@@ -41,7 +41,7 @@ std::filesystem::path sample(const char* name, const char* text) {
 }
 
 std::filesystem::path testerDef(const char* name, const char* cns, const char* air) {
-    std::filesystem::path kfm = std::filesystem::absolute("data/kfm");
+    std::filesystem::path kfm = std::filesystem::absolute("data/chars/kfm");
     std::string def = "[Info]\nname = tester\n[Files]\n";
     std::ifstream original(kfm / "kfm.air");
     std::string animations((std::istreambuf_iterator<char>(original)), std::istreambuf_iterator<char>());

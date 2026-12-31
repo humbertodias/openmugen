@@ -26,6 +26,7 @@ class QTabWidget;
 
 namespace om::editor {
 class CommandsPage;
+class ConstantsPage;
 class StatesPage;
 class TextFiles;
 }
@@ -54,7 +55,7 @@ public:
     void choosePalette(int number);  // as the game: the DEF's palN ACT, otherwise the SFF's palette number
     void setTick(int tick);
     bool saveScreenshot(const QString& file);
-    void showTab(const QString& name);  // animations, character, states or commands
+    void showTab(const QString& name);  // animations, character, states, commands or constants
     void showState(int number);         // in the States tab
 
 protected:
@@ -67,6 +68,8 @@ private:
     AirDocument air_;
     IniDocument def_;      // the DEF, edited as written
     std::string savedDef_;  // its text as last read or saved: it is only written when it differs
+    std::string savedAir_;  // the same for the AIR
+    bool closing_ = false;  // the user chose to close without saving, or saved
     std::vector<AirDocument::Action> actions_;
     QHash<QPair<int, int>, QImage> images_;
     int current_ = -1;  // in actions_
@@ -88,6 +91,7 @@ private:
     QTabWidget* tabs_ = nullptr;
     StatesPage* states_ = nullptr;
     CommandsPage* commands_ = nullptr;
+    ConstantsPage* constants_ = nullptr;
     TextFiles* sources_ = nullptr;  // the CNS, ST and CMD files, which the States and Commands tabs share
     QMap<QString, QLineEdit*> defFields_;  // "section/key"
     QMap<QString, QLabel*> fileStatus_;    // [Files] key
@@ -98,7 +102,8 @@ private:
     void editDef(const QString& section, const QString& key);
     void open();
     bool save();
-    bool maybeSave();
+    // Calls then once the changes, if any, are saved or dropped, as the user chooses; not when they cancel.
+    void whenSaved(std::function<void()> then);
     void updateTitle();
 
     void refresh();  // after the document changed

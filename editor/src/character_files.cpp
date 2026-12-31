@@ -2,6 +2,7 @@
 
 #include "character_files.hpp"
 
+#include <algorithm>
 #include <set>
 #include <stdexcept>
 #include <string>
@@ -66,6 +67,29 @@ CharacterFiles characterFiles(const std::filesystem::path& def, const IniDocumen
     }
     readPalettes(files, doc);
     return files;
+}
+
+std::filesystem::path findCharacter(const std::filesystem::path& folder) {
+    std::vector<std::filesystem::path> found;
+    std::error_code error;
+    for (auto it = std::filesystem::recursive_directory_iterator(folder, error);
+         !error && it != std::filesystem::recursive_directory_iterator(); it.increment(error)) {
+        if (!it->is_regular_file() || lower(it->path().extension().string()) != ".def") continue;
+        try {
+            IniDocument doc = IniDocument::load(it->path());
+            auto anim = doc.get("files", "anim");
+            if (anim && !anim->empty()) found.push_back(it->path());
+        } catch (const std::exception&) {
+        }
+    }
+    auto named = [](const std::filesystem::path& def) {
+        return lower(def.stem().string()) == lower(def.parent_path().filename().string());
+    };
+    std::sort(found.begin(), found.end(), [&](const auto& a, const auto& b) {
+        if (named(a) != named(b)) return named(a);
+        return a.generic_string() < b.generic_string();
+    });
+    return found.empty() ? std::filesystem::path() : found.front();
 }
 
 }

@@ -27,7 +27,7 @@ Expressions, commands, file loading, controllers and match situations, in `om_te
 | [`test_controllers.cpp`](../tests/test_controllers.cpp) | controllers, controllers_known, triggers_known, explods, helpers, projectiles, targets, ai, simul |
 | [`test_stage.cpp`](../tests/test_stage.cpp) | stage_layers, zoom, hd_stages |
 | [`test_media.cpp`](../tests/test_media.cpp) | storyboards, music |
-| [`test_document.cpp`](../tests/test_document.cpp) | documents: every text file of `data` and `tests` given back byte for byte and read as `parseIni` reads it, and edits; air_documents: every action read as `loadAnimations` reads it, and element, box and action edits; states_documents: every CNS and CMD's statedefs and controllers as `Character::loadStates` reads them, odd files read by the engine itself, and controller and entry edits; commands_documents: every CMD's commands as `loadCommands` reads them, with odd files read by the engine itself, and command and `[Defaults]` edits |
+| [`test_document.cpp`](../tests/test_document.cpp) | documents: every text file of `data` and `tests` given back byte for byte and read as `parseIni` reads it, and edits; air_documents: every action read as `loadAnimations` reads it, and element, box and action edits; states_documents: every CNS and CMD's statedefs and controllers as `Character::loadStates` reads them, odd files read by the engine itself, and controller and entry edits; commands_documents: every CMD's commands as `loadCommands` reads them, with odd files read by the engine itself, and command and `[Defaults]` edits; constants_documents: every CNS, ST and CMD's constants as `Character::loadStates` keeps them, odd files read by the engine itself, and constants set in place or in new entries and sections |
 | [`test_lua.cpp`](../tests/test_lua.cpp) | lua, only built with `-DOM_LUA=ON` |
 
 A new area is a function written with `OM_TEST(name)` (see [`harness.hpp`](../tests/harness.hpp)) and its name added to `OM_TEST_AREAS` in `CMakeLists.txt`; the `engine_areas` test fails when the two disagree. Each area starts from the same random seed, whatever ran before it.
@@ -42,7 +42,7 @@ Scripted move tests, one file per character in [`tests/fighters/`](../tests/figh
 
 ```ini
 [setup]
-p1 = kfm                 ; data/<name>/<name>.def, or a path to a .def
+p1 = kfm                 ; data/chars/<name>/<name>.def, or a path to a .def
 p2 = kfm                 ; opponent
 
 [case light punch]

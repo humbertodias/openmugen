@@ -16,6 +16,7 @@
 #include <mugen/formats/text.hpp>
 #include <mugen/game/command.hpp>
 #include <mugen/game/expr.hpp>
+#include <mugen/game/mod_info.hpp>
 #include <mugen/game/palfx.hpp>
 #include <mugen/game/random.hpp>
 #include <mugen/music/music.hpp>
@@ -149,7 +150,7 @@ OM_TEST(sprite_colors) {
     truecolor.rgba = {0x80FF0000u};
     check(om::spriteColors(truecolor, &other) == truecolor.rgba, "sprite colors of a PNG sprite are its own");
     om::SpriteFile kfm;
-    kfm.load("data/kfm/kfm.sff");
+    kfm.load("data/chars/kfm/kfm.sff");
     const om::Sprite* stand = kfm.find(0, 0);
     std::vector<uint32_t> colors = stand ? om::spriteColors(*stand) : std::vector<uint32_t>{};
     check(stand && colors.size() == static_cast<size_t>(stand->width) * stand->height &&
@@ -381,4 +382,29 @@ OM_TEST(hostile_files) {
     }
     seconds = std::chrono::duration<double>(std::chrono::steady_clock::now() - start).count();
     check(refused && seconds < 0.5, "an Ogg with a huge comment length is refused quickly");
+}
+
+OM_TEST(mod_info) {
+    const std::filesystem::path folder = std::filesystem::temp_directory_path() / "om_mod_info";
+    std::filesystem::remove_all(folder);
+    for (const char* name : {"base", "extra"}) {
+        std::filesystem::create_directories(folder / name);
+        std::ofstream(folder / name / "mod.lua") << "";
+    }
+    std::ofstream(folder / "extra" / "mod.def")
+        << "[Info]\nname = \"Extra sparks\"\nauthor = someone\nrequires = base, gpu\n";
+    const std::vector<om::ModInfo> mods = om::findMods(folder);
+    check(mods.size() == 2 && mods[0].name == "base" && mods[1].name == "Extra sparks" && mods[1].author == "someone",
+          "mod.def describes a mod");
+    check(om::missingNeeds(mods[1], mods, {}, true).empty(), "requirements met");
+    check(om::missingNeeds(mods[1], mods, {"base"}, false) == std::vector<std::string>{"base", "gpu"},
+          "a disabled mod and no GPU are missing");
+    std::filesystem::remove_all(folder);
+}
+
+OM_TEST(font_enye) {
+    om::Font font;
+    font.load("data/menu.fnt");
+    check(om::fontBytes("Espa\xC3\xB1ol") == "Espa\xF1ol" && font.glyph('\xF1') && font.glyph('\xD1'),
+          "the menu font has the letter");
 }

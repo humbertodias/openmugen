@@ -13,7 +13,7 @@
 // Kung Fu Man's SFF, AIR, SND, CNS and CMD load.
 OM_TEST(kfm_files) {
     om::Character kfm;
-    kfm.load("data/kfm/kfm.def", {"data"}, 1);
+    kfm.load("data/chars/kfm/kfm.def", {"data"}, 1);
     check(kfm.sprites.size() > 100, "SFF sprites loaded");
     check(kfm.sprites.find(0, 0) != nullptr, "standing sprite");
     check(kfm.animations.count(0) && kfm.animations.count(200), "AIR animations loaded");
@@ -25,7 +25,7 @@ OM_TEST(kfm_files) {
 // Kung Fu Man walks, crouches, jumps, punches, guards, falls and gets up.
 OM_TEST(kfm_moves) {
     om::Character kfm;
-    kfm.load("data/kfm/kfm.def", {"data"}, 1);
+    kfm.load("data/chars/kfm/kfm.def", {"data"}, 1);
     om::Match match(kfm, kfm);
     idle(match, 30);
     check(match.fighter(0).stateNo == 0, "starts standing");
@@ -110,7 +110,7 @@ OM_TEST(kfm_moves) {
 // while it has juggle points left.
 OM_TEST(juggle) {
     om::Character kfm;
-    kfm.load("data/kfm/kfm.def", {"data"}, 1);
+    kfm.load("data/chars/kfm/kfm.def", {"data"}, 1);
     om::TestFile juggle = om::loadTestFile(sample(
         "juggle.test", "[setup]\np1 = kfm\np2 = kfm\n[case knee twice]\ninput = 2, 3, 6+a, 5 x25, a\nticks = 120\n"));
     auto knee = [&](bool spent) {
@@ -132,7 +132,7 @@ OM_TEST(juggle) {
 // Fast Kung Fu Palm blinks yellow (PalFX) and leaves a trail (AfterImage).
 OM_TEST(palm) {
     om::Character kfm;
-    kfm.load("data/kfm/kfm.def", {"data"}, 1);
+    kfm.load("data/chars/kfm/kfm.def", {"data"}, 1);
     om::TestFile palm = om::loadTestFile(sample(
         "palm.test", "[setup]\np1 = kfm\np2 = kfm\n[case palm]\ninput = 2, 3, 6+x+y\npower = 330\nticks = 40\n"));
     {

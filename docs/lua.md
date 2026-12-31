@@ -1,11 +1,12 @@
 # Lua states
 
-A character can write states in Lua, next to or instead of CNS. It is a first base: states only, not commands, stages or menus.
+A character can write states in Lua, next to or instead of CNS. Stages, menus and lifebars can have a script too.
 
 - [Building with Lua](#building-with-lua)
 - [Writing a state](#writing-a-state)
 - [Commands, hit pause and more](#commands-hit-pause-and-more)
 - [Sourcy characters](#sourcy-characters)
+- [Stages and screenpack](#stages-and-screenpack)
 - [Limits](#limits)
 - [Credits](#credits)
 
@@ -76,6 +77,33 @@ lua = Name_master.lua
 
 - The states in those files replace the CNS's. Keep the CNS and CMD entries: constants and commands are still read from them.
 - Its `== 0`, `== 1` and bare `time`, `animTime`, `num...` and `var` tests are rewritten on load to mean what they meant in CNS. Other numbers used as a test are still true when 0.
+
+## Stages and screenpack
+
+A stage, `system.def` (menus) and `fight.def` (lifebars) each take a script:
+
+```ini
+[Files]
+lua = dojo.lua
+```
+
+The game calls its `draw(scene)` once per frame:
+
+```lua
+function draw(scene)
+    layer("Mountains", { x = math.sin(scene.tick / 60) * 8 })
+    if scene.screen == "fight" and scene.p1.life < 250 then
+        text{ text = "DANGER", x = 160, y = 60, r = 255, g = 60, b = 60 }
+    end
+end
+```
+
+- `scene` has `screen` (`title`, `select`, `versus`, `options`, `story`, `editor` or `fight`), `tick`, `width`, `height` and `camera`. In a fight, `p1`, `p2` and the partners `p3`, `p4` have `x`, `y`, `life`, `lifemax`, `power`, `powermax`, `name` and `state`, and `time` is the seconds left (-1 without a limit).
+- `layer(name, {...})` changes the background layers of that name, as in `[BG Mountains]` or `[TitleBG logo]` (the name is `logo`): `x` and `y` are added to its start, and `alpha` (0 to 255), `anim` and `visible` replace its own. It lasts one frame.
+- `text{ text, x, y, align, font, r, g, b }` writes over the screen. `align` is 0 centred, 1 left or -1 right, and `font` is a number from the `[Files]` of `system.def` or `fight.def`.
+- `box{ x, y, w, h, r, g, b, a }` fills a rectangle. `r`, `g` and `b` are 0 and `a` is 255 unless given.
+- `sprite{ group, number, x, y, flip }` draws a sprite of the stage's SFF, or of `system.def`'s in menus and `fight.def`'s for a lifebar script. Boxes are drawn first, then sprites, then text.
+- A script changes what is drawn, never the fight. It gets the libraries of the character scripts, without `require`.
 
 ## Limits
 

@@ -1,8 +1,11 @@
 // SPDX-License-Identifier: MIT
 
+#include <fstream>
 #include <mugen/formats/text.hpp>
 #include <mugen/game/character.hpp>
 #include <mugen/game/match.hpp>
+#include <mugen/game/mods.hpp>
+#include <mugen/game/scene_script.hpp>
 #include "harness.hpp"
 
 #ifdef OM_LUA
@@ -102,6 +105,61 @@ OM_TEST(lua) {
         check(p1.vars[5].toInt() == 1 && fight.fighter(1).vars[5].toInt() == 2 && p1.vars[6].toInt() == 9,
               "each fighter has its own data and can change the other");
     }
+    {
+        std::filesystem::path folder = sample("modprobe", "").parent_path() / "mods";
+        std::filesystem::create_directories(folder / "sparks");
+        std::ofstream(folder / "sparks" / "mod.lua") << R"lua(
+        function on_hit(hit)
+            particles{ x = hit.x, y = hit.y, count = hit.guarded and 4 or 30 }
+            if io or load then particles{} end
+        end
+    )lua";
+        om::Mods mods;
+        mods.load(folder);
+        std::vector<om::Burst> bursts = mods.hit({10, -20, 50, false, 1});
+        om::Particles particles;
+        for (const om::Burst& b : bursts) particles.spawn(b);
+        check(mods.names().size() == 1 && bursts.size() == 1 && particles.all().size() == 30, "a mod answers a hit");
+        for (int i = 0; i < 100; ++i) particles.tick();
+        check(particles.all().empty() && mods.errors().empty(), "and its particles end");
+        mods.load(folder, {"sparks"});
+        check(mods.names().empty(), "a disabled mod is not loaded");
+        std::filesystem::remove_all(folder);
+    }
+}
+
+OM_TEST(scene_script) {
+    om::SceneScript script(sample("scene.lua", R"lua(
+        function draw(scene)
+            layer("Sky", { x = scene.tick, alpha = 999 })
+            layer("floor", { visible = false })
+            text{ text = scene.screen .. " " .. scene.p1.life .. " " .. scene.p1.name .. " " .. scene.time, x = 160, y = 20, align = 0 }
+            box{ x = 1, y = 2, w = scene.width, h = 4, r = 10 }
+            sprite{ group = 9000, number = 1, x = 20, flip = true }
+            if scene.tick == 9 then while true do end end
+        end
+    )lua"));
+    om::SceneView view;
+    view.screen = "stage";
+    view.tick = 5;
+    view.players = {{0, 0, 800, 1000, 0, 500, 3000, "kfm"}};
+    view.time = 42;
+    const om::SceneOutput output = script.draw(view);
+    check(output.texts.size() == 1 && output.texts[0].text == "stage 800 kfm 42" && output.boxes.size() == 1 &&
+              output.boxes[0].w == 320 && output.boxes[0].color[0] == 10 && output.sprites.size() == 1 &&
+              output.sprites[0].group == 9000 && output.sprites[0].flip,
+          "a scene script draws text, boxes and sprites");
+    om::Layer sky, floor, wall;
+    sky.name = "sky";
+    sky.scale = 0.5;
+    floor.name = "floor";
+    wall.name = "wall";
+    const std::vector<om::Layer> layers = om::changedLayers({sky, floor, wall}, output);
+    check(layers.size() == 2 && layers[0].startX == 2.5 && layers[0].alpha == 255 && layers[1].name == "wall",
+          "and moves and hides layers by name");
+    view.tick = 9;
+    script.draw(view);
+    check(!script.errors().empty(), "and cannot hang");
 }
 
 #endif

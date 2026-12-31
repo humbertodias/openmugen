@@ -51,6 +51,8 @@ Characters with [states written in Lua](lua.md) need `-DOM_LUA=ON` in the first 
 
 No M.U.G.E.N installation or files are needed: the interface, fonts, stage and sounds come with the engine.
 
+To add your own content, copy each character to `data/chars/<name>/<name>.def` and each stage's files to `data/stages`, next to the game. They appear the next time it starts, with no file to edit.
+
 If you have your own M.U.G.E.N folder you can also load its content with `--mugen /path/to/mugen`, the `MUGEN_DIR` environment variable or a `mugen = /path/to/mugen` line in `openmugen.cfg`.
 
 To see what your characters use that the engine doesn't run yet, check them without opening the game:
@@ -93,4 +95,4 @@ python3 -m http.server -d build-web
 
 Then open http://localhost:8000. The page must be served over HTTP: opening `index.html` as a file does not work.
 
-The `web` workflow builds the web version on every push and pull request, and publishes it to GitHub Pages for `v*` tags or when run by hand.
+The `web` workflow builds the web version, and the [character editor's](editor.md#in-the-browser), on every push and pull request, and publishes both to GitHub Pages for `v*` tags or when run by hand: the game at the site's root, the editor in `editor/`.

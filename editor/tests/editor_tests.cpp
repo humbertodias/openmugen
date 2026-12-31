@@ -9,6 +9,7 @@
 #include <QLabel>
 #include <QLineEdit>
 #include <QListWidget>
+#include <QMessageBox>
 #include <QMouseEvent>
 #include <QPushButton>
 #include <QSignalSpy>
@@ -20,6 +21,7 @@
 #include <QTimer>
 #include <algorithm>
 #include <filesystem>
+#include <fstream>
 #include <string>
 
 #include <mugen/document/air.hpp>
@@ -28,6 +30,7 @@
 #include <mugen/game/character.hpp>
 
 #include "commands_page.hpp"
+#include "constants_page.hpp"
 #include "main_window.hpp"
 #include "paths.hpp"
 #include "preview.hpp"
@@ -126,7 +129,7 @@ private slots:
 
     void initTestCase() {
         std::filesystem::remove_all(folder_);
-        std::filesystem::copy("data/kfm", folder_, std::filesystem::copy_options::recursive);
+        std::filesystem::copy("data/chars/kfm", folder_, std::filesystem::copy_options::recursive);
     }
     void cleanupTestCase() { std::filesystem::remove_all(folder_); }
 
@@ -184,7 +187,7 @@ private slots:
     void editsElementsBoxesAndActions() {
         std::filesystem::path folder = std::filesystem::temp_directory_path() / "om_editor_kfm_boxes";
         std::filesystem::remove_all(folder);
-        std::filesystem::copy("data/kfm", folder, std::filesystem::copy_options::recursive);
+        std::filesystem::copy("data/chars/kfm", folder, std::filesystem::copy_options::recursive);
         om::editor::MainWindow window;
         QVERIFY(window.openCharacter(QString::fromStdString((folder / "kfm.def").string())));
         const std::string original = om::readFile(folder / "kfm.air");
@@ -248,7 +251,7 @@ private slots:
     void choosesPalettesAndOwnBoxes() {
         std::filesystem::path folder = std::filesystem::temp_directory_path() / "om_editor_kfm_palettes";
         std::filesystem::remove_all(folder);
-        std::filesystem::copy("data/kfm", folder, std::filesystem::copy_options::recursive);
+        std::filesystem::copy("data/chars/kfm", folder, std::filesystem::copy_options::recursive);
         om::editor::MainWindow window;
         QVERIFY(window.openCharacter(QString::fromStdString((folder / "kfm.def").string())));
         window.selectAction(0);
@@ -340,7 +343,7 @@ private slots:
     void movesElements() {
         std::filesystem::path folder = std::filesystem::temp_directory_path() / "om_editor_kfm_move";
         std::filesystem::remove_all(folder);
-        std::filesystem::copy("data/kfm", folder, std::filesystem::copy_options::recursive);
+        std::filesystem::copy("data/chars/kfm", folder, std::filesystem::copy_options::recursive);
         om::editor::MainWindow window;
         QVERIFY(window.openCharacter(QString::fromStdString((folder / "kfm.def").string())));
         const std::string original = om::readFile(folder / "kfm.air");
@@ -413,7 +416,7 @@ private slots:
     void addsActionsInNumberOrder() {
         std::filesystem::path folder = std::filesystem::temp_directory_path() / "om_editor_kfm_order";
         std::filesystem::remove_all(folder);
-        std::filesystem::copy("data/kfm", folder, std::filesystem::copy_options::recursive);
+        std::filesystem::copy("data/chars/kfm", folder, std::filesystem::copy_options::recursive);
         om::editor::MainWindow window;
         QVERIFY(window.openCharacter(QString::fromStdString((folder / "kfm.def").string())));
         const std::string original = om::readFile(folder / "kfm.air");
@@ -434,7 +437,7 @@ private slots:
         QVERIFY(saved.action(106)->line < saved.action(170)->line);
         auto animations = saved.animations();
         QCOMPARE(animations.erase(106) + animations.erase(99999), size_t(2));
-        QVERIFY(animations == om::loadAnimations("data/kfm/kfm.air"));
+        QVERIFY(animations == om::loadAnimations("data/chars/kfm/kfm.air"));
 
         // Removing both gives back the file.
         window.selectAction(106);
@@ -450,21 +453,21 @@ private slots:
         // Greek and Japanese are in no Windows ANSI code page of a Western system: the folder opens all the same.
         std::filesystem::path folder = std::filesystem::temp_directory_path() / u8"om_editor_kfm_ελληνικά_テスト";
         std::filesystem::remove_all(folder);
-        std::filesystem::copy("data/kfm", folder, std::filesystem::copy_options::recursive);
+        std::filesystem::copy("data/chars/kfm", folder, std::filesystem::copy_options::recursive);
         om::editor::MainWindow window;
         QVERIFY(window.openCharacter(om::editor::textOf(folder / "kfm.def")));
         window.selectAction(200);
         QCOMPARE(window.findChild<QTableWidget*>("elements")->rowCount(), 5);
         QVERIFY(window.statusBar()->currentMessage().contains(QString::fromUtf8("ελληνικά_テスト")));
         actionWith(window, QKeySequence::Save)->trigger();
-        QCOMPARE(om::readFile(folder / "kfm.air"), om::readFile("data/kfm/kfm.air"));
+        QCOMPARE(om::readFile(folder / "kfm.air"), om::readFile("data/chars/kfm/kfm.air"));
         std::filesystem::remove_all(folder);
     }
 
     void editsTheDef() {
         std::filesystem::path folder = std::filesystem::temp_directory_path() / "om_editor_kfm_def";
         std::filesystem::remove_all(folder);
-        std::filesystem::copy("data/kfm", folder, std::filesystem::copy_options::recursive);
+        std::filesystem::copy("data/chars/kfm", folder, std::filesystem::copy_options::recursive);
         om::editor::MainWindow window;
         QVERIFY(window.openCharacter(om::editor::textOf(folder / "kfm.def")));
         const std::string def = om::readFile(folder / "kfm.def");
@@ -529,7 +532,7 @@ private slots:
     void editsStates() {
         std::filesystem::path folder = std::filesystem::temp_directory_path() / "om_editor_kfm_states";
         std::filesystem::remove_all(folder);
-        std::filesystem::copy("data/kfm", folder, std::filesystem::copy_options::recursive);
+        std::filesystem::copy("data/chars/kfm", folder, std::filesystem::copy_options::recursive);
         om::editor::MainWindow window;
         QVERIFY(window.openCharacter(om::editor::textOf(folder / "kfm.def")));
         const std::string cns = om::readFile(folder / "kfm.cns");
@@ -615,7 +618,7 @@ private slots:
     void editsCommands() {
         std::filesystem::path folder = std::filesystem::temp_directory_path() / "om_editor_kfm_commands";
         std::filesystem::remove_all(folder);
-        std::filesystem::copy("data/kfm", folder, std::filesystem::copy_options::recursive);
+        std::filesystem::copy("data/chars/kfm", folder, std::filesystem::copy_options::recursive);
         om::editor::MainWindow window;
         QVERIFY(window.openCharacter(om::editor::textOf(folder / "kfm.def")));
         const std::filesystem::path file = folder / "kfm.cmd";
@@ -682,6 +685,119 @@ private slots:
         for (int i = 0; i < 8; ++i) undo();
         save();
         QCOMPARE(om::readFile(file), cmd);
+        std::filesystem::remove_all(folder);
+    }
+
+    void editsConstants() {
+        std::filesystem::path folder = std::filesystem::temp_directory_path() / "om_editor_kfm_constants";
+        std::filesystem::remove_all(folder);
+        std::filesystem::copy("data/chars/kfm", folder, std::filesystem::copy_options::recursive);
+        // The CMD, read after the CNS, sets life too: the game keeps the CNS's.
+        {
+            std::ofstream cmd(folder / "kfm.cmd", std::ios::app | std::ios::binary);
+            cmd << "\n[Data]\nlife = 5\n";
+        }
+        om::editor::MainWindow window;
+        QVERIFY(window.openCharacter(om::editor::textOf(folder / "kfm.def")));
+        const std::filesystem::path file = folder / "kfm.cns";
+        const std::string cns = om::readFile(file);
+        auto* page = window.findChild<om::editor::ConstantsPage*>();
+        auto* table = window.findChild<QTableWidget*>("constants");
+        using Column = om::editor::ConstantsPage::Column;
+        auto cell = [&](const char* key, int column) {
+            int row = page->rowOf(key);
+            return row < 0 ? nullptr : table->item(row, column);
+        };
+        auto engine = [&] {
+            om::Character character;
+            character.loadStates(file);
+            return character.constants;
+        };
+        auto save = [&] { actionWith(window, QKeySequence::Save)->trigger(); };
+
+        // As the game keeps them, with where each comes from; a constant no file sets is the game's own, in grey.
+        QCOMPARE(cell("data.life", Column::Value)->text(), QString("1000"));
+        QCOMPARE(cell("data.life", Column::From)->text(), QString("kfm.cns:12"));
+        QCOMPARE(table->findItems("data.life", Qt::MatchExactly).size(), qsizetype(1));
+        QVERIFY(page->rowOf("movement.down.bounce.groundlevel") >= 0);
+        QCOMPARE(cell("movement.down.bounce.groundlevel", Column::Value)->text(), QString("12"));
+        QCOMPARE(cell("movement.down.bounce.groundlevel", Column::From)->text(), QString("the game"));
+        QCOMPARE(cell("movement.down.bounce.groundlevel", Column::Value)->foreground().color(), QColor(Qt::gray));
+
+        // In place; then the game's own value written in the CNS; then a new one; then one removed.
+        cell("data.life", Column::Value)->setText("900");
+        cell("movement.down.bounce.groundlevel", Column::Value)->setText("14");
+        QVERIFY(cell("movement.down.bounce.groundlevel", Column::From)->text().startsWith("kfm.cns:"));
+        QVERIFY(cell("movement.down.bounce.groundlevel", Column::Value)->foreground().color() != QColor(Qt::gray));
+        window.findChild<QLineEdit*>("newConstantKey")->setText("Data.Power");
+        window.findChild<QLineEdit*>("newConstantValue")->setText("3000");
+        window.findChild<QPushButton*>("setConstant")->click();
+        QCOMPARE(cell("data.power", Column::Value)->text(), QString("3000"));
+        QCOMPARE(table->currentRow(), page->rowOf("data.power"));
+        cell("data.attack", Column::Value)->setText("");
+        QCOMPARE(page->rowOf("data.attack"), -1);
+        // Refused: not a constants section, and a value with ';'.
+        page->setConstant("states.life", "1");
+        cell("data.defence", Column::Value)->setText("1;2");
+        QCOMPARE(cell("data.defence", Column::Value)->text(), QString("100"));
+
+        save();
+        auto read = engine();
+        QCOMPARE(read["data.life"], std::string("900"));
+        QCOMPARE(read["movement.down.bounce.groundlevel"], std::string("14"));
+        QCOMPARE(read["data.power"], std::string("3000"));
+        QVERIFY(!read.count("data.attack"));
+
+        // Undo goes back through every edit, and the file comes back.
+        for (int i = 0; i < 4; ++i) actionWith(window, QKeySequence::Undo)->trigger();
+        save();
+        QCOMPARE(om::readFile(file), cns);
+        QCOMPARE(cell("data.attack", Column::Value)->text(), QString("100"));
+        std::filesystem::remove_all(folder);
+    }
+
+    void findsTheCharacterInAFolder() {
+        // As a folder uploaded in the browser: the character's DEF, not its storyboards' (which have no [Files]).
+        std::filesystem::path folder = std::filesystem::temp_directory_path() / "om_editor_upload";
+        std::filesystem::remove_all(folder);
+        std::filesystem::create_directories(folder);
+        std::filesystem::copy("data/chars/kfm", folder / "kfm", std::filesystem::copy_options::recursive);
+        om::IniDocument::parse("[Files]\nanim = kfm.air\n").save(folder / "kfm" / "b.def");
+        om::IniDocument::parse("[Files]\nanim =\n").save(folder / "kfm" / "a.def");
+        QCOMPARE(om::editor::findCharacter(folder), folder / "kfm" / "kfm.def");
+        // None named as its folder: the first DEF with an anim, in name order.
+        std::filesystem::rename(folder / "kfm" / "kfm.def", folder / "kfm" / "zz.def");
+        QCOMPARE(om::editor::findCharacter(folder), folder / "kfm" / "b.def");
+        QVERIFY(om::editor::findCharacter(folder / "none").empty());
+        std::filesystem::remove_all(folder);
+    }
+
+    void asksBeforeDroppingChanges() {
+        std::filesystem::path folder = std::filesystem::temp_directory_path() / "om_editor_kfm_close";
+        std::filesystem::remove_all(folder);
+        std::filesystem::copy("data/chars/kfm", folder, std::filesystem::copy_options::recursive);
+        const std::string cns = om::readFile(folder / "kfm.cns");
+        om::editor::MainWindow window;
+        window.show();
+        QVERIFY(window.openCharacter(om::editor::textOf(folder / "kfm.def")));
+        auto* page = window.findChild<om::editor::ConstantsPage*>();
+        page->setConstant("data.life", "900");
+        // The question doesn't block: Cancel keeps the window, Save writes and closes.
+        auto answer = [&](QMessageBox::StandardButton button) {
+            QMessageBox* box = nullptr;
+            for (QWidget* w : QApplication::topLevelWidgets())
+                if (auto* found = qobject_cast<QMessageBox*>(w); found && found->isVisible()) box = found;
+            QVERIFY(box);
+            box->button(button)->click();
+        };
+        QVERIFY(!window.close());
+        answer(QMessageBox::Cancel);
+        QVERIFY(window.isVisible());
+        QCOMPARE(om::readFile(folder / "kfm.cns"), cns);
+        QVERIFY(!window.close());
+        answer(QMessageBox::Save);
+        QVERIFY(!window.isVisible());
+        QVERIFY(om::readFile(folder / "kfm.cns").find("life = 900") != std::string::npos);
         std::filesystem::remove_all(folder);
     }
 

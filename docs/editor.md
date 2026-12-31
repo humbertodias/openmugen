@@ -3,6 +3,7 @@
 `openmugen-editor` edits a character's animations (its AIR file) and shows them as the game plays them, blending each frame (translucent, additive or subtractive) with the game's own arithmetic. It is built on [libmugen](architecture.md): the AIR file is kept as written (`AirDocument`), so saving changes only what was edited, and the actions are read by the same code as the game's.
 
 - [Building](#building)
+- [In the browser](#in-the-browser)
 - [Using it](#using-it)
 - [What it doesn't do yet](#what-it-doesnt-do-yet)
 
@@ -21,10 +22,37 @@ Then:
 ```bash
 cmake -S . -B build -DOM_EDITOR=ON
 cmake --build build --target openmugen-editor
-./build/editor/openmugen-editor data/kfm/kfm.def
+./build/editor/openmugen-editor data/chars/kfm/kfm.def
 ```
 
 The `editor` ctest opens a copy of Kung Fu Man without a display (`QT_QPA_PLATFORM=offscreen`), edits it through the window, undoes, redoes and saves, and checks the file. CI builds and tests it on macOS with Homebrew's Qt, on Ubuntu with its own (Qt 6.10 on Ubuntu 26.04) and on Windows with MSYS2's (Qt 6.12), and keeps a screenshot of the window drawn there.
+
+## In the browser
+
+The same editor builds for the web with Qt for WebAssembly. Each Qt version is built with one Emscripten version, which the editor must use too: Qt 6.12.1 with Emscripten 5.0.5 (see [Qt for WebAssembly](https://doc.qt.io/qt-6/wasm.html)). That isn't the game's web build's (7.0.5): use an emsdk of its own. Qt for WebAssembly and the desktop Qt of the same version, which its build tools need, come from [aqtinstall](https://github.com/miurahr/aqtinstall):
+
+```bash
+git clone --depth 1 https://github.com/emscripten-core/emsdk.git emsdk-editor
+emsdk-editor/emsdk install 5.0.5 && emsdk-editor/emsdk activate 5.0.5
+python3 -m pip install aqtinstall
+python3 -m aqt install-qt all_os wasm 6.12.1 wasm_singlethread -O qt
+source emsdk-editor/emsdk_env.sh
+sh qt/6.12.1/wasm_singlethread/bin/qt-cmake -S . -B build-editor-web -DCMAKE_BUILD_TYPE=Release -DOM_EDITOR=ON \
+  -DQT_HOST_PATH=/opt/homebrew   # the desktop Qt 6.12.1: Homebrew's, or aqt's linux_gcc_64 on Linux
+cmake --build build-editor-web --target openmugen-editor
+cd build-editor-web/editor && python3 -m http.server   # then open openmugen-editor.html
+```
+
+It builds libmugen and the editor only, not the game. The `editor-web` job of the web workflow builds it, and publishes it with the game to GitHub Pages, at https://humbertodias.github.io/openmugen/editor/, for `v*` tags or when run by hand.
+
+In the browser the page has no access to the user's files:
+
+- It opens with its own copy of Kung Fu Man.
+- **Open character** asks for a folder: it is copied into the page, and its character's DEF is opened (the one named as its folder, such as `kfm/kfm.def`, otherwise the first DEF with `[Files]` naming an anim).
+- **Save** downloads the files that changed, to put back in the character's folder. Browsers may ask before allowing several downloads at once.
+- Dialogs don't block the page (Qt for WebAssembly can't wait for a dialog there), on the desktop alike.
+
+Checked in Firefox only, on macOS: opening, editing, the unsaved changes question, saving (the downloaded file has the edit, and only it) and opening an uploaded folder. Not checked in Chrome or Safari; folder upload relies on `webkitdirectory`.
 
 ## Using it
 
@@ -51,7 +79,7 @@ Open a character's `.def` (`File > Open character`, or on the command line). Its
 
 A value that would break the line, such as one with a comma, is refused and the cell goes back. On macOS, `Ctrl` is `Cmd`.
 
-`--action n`, `--tick t`, `--palette n`, `--tab name` (animations, character, states or commands), `--state n` and `--screenshot file.png` open an action at a tick in a palette, or a tab or a statedef, and draw the window to a PNG, then quit, for documentation: `QT_QPA_PLATFORM=offscreen ./build/editor/openmugen-editor data/kfm/kfm.def --action 200 --tick 3 --screenshot shot.png`.
+`--action n`, `--tick t`, `--palette n`, `--tab name` (animations, character, states, commands or constants), `--state n` and `--screenshot file.png` open an action at a tick in a palette, or a tab or a statedef, and draw the window to a PNG, then quit, for documentation: `QT_QPA_PLATFORM=offscreen ./build/editor/openmugen-editor data/chars/kfm/kfm.def --action 200 --tick 3 --screenshot shot.png`.
 
 ## The Character tab
 
@@ -86,6 +114,18 @@ The CMD's `[Command]` sections, in the file's order, as the game reads them: the
 | Remove command | The command chosen, with its lines; comments and blank lines after it stay |
 
 A CMD also holds states (`[Statedef -1]`): the States tab shows the same file, and both tabs edit one copy of its text, so neither saves over the other's edits.
+
+## The Constants tab
+
+The `[Data]`, `[Size]`, `[Velocity]` and `[Movement]` constants as the game keeps them: from the CNS, ST and CMD files in the order it reads them, the first entry of each key, with the file and line it comes from. In grey, the constants the game gives a character whose files don't set them (`movement.down.bounce.groundlevel = 12`, say). Other keys the game reads have built-in values where it reads them, which the tab doesn't list.
+
+| Control | What it does |
+|---|---|
+| A value | Changes it where the game reads it from, keeping a comment after it; a grey one is written to the first file, the CNS. Cleared, the entry is removed, and the next one the game finds, if any, takes its place |
+| Set constant | A key as `section.name` (`data.power`) and its value: changed where it is, or added after the last entry of its section in the CNS, or in a new section of its own |
+| Remove constant | The entry chosen |
+
+Keys outside the four sections, and values that are empty or hold `;`, are refused. The tab shares the CNS's text with the States tab.
 
 ## Stages
 
@@ -168,7 +208,16 @@ To try the stage, play it in the game:
 
 ## What it doesn't do yet
 
-- The CNS's `[Data]`, `[Size]`, `[Velocity]` and `[Movement]`, and checking controllers and triggers as they are typed: the States tab edits text.
+- Checking controllers and triggers as they are typed: the States tab edits text.
+- What each constant means, and the built-in values of the keys no file sets other than those listed.
 - Trying a command on the keyboard, or moving commands: the game tries them in the file's order.
 - The character's other files: SFF and SND, and DEF sections other than `[Info]` and `[Files]` (`[Arcade]`, say).
-- A web build (Qt for WebAssembly).
+- In the browser: telling the user about unsaved changes when the page is closed, and sprites or sounds from outside the uploaded folder.
+
+## In the game
+
+The title menu's **Editor** lists the roster. Choose a character to change its name, author, description, life, power, attack, defence, width and height (percent), then **Save**. The first save keeps the original `.def` and `.cns` as `.bak`.
+
+**Open full editor** starts `openmugen-editor` on that character, when it was built with `-DOM_EDITOR=ON`.
+
+The language of the menus is in **Options > Language** (English or Spanish).

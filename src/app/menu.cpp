@@ -10,6 +10,7 @@
 
 #include <mugen/formats/text.hpp>
 #include <mugen/game/random.hpp>
+#include "i18n.hpp"
 #include "render.hpp"
 
 namespace om {
@@ -30,9 +31,15 @@ const std::vector<Item> items = {{"arcade", "ARCADE"},
                                  {"survivalcoop", "SURVIVAL CO-OP"},
                                  {"training", "TRAINING"},
                                  {"watch", "WATCH"},
+                                 {"editor", "EDITOR"},
                                  {"options", "OPTIONS"},
                                  {"exit", "EXIT"}};
 
+}
+
+std::string Game::itemName(const std::string& key, const std::string& fallback) const {
+    if (settings.language != "en") return tr(fallback);
+    return system_.text("title info.menu.itemname." + key, fallback);
 }
 
 void Game::openSelect() {
@@ -66,12 +73,15 @@ void Game::stepTitle(uint16_t pressed) {
     sound("title info.cursor.done.snd");
     if (key == "exit") {
         quit_ = true;
+    } else if (key == "editor") {
+        go([this] { openEditor(); });
     } else if (key == "options") {
         go([this] {
             screen_ = Screen::Options;
             option_ = 0;
             keysPlayer_ = -1;
             experimental_ = false;
+            modsPage_ = false;
             ticks_ = 0;
         });
     } else {
@@ -111,11 +121,17 @@ SelectGrid Game::selectGrid(int screenWidth) const {
 void Game::stepOptions(uint16_t pressed) {
     if (keysPlayer_ >= 0) return stepKeys(pressed);
     if (experimental_) return stepExperimental(pressed);
-    constexpr int count = 9;
+    if (modsPage_) return stepModsPage(pressed);
+    constexpr int count = 11;
     if (pressed & KeyUp) option_ = (option_ + count - 1) % count;
     if (pressed & KeyDown) option_ = (option_ + 1) % count;
     if (pressed & (KeyUp | KeyDown)) sound("option info.cursor.move.snd");
     int change = pressed & KeyRight ? 1 : pressed & KeyLeft ? -1 : 0;
+    if (option_ == 5 && (change || (pressed & confirm))) {
+        sound("option info.cursor.move.snd");
+        settings.language = settings.language == "es" ? "en" : "es";
+        setLanguage(settings.language);
+    }
     if (change && option_ < 5) {
         sound("option info.cursor.move.snd");
         if (option_ == 0) settings.difficulty = std::clamp(settings.difficulty + change, 1, 8);
@@ -125,27 +141,37 @@ void Game::stepOptions(uint16_t pressed) {
         if (option_ == 4) settings.musicVolume = std::clamp(settings.musicVolume + change * 10, 0, 100);
     }
     if (!(pressed & confirm)) return;
-    if (option_ == 7) {
+    if (option_ == 8) {
+        sound("title info.cursor.done.snd");
+        modList_ = findMods(settings.engineData / "mods");
+        modsPage_ = true;
+        option_ = 0;
+    } else if (option_ == 9) {
         sound("title info.cursor.done.snd");
         experimental_ = true;
         option_ = 0;
-    } else if (option_ == 5 || option_ == 6) {
+    } else if (option_ == 6 || option_ == 7) {
         sound("title info.cursor.done.snd");
-        keysPlayer_ = option_ - 5;
+        keysPlayer_ = option_ - 6;
         option_ = 0;
     } else if (option_ == count - 1) {
         back();
     }
 }
 
-// Rows: the HD mod, Lua states, the roster grid, Back.
+// Rows: the HD mod, Lua states, the renderer, the roster grid, Back.
 void Game::stepExperimental(uint16_t pressed) {
 #ifdef OM_LUA
     constexpr bool hasLua = true;
 #else
     constexpr bool hasLua = false;
 #endif
-    constexpr int count = 5;
+#ifdef OM_GPU
+    constexpr bool hasGpu = true;
+#else
+    constexpr bool hasGpu = false;
+#endif
+    constexpr int count = 6;
     if (pressed & KeyUp) option_ = (option_ + count - 1) % count;
     if (pressed & KeyDown) option_ = (option_ + 1) % count;
     if (pressed & (KeyUp | KeyDown)) sound("option info.cursor.move.snd");
@@ -160,13 +186,122 @@ void Game::stepExperimental(uint16_t pressed) {
         stage_ = nullptr;
         characters_.clear();
         arenas_.clear();
+        loadScripts();
     }
-    if (change && (option_ == 2 || option_ == 3)) {
+    if (option_ == 2 && hasGpu && (change || (pressed & confirm))) {
         sound("option info.cursor.move.snd");
-        if (option_ == 2) settings.selectColumns = std::clamp(settings.selectColumns + change, 0, maxSelectColumns);
-        if (option_ == 3) settings.selectRows = std::clamp(settings.selectRows + change, 0, maxSelectRows);
+        settings.gpu = !settings.gpu;
+    }
+    if (change && (option_ == 3 || option_ == 4)) {
+        sound("option info.cursor.move.snd");
+        if (option_ == 3) settings.selectColumns = std::clamp(settings.selectColumns + change, 0, maxSelectColumns);
+        if (option_ == 4) settings.selectRows = std::clamp(settings.selectRows + change, 0, maxSelectRows);
     }
     if (option_ == count - 1 && (pressed & confirm)) back();
+}
+
+bool Game::gpuActive() const {
+#ifdef OM_GPU
+    return settings.gpu;
+#else
+    return false;
+#endif
+}
+
+void Game::stepModsPage(uint16_t pressed) {
+    int count = static_cast<int>(modList_.size()) + 1;
+    if (pressed & KeyUp) option_ = (option_ + count - 1) % count;
+    if (pressed & KeyDown) option_ = (option_ + 1) % count;
+    if (pressed & (KeyUp | KeyDown)) sound("option info.cursor.move.snd");
+    if (option_ == count - 1) {
+        if (pressed & confirm) back();
+    } else if (pressed & (confirm | KeyLeft | KeyRight)) {
+        sound("option info.cursor.move.snd");
+        const std::string& folder = modList_[option_].folder;
+        if (!settings.disabledMods.erase(folder)) settings.disabledMods.insert(folder);
+    }
+}
+
+void Game::drawModsPage(Video& video) {
+    constexpr int visible = 6;
+    int count = static_cast<int>(modList_.size()) + 1;
+    int first = std::clamp(option_ - visible + 1, 0, std::max(0, count - visible));
+    double kx = video.width / 320.0;
+    double ky = video.height / 240.0;
+    auto x = [&](int v) { return static_cast<int>(v * kx); };
+    auto y = [&](int v) { return static_cast<int>(v * ky); };
+    int scale = static_cast<int>(ky) * 2;
+    auto write = [&](const std::string& key, const std::string& value, int px, int py, int align) {
+        video.text(font(key), value, x(px), y(py), align, static_cast<int>(system_.number(key, 1, 0)),
+                   {255, 255, 255, 255}, scale, tintOf(system_, key));
+    };
+    const std::string normal = "title info.menu.item.font";
+    const std::string active = "title info.menu.item.active.font";
+
+    video.fill(x(30), y(8), x(260), y(16), {0, 0, 0, 160});
+    write(normal, tr("MODS"), 160, 20, 0);
+    video.fill(x(30), y(28), x(260), y(visible * 13 + 8), {0, 0, 0, 160});
+    video.fill(x(32), y(32 + (option_ - first) * 13), x(256), y(12),
+               {255, 255, 255, static_cast<Uint8>(48 + 32 * std::sin(ticks_ * 0.105))}, Blend::Add);
+    for (int i = first; i < std::min(count, first + visible); ++i) {
+        const std::string& key = i == option_ ? active : normal;
+        int row = 42 + (i - first) * 13;
+        if (i == count - 1) {
+            write(key, tr("Back"), 38, row, 1);
+            continue;
+        }
+        const ModInfo& mod = modList_[i];
+        bool off = settings.disabledMods.count(mod.folder);
+        bool blocked = !missingNeeds(mod, modList_, settings.disabledMods, gpuActive()).empty();
+        write(key, mod.name, 38, row, 1);
+        write(key, tr(off ? "Off" : blocked ? "Blocked" : "On"), 282, row, -1);
+    }
+
+    const Font* body = font(normal);
+    auto width = [&](const std::string& s) {
+        if (body && (body->pages || body->loaded())) return body->measure(s);
+        return static_cast<int>(s.size()) * 8 * scale;
+    };
+    std::vector<std::string> lines;
+    auto wrap = [&](const std::string& text, int most) {
+        std::string line;
+        size_t at = 0;
+        while (at < text.size() && most > 0) {
+            size_t end = std::min(text.find(' ', at), text.size());
+            std::string word = text.substr(at, end - at);
+            at = end + 1;
+            if (!line.empty() && width(line + " " + word) > x(248)) {
+                lines.push_back(line);
+                line.clear();
+                --most;
+            }
+            line += (line.empty() ? "" : " ") + word;
+        }
+        if (!line.empty() && most > 0) lines.push_back(line);
+    };
+    if (option_ < count - 1) {
+        const ModInfo& mod = modList_[option_];
+        std::string by = mod.author.empty() ? tr("Unknown") : mod.author;
+        wrap(tr("By: ") + by + (mod.version.empty() ? "" : "   v" + mod.version), 1);
+        wrap(mod.description, 3);
+        std::string needs;
+        for (const std::string& need : mod.needs) needs += (needs.empty() ? "" : ", ") + need;
+        if (!needs.empty()) wrap(tr("Requires: ") + needs, 1);
+        std::string missing;
+        for (const std::string& need : missingNeeds(mod, modList_, settings.disabledMods, gpuActive()))
+            missing += (missing.empty() ? "" : ", ") + need;
+        if (!missing.empty()) wrap(tr("Missing: ") + missing, 1);
+        if (!mod.notes.empty()) wrap(tr("Notes: ") + mod.notes, 2);
+    } else if (count == 1) {
+        wrap(tr("No mods in data/mods"), 1);
+    }
+#ifdef OM_LUA
+    if (!settings.lua) lines.push_back(tr("Turn on Activate Lua to run mods"));
+#else
+    lines.push_back(tr("This build has no Lua"));
+#endif
+    video.fill(x(30), y(118), x(260), y(116), {0, 0, 0, 160});
+    for (size_t i = 0; i < lines.size() && i < 10; ++i) write(normal, lines[i], 38, 130 + static_cast<int>(i) * 11, 1);
 }
 
 // Rows: each action, then Default and Back. Confirming an action waits for its new key.
@@ -187,7 +322,7 @@ void Game::stepKeys(uint16_t pressed) {
     } else if (option_ == count - 2) {
         settings.keys[keysPlayer_] = {};
     } else {
-        option_ = 5 + keysPlayer_;
+        option_ = 6 + keysPlayer_;
         keysPlayer_ = -1;
     }
 }
@@ -307,7 +442,7 @@ void Game::portrait(Video& video, const Sprite& face, double x, double y, const 
 }
 
 void Game::drawTitle(Video& video) {
-    video.layers(system_.sprites, titleLayers_, 0, ticks_, 0, &system_.animations);
+    video.layers(system_.sprites, dressed(titleLayers_), 0, ticks_, 0, &system_.animations);
     int x = static_cast<int>(system_.number("title info.menu.pos", 0, 159));
     int y = static_cast<int>(system_.number("title info.menu.pos", 1, 158));
     int spacing = static_cast<int>(system_.number("title info.menu.item.spacing", 1, 13));
@@ -328,15 +463,15 @@ void Game::drawTitle(Video& video) {
     }
     for (int index = top_; index < std::min(count, top_ + visible); ++index) {
         std::string key = index == cursor_ ? "title info.menu.item.active.font" : "title info.menu.item.font";
-        label(video, key,
-              system_.text(std::string("title info.menu.itemname.") + items[index].key, items[index].fallback), x,
-              y + (index - top_) * spacing, {255, 255, 255, 255}, video.height / 240 * 2);
+        label(video, key, itemName(items[index].key, items[index].fallback), x, y + (index - top_) * spacing,
+              {255, 255, 255, 255}, video.height / 240 * 2);
     }
     video.clip(nullptr);
 }
 
 void Game::drawOptions(Video& video) {
-    video.layers(system_.sprites, system_.layers("optionbg"), 0, ticks_, 0, &system_.animations);
+    video.layers(system_.sprites, dressed(system_.layers("optionbg")), 0, ticks_, 0, &system_.animations);
+    if (modsPage_) return drawModsPage(video);
     std::vector<std::array<std::string, 2>> rows;
     if (experimental_) {
 #ifdef OM_LUA
@@ -344,8 +479,14 @@ void Game::drawOptions(Video& video) {
 #else
         std::string lua = "Not built";
 #endif
+#ifdef OM_GPU
+        std::string renderer = settings.gpu ? "GPU" : "Classic";
+#else
+        std::string renderer = "Not built";
+#endif
         rows = {{"Activate HD Mod", settings.hdMod ? "On" : "Off"},
                 {"Activate Lua", lua},
+                {"Renderer", renderer},
                 {"Roster Columns", settings.selectColumns ? std::to_string(settings.selectColumns) : "Theme"},
                 {"Roster Rows", settings.selectRows ? std::to_string(settings.selectRows) : "Theme"},
                 {"Back", ""}};
@@ -357,8 +498,10 @@ void Game::drawOptions(Video& video) {
                 {"Rounds", std::to_string(settings.rounds)},
                 {"Master Volume", std::to_string(settings.volume)},
                 {"Music Volume", std::to_string(settings.musicVolume)},
+                {"Language", settings.language == "es" ? "Español" : "English"},
                 {"Key Config P1", ""},
                 {"Key Config P2", ""},
+                {"Mods", ""},
                 {"Experimental", ""},
                 {"Return to Main Menu", ""}};
         return drawMenuBox(video, "OPTIONS", rows);
@@ -389,16 +532,16 @@ void Game::drawMenuBox(Video& video, const std::string& title, const std::vector
         video.text(font(key), value, x(px), y(py), align, static_cast<int>(system_.number(key, 1, 0)),
                    {255, 255, 255, 255}, scale, tintOf(system_, key));
     };
-    write("title info.menu.item.font", title, 160, 32, 0);
+    write("title info.menu.item.font", tr(title), 160, 32, 0);
     for (int i = 0; i < count; ++i) {
         std::string key = i == option_ ? "title info.menu.item.active.font" : "title info.menu.item.font";
-        write(key, rows[i][0], 68, 59 + i * step, 1);
-        write(key, rows[i][1], 252, 59 + i * step, -1);
+        write(key, tr(rows[i][0]), 68, 59 + i * step, 1);
+        write(key, tr(rows[i][1]), 252, 59 + i * step, -1);
     }
 }
 
 void Game::drawSelect(Video& video) {
-    video.layers(system_.sprites, selectLayers_, 0, ticks_, 0, &system_.animations);
+    video.layers(system_.sprites, dressed(selectLayers_), 0, ticks_, 0, &system_.animations);
     SelectGrid grid = selectGrid(video.width);
     int columns = grid.columns;
     int rows = grid.rows;
@@ -468,13 +611,13 @@ void Game::drawSelect(Video& video) {
     const Item& title = items[item];
     for (int p = 0; p < 2; ++p)
         if (sides[p]) drawTeam(video, p, scale);
-    label(video, "select info.title.font",
-          system_.text(std::string("title info.menu.itemname.") + title.key, title.fallback),
+    label(video, "select info.title.font", itemName(title.key, title.fallback),
           static_cast<int>(system_.number("select info.title.offset", 0, 159)),
           static_cast<int>(system_.number("select info.title.offset", 1, 13)), {255, 255, 255, 255}, 2 * scale);
     if (chosen_[0] && chosen_[1] && !solo()) {
-        std::string value =
-            stageIndex_ == 0 ? "Stage: Random" : "Stage " + std::to_string(stageIndex_) + ": " + stageName(stageIndex_);
+        std::string value = stageIndex_ == 0
+                                ? tr("Stage: Random")
+                                : tr("Stage ") + std::to_string(stageIndex_) + ": " + stageName(stageIndex_);
         std::string key = "select info.stage.active.font";
         if (stageDone_) key = "select info.stage.done.font";
         else if ((ticks_ / 2) % 2 && system_.has("select info.stage.active2.font"))
@@ -483,7 +626,8 @@ void Game::drawSelect(Video& video) {
               static_cast<int>(system_.number("select info.stage.pos", 1, 237)), {255, 255, 255, 255}, scale);
     }
     if (!error_.empty())
-        video.text(nullptr, "COULD NOT LOAD", video.width / 2, video.height / 2, 0, 0, {255, 90, 90, 255}, 2 * scale);
+        video.text(nullptr, tr("COULD NOT LOAD"), video.width / 2, video.height / 2, 0, 0, {255, 90, 90, 255},
+                   2 * scale);
 }
 
 // The team menu while a side settles its team, then the members picked so far above the name.
@@ -501,9 +645,9 @@ void Game::drawTeam(Video& video, int side, int scale) {
         };
         int left = side ? x - 90 : x;
         video.fill(left, 30, 90, 50, {0, 0, 0, 160});
-        write("TEAM MODE", left + 45, 40, 0, {255, 255, 255, 255});
+        write(tr("TEAM MODE"), left + 45, 40, 0, {255, 255, 255, 255});
         for (int m = 0; m < 3; ++m) {
-            std::string text = names[m];
+            std::string text = tr(names[m]);
             if (m == 2) text += " " + std::to_string(team.mode == TeamMode::Turns ? team.size : 2);
             if (static_cast<int>(team.mode) == m)
                 video.fill(left + 4, 50 + m * 10, 82, 10,
@@ -521,7 +665,7 @@ void Game::drawTeam(Video& video, int side, int scale) {
 }
 
 void Game::drawVersus(Video& video) {
-    std::vector<Layer> layers = system_.layers("versusbg");
+    std::vector<Layer> layers = dressed(system_.layers("versusbg"));
     video.layers(system_.sprites, layers, 0, ticks_, 0, &system_.animations);
     int scale = video.height / 240;
     for (int p = 0; p < 2; ++p) {

@@ -24,6 +24,7 @@ struct Screenpack {
     std::map<int, Font> fonts;
     std::map<std::string, std::string> values;
     std::filesystem::path def;
+    std::filesystem::path script;
 
     void load(const std::filesystem::path& file);
     int width() const { return toInt(number("info.localcoord", 0, 320)); }
