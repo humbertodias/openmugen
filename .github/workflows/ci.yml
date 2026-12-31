@@ -22,8 +22,10 @@ jobs:
         run: tools/linux_deps.sh
 
       - name: Build
+        # Portable, as the packages are: SDL built into the game.
         run: |
-          cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DCMAKE_COMPILE_WARNING_AS_ERROR=ON
+          cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DCMAKE_COMPILE_WARNING_AS_ERROR=ON -DOM_PORTABLE=ON \
+            -DOM_PACKAGE_VERSION=ci
           cmake --build build -j
 
       - name: Test
@@ -33,14 +35,14 @@ jobs:
         run: SDL_VIDEODRIVER=dummy SDL_AUDIODRIVER=dummy ./build/openmugen --headless --frames 300 --p1 kfm --stage dojo
 
       - name: Package
-        # Packages it as the release does and starts the packaged game, so a missing library shows before a release.
+        # CPack packages it as the release does; the package must link only to the system's libraries and start.
         timeout-minutes: 10
-        run: tools/package_linux.sh ci
+        run: cmake -DBUILD=build -P tools/package.cmake
 
       - uses: actions/upload-artifact@v7
         with:
           name: openmugen-linux-x86_64
-          path: openmugen-ci-linux-*.tar.gz
+          path: build/package/openmugen-ci-linux-*.tar.gz
           retention-days: 7
 
   sanitizers:
@@ -73,12 +75,11 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      - name: Install dependencies
-        run: brew install sdl3
-
       - name: Build
+        # Portable, as the packages are: SDL built into the game.
         run: |
-          cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DCMAKE_COMPILE_WARNING_AS_ERROR=ON
+          cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DCMAKE_COMPILE_WARNING_AS_ERROR=ON -DOM_PORTABLE=ON \
+            -DOM_PACKAGE_VERSION=ci
           cmake --build build -j
 
       - name: Test
@@ -88,14 +89,14 @@ jobs:
         run: SDL_VIDEODRIVER=dummy SDL_AUDIODRIVER=dummy ./build/openmugen --headless --frames 300 --p1 kfm --stage dojo
 
       - name: Package
-        # Packages it as the release does and starts the packaged game, so a missing library shows before a release.
+        # CPack packages it as the release does; the package must link only to the system's libraries and start.
         timeout-minutes: 10
-        run: tools/package_macos.sh ci
+        run: cmake -DBUILD=build -P tools/package.cmake
 
       - uses: actions/upload-artifact@v7
         with:
-          name: openmugen-macos
-          path: openmugen-ci-macos-*.tar.gz
+          name: openmugen-macos-arm64
+          path: build/package/openmugen-ci-macos-*.tar.gz
           retention-days: 7
 
   windows:
@@ -106,7 +107,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      - name: Install MSYS2 and SDL3
+      - name: Install MSYS2
         uses: msys2/setup-msys2@v2
         with:
           msystem: UCRT64
@@ -115,12 +116,11 @@ jobs:
             mingw-w64-ucrt-x86_64-gcc
             mingw-w64-ucrt-x86_64-cmake
             mingw-w64-ucrt-x86_64-ninja
-            mingw-w64-ucrt-x86_64-sdl3
-            zip
 
       - name: Build
         run: |
-          cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_COMPILE_WARNING_AS_ERROR=ON
+          cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_COMPILE_WARNING_AS_ERROR=ON -DOM_PORTABLE=ON \
+            -DOM_PACKAGE_VERSION=ci
           cmake --build build -j
 
       - name: Test
@@ -130,14 +130,15 @@ jobs:
         run: SDL_VIDEODRIVER=dummy SDL_AUDIODRIVER=dummy ./build/openmugen.exe --headless --frames 300 --p1 kfm --stage dojo
 
       - name: Package
-        # Packages it as the release does and starts the packaged game, so a missing DLL shows before a release.
+        # CPack packages it as the release does; the package must link only to Windows' DLLs and start with only
+        # Windows' folders in PATH. A hung start (an error dialog) fails the job instead of blocking it.
         timeout-minutes: 10
-        run: tools/package_windows.sh ci
+        run: cmake -DBUILD=build -P tools/package.cmake
 
       - uses: actions/upload-artifact@v7
         with:
           name: openmugen-windows-x86_64
-          path: openmugen-ci-windows-x86_64.zip
+          path: build/package/openmugen-ci-windows-x86_64.zip
           retention-days: 7
 
   format:
