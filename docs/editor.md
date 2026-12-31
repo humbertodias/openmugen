@@ -43,7 +43,7 @@ cmake --build build-editor-web --target openmugen-editor
 cd build-editor-web/editor && python3 -m http.server   # then open openmugen-editor.html
 ```
 
-It builds libmugen and the editor only, not the game. The `editor-web` job of the web workflow builds it, and keeps the page as an artifact.
+It builds libmugen and the editor only, not the game. The `editor-web` job of the web workflow builds it, and publishes it with the game to GitHub Pages, at https://humbertodias.github.io/openmugen/editor/, for `v*` tags or when run by hand.
 
 In the browser the page has no access to the user's files:
 

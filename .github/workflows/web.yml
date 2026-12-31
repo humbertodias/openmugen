@@ -41,11 +41,11 @@ jobs:
           mkdir site
           cp build-web/index.html build-web/index.js build-web/index.wasm build-web/index.data site/
 
-      - name: Deploy 🚀
-        if: startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch'
-        uses: JamesIves/github-pages-deploy-action@v4
+      - uses: actions/upload-artifact@v7
         with:
-          folder: site
+          name: game-web
+          path: site
+          retention-days: 7
 
   editor-web:
     # The character editor in the browser, with Qt for WebAssembly from Qt's own downloads (aqtinstall), and the
@@ -78,3 +78,27 @@ jobs:
           name: editor-web
           path: editor-web
           retention-days: 7
+
+  deploy:
+    # GitHub Pages: the game at the site's root, the editor in editor/ (its page as editor/index.html).
+    if: startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch'
+    needs: [ web, editor-web ]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: game-web
+          path: site
+
+      - uses: actions/download-artifact@v8
+        with:
+          name: editor-web
+          path: site/editor
+
+      - name: Name the editor's page
+        run: mv site/editor/openmugen-editor.html site/editor/index.html
+
+      - name: Deploy 🚀
+        uses: JamesIves/github-pages-deploy-action@v4
+        with:
+          folder: site
