@@ -89,9 +89,82 @@ A CMD also holds states (`[Statedef -1]`): the States tab shows the same file, a
 
 ## Stages
 
-`File > Open stage...`, or a stage's DEF on the command line, opens it in a window of its own: its layers on the left, each shown or hidden with its box, and the stage drawn as the game draws it at zoom 1, with the camera moved by the two sliders inside the stage's limits. **Play** runs the layers' animations and velocities. The lines over it mark the ground and the two players' start positions.
+A stage opens in a window of its own, from `File > Open stage...` or from the command line:
 
-It only shows the stage: editing and saving are not there yet.
+```bash
+./build/editor/openmugen-editor data/stages/dojo.def
+```
+
+Copy a stage's folder before editing it if you want to keep the original: **Save** writes over the DEF and makes no backup.
+
+The window has the layers on the left, the stage in the middle, drawn as the game draws it at zoom 1, and the properties on the right.
+
+### Looking around
+
+| Control | What it does |
+|---|---|
+| Camera X, Camera Y | Move the camera inside the stage's limits |
+| Play | Runs the layers' animations and velocities; press again to stop |
+| Ground and start positions | Shows the ground line and where player 1 (blue) and player 2 (red) start |
+| A layer's box | Shows or hides the layer in the editor only; the file doesn't change |
+
+### Layers
+
+The list is in the file's order, which is the order the game draws them: a layer lower in the list covers the ones above it, among those of the same `layerno`.
+
+| Control | What it does |
+|---|---|
+| Add | Asks a name and adds `[BG name]` with `type = normal` and `spriteno = 0, 0` after the last layer |
+| Remove | Removes the layer chosen |
+| Up, Down | Swaps the layer with the one above or below, with the comments right above its title |
+| Drag on the stage | Moves the layer chosen, changing its `start` |
+
+### Properties
+
+**Layer** shows the values of the layer chosen and **Stage** those of the whole stage, as written in the DEF. Type a value and press Enter, or move to another field, to apply it. An empty field means the DEF doesn't have it, and the game uses its default; clearing a field removes its line. A value with `;` is refused.
+
+| Field | DEF | Example |
+|---|---|---|
+| Type | `type` | `normal`, `parallax` or `anim` |
+| Sprite | `spriteno` | `0, 1` |
+| Action | `actionno`, for `anim` layers | `10` |
+| Start | `start` | `0, 170` |
+| Delta | `delta`: how much it follows the camera | `.25, 0` |
+| Tile, Tile spacing | `tile`, `tilespacing` | `1, 0` |
+| Velocity | `velocity`, pixels per tick | `-1, 0` |
+| Layer | `layerno`: 1 draws over the fighters | `1` |
+| Mask, Transparency, Alpha | `mask`, `trans`, `alpha` | `1`, `addalpha`, `128, 128` |
+| Window | `window` | `0, 0, 319, 100` |
+| Width, X scale, Y scale | `width`, `xscale`, `yscalestart`, `yscaledelta`, for `parallax` layers | `48, 118` |
+
+| Field | DEF section and key |
+|---|---|
+| Name | `[Info] name` |
+| Camera left, right, high | `[Camera] boundleft`, `boundright`, `boundhigh` |
+| Vertical follow, Floor tension | `[Camera] verticalfollow`, `floortension` |
+| Start zoom, Zoom in, Zoom out | `[Camera] startzoom`, `zoomin`, `zoomout` |
+| Player 1 and 2 start | `[PlayerInfo] p1startx`, `p2startx` |
+| Ground | `[StageInfo] zoffset` |
+| Shadow intensity, Y scale | `[Shadow] intensity`, `yscale` |
+| Reflection | `[Reflection] intensity` |
+| Music | `[Music] bgmusic` |
+
+The editor's view doesn't zoom or draw fighters, shadows or reflections: try those in the game.
+
+### Undo and save
+
+`Edit > Undo` and `Redo` cover every change. `File > Save` writes the DEF, changing only the lines edited: comments, spacing and order stay. A `*` in the title marks unsaved changes, and closing the window asks before losing them.
+
+To try the stage, play it in the game:
+
+```bash
+./build/openmugen --p1 kfm --p2 kfm --stage dojo
+```
+
+### Not yet
+
+- The stage's sprites (SFF) and animations: they are shown, not edited.
+- A new stage from nothing: copy one and change it.
 
 ## What it doesn't do yet
 
