@@ -48,13 +48,20 @@ jobs:
           cmake --build build -j
           ctest --test-dir build --output-on-failure
 
-      - name: Package
+      - name: Package (Linux)
+        if: runner.os == 'Linux'
         run: |
           package=openmugen-$TAG-${{ matrix.name }}
           mkdir -p $package
           cp build/openmugen LICENSE README.md CREDITS.md $package/
           cp -R data $package/
           tar -czf $package.tar.gz $package
+
+      - name: Package (macOS)
+        # The SDL libraries go next to the executable; it also starts the packaged game.
+        if: runner.os == 'macOS'
+        timeout-minutes: 10
+        run: tools/package_macos.sh $TAG
 
       - uses: actions/upload-artifact@v7
         with:

@@ -74,6 +74,17 @@ jobs:
       - name: Smoke test
         run: SDL_VIDEODRIVER=dummy SDL_AUDIODRIVER=dummy ./build/openmugen --headless --frames 300 --p1 kfm --stage dojo
 
+      - name: Package
+        # Packages it as the release does and starts the packaged game, so a missing library shows before a release.
+        timeout-minutes: 10
+        run: tools/package_macos.sh ci
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: openmugen-macos
+          path: openmugen-ci-macos-*.tar.gz
+          retention-days: 7
+
   windows:
     runs-on: windows-latest
     defaults:
