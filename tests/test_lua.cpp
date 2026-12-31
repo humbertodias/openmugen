@@ -5,6 +5,7 @@
 #include <mugen/game/character.hpp>
 #include <mugen/game/match.hpp>
 #include <mugen/game/mods.hpp>
+#include <mugen/game/scene_script.hpp>
 #include "harness.hpp"
 
 #ifdef OM_LUA
@@ -125,6 +126,40 @@ OM_TEST(lua) {
         check(mods.names().empty(), "a disabled mod is not loaded");
         std::filesystem::remove_all(folder);
     }
+}
+
+OM_TEST(scene_script) {
+    om::SceneScript script(sample("scene.lua", R"lua(
+        function draw(scene)
+            layer("Sky", { x = scene.tick, alpha = 999 })
+            layer("floor", { visible = false })
+            text{ text = scene.screen .. " " .. scene.p1.life .. " " .. scene.p1.name .. " " .. scene.time, x = 160, y = 20, align = 0 }
+            box{ x = 1, y = 2, w = scene.width, h = 4, r = 10 }
+            sprite{ group = 9000, number = 1, x = 20, flip = true }
+            if scene.tick == 9 then while true do end end
+        end
+    )lua"));
+    om::SceneView view;
+    view.screen = "stage";
+    view.tick = 5;
+    view.players = {{0, 0, 800, 1000, 0, 500, 3000, "kfm"}};
+    view.time = 42;
+    const om::SceneOutput output = script.draw(view);
+    check(output.texts.size() == 1 && output.texts[0].text == "stage 800 kfm 42" && output.boxes.size() == 1 &&
+              output.boxes[0].w == 320 && output.boxes[0].color[0] == 10 && output.sprites.size() == 1 &&
+              output.sprites[0].group == 9000 && output.sprites[0].flip,
+          "a scene script draws text, boxes and sprites");
+    om::Layer sky, floor, wall;
+    sky.name = "sky";
+    sky.scale = 0.5;
+    floor.name = "floor";
+    wall.name = "wall";
+    const std::vector<om::Layer> layers = om::changedLayers({sky, floor, wall}, output);
+    check(layers.size() == 2 && layers[0].startX == 2.5 && layers[0].alpha == 255 && layers[1].name == "wall",
+          "and moves and hides layers by name");
+    view.tick = 9;
+    script.draw(view);
+    check(!script.errors().empty(), "and cannot hang");
 }
 
 #endif

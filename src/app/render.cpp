@@ -156,7 +156,8 @@ void drawBoxes(Video& video, const Fighter& f, double originX, double originY) {
 }
 
 void drawScene(Video& video, Match& match, const Stage& stage, const Screenpack* effects, int ticks, bool boxes,
-               const Particles* particles) {
+               const Particles* particles, const std::vector<Layer>* layers) {
+    const std::vector<Layer>& background = layers ? *layers : stage.layers;
     double shake = 0;
     if (match.events.shakeTime > 0)
         shake = (match.events.shakeTime & 1) ? match.events.shakeAmplitude : -match.events.shakeAmplitude;
@@ -174,7 +175,7 @@ void drawScene(Video& video, Match& match, const Stage& stage, const Screenpack*
     if (match.events.allPalFx.active()) allFx.push_back(&match.events.allPalFx);
     video.effects = stageFx;
     if (stage.layers.empty()) backdrop(video, stage, match.camera, lift);
-    else video.layers(stage.sprites, stage.layers, match.camera, ticks, cameraY, &stage.animations, false, lift, widen);
+    else video.layers(stage.sprites, background, match.camera, ticks, cameraY, &stage.animations, false, lift, widen);
     video.effects = allFx;
     double originX = video.width / 2.0 - match.camera;
     double originY = stage.ground - cameraY + shake + lift;
@@ -265,7 +266,7 @@ void drawScene(Video& video, Match& match, const Stage& stage, const Screenpack*
     }
     video.effects = stageFx;
     if (!stage.layers.empty())
-        video.layers(stage.sprites, stage.layers, match.camera, ticks, cameraY, &stage.animations, true, lift, widen);
+        video.layers(stage.sprites, background, match.camera, ticks, cameraY, &stage.animations, true, lift, widen);
     video.effects = allFx;
     for (const Fighter* f : cast)
         for (const Explod& e : f->explods)

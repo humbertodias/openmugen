@@ -49,6 +49,7 @@ mugen_layer(game
     game/src/fighter.cpp
     game/src/match.cpp
     game/src/stage.cpp
+    game/src/scene_layers.cpp
     game/src/mod_info.cpp)
 target_link_libraries(mugen_game PUBLIC mugen::formats)
 if(OM_LUA)
@@ -75,7 +76,7 @@ if(OM_LUA)
         set(LUA_INCLUDE_DIR ${lua_SOURCE_DIR}/src)
         set(LUA_LIBRARIES om_lua)
     endif()
-    target_sources(mugen_game PRIVATE game/src/lua_script.cpp game/src/mods.cpp)
+    target_sources(mugen_game PRIVATE game/src/lua_script.cpp game/src/mods.cpp game/src/scene_script.cpp)
     target_compile_definitions(mugen_game PUBLIC OM_LUA)
     target_include_directories(mugen_game PUBLIC ${LUA_INCLUDE_DIR})
     target_link_libraries(mugen_game PUBLIC ${LUA_LIBRARIES})

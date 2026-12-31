@@ -96,7 +96,8 @@ add_executable(openmugen
     src/app/settings.cpp
     src/app/i18n.cpp
     src/app/char_sheet.cpp
-    src/app/editor_menu.cpp)
+    src/app/editor_menu.cpp
+    src/app/scripts.cpp)
 # Keep our own main: app.cpp includes SDL_main.h for SDL_SetMainReady, which without this would rename main to
 # SDL_main. startApp calls SDL_SetMainReady instead.
 target_compile_definitions(openmugen PRIVATE SDL_MAIN_HANDLED)
@@ -178,7 +179,7 @@ set(OM_TEST_AREAS
     storyboards music
     documents air_documents states_documents commands_documents constants_documents mod_info char_sheet font_enye)
 if(OM_LUA)
-    list(APPEND OM_TEST_AREAS lua)
+    list(APPEND OM_TEST_AREAS lua scene_script)
 endif()
 
 enable_testing()

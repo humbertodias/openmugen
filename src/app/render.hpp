@@ -10,6 +10,6 @@
 namespace om {
 
 void drawScene(Video& video, Match& match, const Stage& stage, const Screenpack* effects, int ticks, bool boxes,
-               const Particles* particles = nullptr);
+               const Particles* particles = nullptr, const std::vector<Layer>* layers = nullptr);
 
 }

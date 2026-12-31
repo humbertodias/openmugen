@@ -18,6 +18,7 @@
 #include <mugen/game/character.hpp>
 #include <mugen/game/mod_info.hpp>
 #include <mugen/game/particles.hpp>
+#include <mugen/game/scene_script.hpp>
 #include <mugen/game/stage.hpp>
 #include <mugen/screens/screenpack.hpp>
 #include <mugen/screens/storyboard.hpp>
@@ -144,9 +145,17 @@ private:
     std::unique_ptr<Match> match_;
     std::unique_ptr<Rounds> rounds_;
     void stepMods();
+    void loadScripts();
+    void runScripts(Video& video);
+    std::vector<Layer> dressed(const std::vector<Layer>& layers) const;
+    void overlay(Video& video, const Screenpack& pack);
+    SceneOutput scene_;
     Particles particles_;
 #ifdef OM_LUA
     Mods mods_;
+    std::unique_ptr<SceneScript> menuScript_;
+    std::unique_ptr<SceneScript> hudScript_;
+    std::unique_ptr<SceneScript> stageScript_;
 #endif
     std::vector<Sound> sounds_;
     const Stage* stage_ = nullptr;

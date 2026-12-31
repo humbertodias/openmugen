@@ -26,6 +26,7 @@
 - MP3, Ogg and WAV music in menus, stages and storyboards, with CC0 tracks for the menus and the dojo.
 - Run forward and hop back on double taps.
 - Optional Lua states for characters (`-DOM_LUA=ON`).
+- Lua scripts for stages, menus and lifebars.
 - Experimental page in Options: the HD mod (drawing at a higher resolution, 16:9 stages), Lua states and the roster size.
 - The dojo has a parallax floor and a zooming camera.
 - Gamepad buttons documented.

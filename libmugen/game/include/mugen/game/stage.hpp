@@ -41,6 +41,7 @@ struct Layer {
     double widthTop = 0;
     double widthBottom = 0;
     double scale = 1;  // sprite pixels to world pixels: 320 over the width of the stage's localcoord
+    std::string name;
 };
 
 struct Section;
@@ -62,6 +63,8 @@ struct Stage {
     double unit = 1;        // see Layer::scale
     int screenWidth = 320;  // of the 240 high screen; wider for a 16:9 localcoord
     MusicCue music;   // [Music] bgmusic, found next to the stage or in the folder above (the MUGEN folder)
+
+    std::filesystem::path script;
 
     bool wide = false;  // set before load: a 16:9 localcoord gets a wide screen
 
