@@ -47,6 +47,7 @@ void Screenpack::load(const std::filesystem::path& file) {
             else if (e.first == "fightfx.air") fxAnimations = loadAnimations(found);
             else if (e.first == "common.snd") common.load(found);
             else if (e.first == "snd") sounds.load(found);
+            else if (e.first == "lua") script = found;
             else if (e.first.rfind("font", 0) == 0) fonts[std::atoi(e.first.c_str() + 4)].load(found);
         }
     }

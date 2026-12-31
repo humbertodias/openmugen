@@ -64,6 +64,8 @@ struct Stage {
     int screenWidth = 320;  // of the 240 high screen; wider for a 16:9 localcoord
     MusicCue music;   // [Music] bgmusic, found next to the stage or in the folder above (the MUGEN folder)
 
+    std::filesystem::path script;
+
     bool wide = false;  // set before load: a 16:9 localcoord gets a wide screen
 
     void load(const std::filesystem::path& def);

@@ -52,6 +52,7 @@ void Stage::load(const std::filesystem::path& def) {
         return numberAt(splitList(s.get(key)), index, fallback);
     };
     layers.clear();
+    script.clear();
     unit = 1;
     screenWidth = 320;
     bounds.halfScreen = 160;
@@ -81,6 +82,7 @@ void Stage::load(const std::filesystem::path& def) {
             bounds.partnerLeft = number(s, "p3startx", 0, bounds.partnerLeft);
             bounds.partnerRight = number(s, "p4startx", 0, bounds.partnerRight);
         }
+        if (s.title == "files" && !s.get("lua").empty()) script = resolveFile(base, s.get("lua"));
         if (s.title == "music") {
             music.file = findMusic(s.get("bgmusic"), {base, base.parent_path()});
             // bgvolume is an offset from -255 to 255, 0 being the file's own level.
