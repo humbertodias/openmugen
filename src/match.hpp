@@ -4,10 +4,10 @@
 
 #pragma once
 
-#include <limits>
 #include <memory>
 #include <vector>
 
+#include "bounds.hpp"
 #include "fighter.hpp"
 
 namespace om {
@@ -20,20 +20,6 @@ struct Spark {
     int anim;
     int facing;
     bool dust = false;  // from MakeDust: drawn as a puff when fightfx.air has no animation for it
-};
-
-struct Bounds {
-    double left = -200;
-    double right = 200;
-    double halfScreen = 160;
-    double startLeft = -70;
-    double startRight = 70;
-    // Where the partners (P3 on the left team, P4 on the right) start; NaN: 30 pixels behind their leader.
-    double partnerLeft = std::numeric_limits<double>::quiet_NaN();
-    double partnerRight = std::numeric_limits<double>::quiet_NaN();
-    double zoomIn = 1;   // the closest the camera gets, 1 or more
-    double zoomOut = 1;  // the furthest, 1 or less
-    double startZoom = 1;
 };
 
 class Match {
