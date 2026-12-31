@@ -8,14 +8,11 @@
 #include <lua.hpp>
 
 #include <mugen/formats/text.hpp>
+#include "lua_sandbox.hpp"
 
 namespace om {
 
 namespace {
-
-constexpr int instructionLimit = 1000000;
-
-void stopRunaway(lua_State* L, lua_Debug*) { luaL_error(L, "the mod ran too long"); }
 
 double number(lua_State* L, const char* key, double fallback, double low, double high) {
     lua_getfield(L, 1, key);
@@ -67,24 +64,11 @@ void Mods::load(const std::filesystem::path& folder, const std::set<std::string>
     for (const std::filesystem::path& path : found) {
         std::string name = path.filename().string();
         if (skip.count(name)) continue;
-        lua_State* L = luaL_newstate();
+        lua_State* L = newLuaSandbox();
         if (!L) continue;
-        const luaL_Reg libraries[] = {{LUA_GNAME, luaopen_base},
-                                      {LUA_MATHLIBNAME, luaopen_math},
-                                      {LUA_STRLIBNAME, luaopen_string},
-                                      {LUA_TABLIBNAME, luaopen_table}};
-        for (const luaL_Reg& library : libraries) {
-            luaL_requiref(L, library.name, library.func, 1);
-            lua_pop(L, 1);
-        }
-        for (const char* gone : {"dofile", "loadfile", "load"}) {
-            lua_pushnil(L);
-            lua_setglobal(L, gone);
-        }
         lua_pushlightuserdata(L, &bursts_);
         lua_pushcclosure(L, particles, 1);
         lua_setglobal(L, "particles");
-        lua_sethook(L, stopRunaway, LUA_MASKCOUNT, instructionLimit);
         std::string source = readFile(path / "mod.lua");
         std::string chunk = "@" + name + "/mod.lua";
         if (luaL_loadbufferx(L, source.data(), source.size(), chunk.c_str(), "t") != LUA_OK ||
@@ -101,7 +85,7 @@ std::vector<Burst> Mods::hit(const Hit& hit) {
     bursts_.clear();
     for (Mod& mod : mods_) {
         lua_State* L = mod.lua;
-        lua_sethook(L, stopRunaway, LUA_MASKCOUNT, instructionLimit);
+        limitLua(L);
         if (lua_getglobal(L, "on_hit") != LUA_TFUNCTION) {
             lua_pop(L, 1);
             continue;
