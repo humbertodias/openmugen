@@ -9,7 +9,8 @@ qt_standard_project_setup()
 qt_add_library(om_editor_ui STATIC
     src/main_window.cpp
     src/preview.cpp
-    src/character_files.cpp)
+    src/character_files.cpp
+    src/paths.hpp)
 target_include_directories(om_editor_ui PUBLIC src)
 target_link_libraries(om_editor_ui PUBLIC Qt6::Widgets mugen::formats mugen::document)
 
