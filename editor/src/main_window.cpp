@@ -10,17 +10,21 @@
 #include <QCloseEvent>
 #include <QComboBox>
 #include <QFileDialog>
+#include <QFormLayout>
+#include <QGroupBox>
 #include <QHBoxLayout>
 #include <QHeaderView>
 #include <QInputDialog>
 #include <QKeyEvent>
 #include <QLabel>
+#include <QLineEdit>
 #include <QListWidget>
 #include <QMenuBar>
 #include <QMessageBox>
 #include <QPushButton>
 #include <QSplitter>
 #include <QStatusBar>
+#include <QTabWidget>
 #include <QTableWidget>
 #include <QUndoCommand>
 #include <QVBoxLayout>
@@ -28,6 +32,8 @@
 #include <stdexcept>
 
 #include "preview.hpp"
+
+#include <mugen/formats/text.hpp>
 
 namespace om::editor {
 
@@ -38,15 +44,20 @@ const QStringList columns = {"Group", "Number", "X", "Y", "Time", "Flip", "Blend
 }
 
 // An edit of the AIR file, kept as its text before and after.
+// An edit of one of the character's files, as its text before and after: one undo stack for both, so that undo
+// goes back through the edits in the order they were made.
 class TextEdit : public QUndoCommand {
 public:
-    TextEdit(MainWindow* window, const QString& label, std::string before, std::string after)
-        : QUndoCommand(label), window_(window), before_(std::move(before)), after_(std::move(after)) {}
-    void undo() override { window_->setText(before_); }
-    void redo() override { window_->setText(after_); }
+    TextEdit(MainWindow* window, MainWindow::Document document, const QString& label, std::string before,
+             std::string after)
+        : QUndoCommand(label), window_(window), document_(document), before_(std::move(before)),
+          after_(std::move(after)) {}
+    void undo() override { window_->setText(document_, before_); }
+    void redo() override { window_->setText(document_, after_); }
 
 private:
     MainWindow* window_;
+    MainWindow::Document document_;
     std::string before_;
     std::string after_;
 };
@@ -160,7 +171,10 @@ void MainWindow::buildUi() {
     main->addWidget(actionList_);
     main->addWidget(right);
     main->setStretchFactor(1, 1);
-    setCentralWidget(main);
+    tabs_ = new QTabWidget;
+    tabs_->addTab(main, tr("Animations"));
+    tabs_->addTab(buildCharacterPage(), tr("Character"));
+    setCentralWidget(tabs_);
     resize(1100, 760);
 }
 
@@ -172,7 +186,8 @@ void MainWindow::updateTitle() {
 bool MainWindow::openCharacter(const QString& def) {
     if (!maybeSave()) return false;
     try {
-        CharacterFiles files = findCharacterFiles(pathOf(def));
+        IniDocument doc = IniDocument::load(pathOf(def));
+        CharacterFiles files = characterFiles(pathOf(def), doc);
         SpriteFile sprites;
         sprites.load(files.sprite);
         if (!files.act.empty()) sprites.applyPalette(files.act);
@@ -181,6 +196,8 @@ bool MainWindow::openCharacter(const QString& def) {
         files_ = files;
         sprites_ = std::move(sprites);
         air_ = std::move(air);
+        def_ = std::move(doc);
+        savedDef_ = def_.text();
     } catch (const std::exception& e) {
         QMessageBox::warning(this, tr("Open character"), tr("Can't open %1:\n%2").arg(def, e.what()));
         return false;
@@ -190,6 +207,7 @@ bool MainWindow::openCharacter(const QString& def) {
     current_ = -1;
     box_.reset();
     fillPalettes();
+    fillCharacter();
     refresh();
     if (!actions_.empty()) actionList_->setCurrentRow(0);
     statusBar()->showMessage(textOf(files_.anim));
@@ -206,6 +224,10 @@ bool MainWindow::save() {
     if (files_.anim.empty()) return false;
     try {
         air_.save(files_.anim);
+        if (def_.text() != savedDef_) {
+            def_.save(files_.def);
+            savedDef_ = def_.text();
+        }
     } catch (const std::exception& e) {
         QMessageBox::warning(this, tr("Save"), e.what());
         return false;
@@ -217,7 +239,7 @@ bool MainWindow::save() {
 
 bool MainWindow::maybeSave() {
     if (undo_.isClean()) return true;
-    auto answer = QMessageBox::question(this, tr("Unsaved changes"), tr("Save the changes to the animations?"),
+    auto answer = QMessageBox::question(this, tr("Unsaved changes"), tr("Save the changes to the character?"),
                                         QMessageBox::Save | QMessageBox::Discard | QMessageBox::Cancel);
     if (answer == QMessageBox::Save) return save();
     return answer == QMessageBox::Discard;
@@ -235,9 +257,22 @@ void MainWindow::keyPressEvent(QKeyEvent* event) {
     else QMainWindow::keyPressEvent(event);
 }
 
-void MainWindow::setText(const std::string& text) {
-    air_ = AirDocument::parse(text);
-    refresh();
+void MainWindow::setText(Document document, const std::string& text) {
+    if (document == Document::Air) {
+        air_ = AirDocument::parse(text);
+        refresh();
+        tabs_->setCurrentIndex(0);
+        return;
+    }
+    def_ = IniDocument::parse(text);
+    fillCharacter();
+    // The palettes follow the DEF; the one shown stays if it is still there.
+    int shown = palette_->currentIndex() >= 0 ? palette_->currentData().toInt() : files_.palette;
+    readPalettes(files_, def_);
+    fillPalettes();
+    if (palette_->findData(shown) >= 0) choosePalette(shown);
+    else if (palette_->count() > 0) choosePalette(palette_->itemData(0).toInt());
+    tabs_->setCurrentIndex(1);
 }
 
 void MainWindow::refresh() {
@@ -381,7 +416,7 @@ void MainWindow::edit(const QString& label, const std::function<void(AirDocument
     }
     std::string after = changed.text();
     if (after == air_.text()) return;
-    undo_.push(new TextEdit(this, label, air_.text(), after));
+    undo_.push(new TextEdit(this, Document::Air, label, air_.text(), after));
 }
 
 void MainWindow::editCell(int row, int column) {
@@ -606,6 +641,109 @@ void MainWindow::setTick(int tick) {
     updatePreview();
 }
 
+// The DEF's fields the game reads, as written: quotes and all, so that nothing is lost on the way.
+namespace {
+const char* const infoKeys[] = {"name",   "displayname",  "versiondate", "mugenversion",
+                                "author", "pal.defaults", "localcoord"};
+const char* const fileKeys[] = {"cmd", "cns", "st", "stcommon", "sprite", "anim", "sound", "lua"};
+}  // namespace
+
+QWidget* MainWindow::buildCharacterPage() {
+    auto* page = new QWidget;
+    auto* columns = new QHBoxLayout(page);
+    auto field = [this](QFormLayout* form, const QString& section, const QString& key, bool file) {
+        auto* line = new QLineEdit;
+        line->setObjectName("def/" + section + "/" + key);
+        connect(line, &QLineEdit::editingFinished, this, [this, section, key] { editDef(section, key); });
+        defFields_[section + "/" + key] = line;
+        if (!file) {
+            form->addRow(key, line);
+            return;
+        }
+        auto* status = new QLabel;
+        status->setObjectName("def/files/" + key + "/status");
+        fileStatus_[key] = status;
+        auto* row = new QHBoxLayout;
+        row->addWidget(line, 1);
+        row->addWidget(status);
+        form->addRow(key, row);
+    };
+    auto* info = new QGroupBox("[Info]");
+    auto* infoForm = new QFormLayout(info);
+    for (const char* key : infoKeys) field(infoForm, "info", key, false);
+    infoForm->addRow(
+        new QLabel(tr("Values as written, with their quotes. sprite and anim take effect when the "
+                      "character is opened again; the palettes at once.")));
+    auto* files = new QGroupBox("[Files]");
+    auto* filesForm = new QFormLayout(files);
+    for (const char* key : fileKeys) field(filesForm, "files", key, true);
+    auto* palettes = new QGroupBox(tr("[Files] palettes"));
+    auto* palettesForm = new QFormLayout(palettes);
+    for (int number = 1; number <= 12; ++number) field(palettesForm, "files", "pal" + QString::number(number), true);
+    auto* left = new QVBoxLayout;
+    left->addWidget(info);
+    left->addWidget(files);
+    left->addStretch();
+    columns->addLayout(left, 1);
+    auto* right = new QVBoxLayout;
+    right->addWidget(palettes);
+    right->addStretch();
+    columns->addLayout(right, 1);
+    return page;
+}
+
+void MainWindow::fillCharacter() {
+    for (auto it = defFields_.begin(); it != defFields_.end(); ++it) {
+        QStringList parts = it.key().split('/');
+        auto value = def_.get(parts[0].toStdString(), parts[1].toStdString());
+        QSignalBlocker block(it.value());
+        it.value()->setText(value ? QString::fromStdString(*value) : QString());
+    }
+    // Whether each file is there, found as the game finds it.
+    std::filesystem::path base = files_.def.parent_path();
+    for (auto it = fileStatus_.begin(); it != fileStatus_.end(); ++it) {
+        std::string key = it.key().toStdString();
+        auto value = def_.get("files", key);
+        bool required = key == "sprite" || key == "anim" || key == "cmd" || key == "cns";
+        QString text;
+        QString color;
+        if (!value || value->empty()) {
+            text = required ? tr("required") : QString();
+            color = "#c03030";
+        } else if (std::filesystem::exists(resolveFile(base, *value))) {
+            text = tr("found");
+            color = "#308030";
+        } else if (key == "stcommon") {
+            text = tr("not in the character's folder: the game also looks in its data folders");
+            color = "#a07000";
+        } else {
+            text = tr("not found");
+            color = "#c03030";
+        }
+        it.value()->setText(text);
+        it.value()->setStyleSheet("color: " + color);
+    }
+}
+
+void MainWindow::editDef(const QString& section, const QString& key) {
+    QLineEdit* line = defFields_[section + "/" + key];
+    std::string text = line->text().trimmed().toStdString();
+    std::string s = section.toStdString(), k = key.toStdString();
+    auto value = def_.get(s, k);
+    if (value ? *value == text : text.empty()) return;
+    if (text.find(';') != std::string::npos) {
+        // The game would take it as the start of a comment, and read the value cut there.
+        statusBar()->showMessage(tr("Not changed: a value can't hold ';'"), 6000);
+        fillCharacter();
+        return;
+    }
+    IniDocument changed = def_;
+    changed.set(s, k, text);
+    undo_.push(new TextEdit(this, Document::Def, tr("Edit %1").arg(key), def_.text(), changed.text()));
+}
+
 bool MainWindow::saveScreenshot(const QString& file) { return grab().save(file); }
+
+void MainWindow::showCharacterTab(bool character) { tabs_->setCurrentIndex(character ? 1 : 0); }
 
 }

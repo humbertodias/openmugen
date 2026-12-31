@@ -5,6 +5,7 @@
 #include <QHash>
 #include <QImage>
 #include <QMainWindow>
+#include <QMap>
 #include <QPair>
 #include <QTimer>
 #include <QUndoStack>
@@ -20,6 +21,8 @@
 
 class QCheckBox;
 class QComboBox;
+class QLineEdit;
+class QTabWidget;
 class QLabel;
 class QListWidget;
 class QPushButton;
@@ -45,6 +48,7 @@ public:
     void choosePalette(int number);  // as the game: the DEF's palN ACT, otherwise the SFF's palette number
     void setTick(int tick);
     bool saveScreenshot(const QString& file);
+    void showCharacterTab(bool character);  // the Character tab, or Animations
 
 protected:
     void closeEvent(QCloseEvent* event) override;
@@ -54,6 +58,8 @@ private:
     CharacterFiles files_;
     SpriteFile sprites_;
     AirDocument air_;
+    IniDocument def_;      // the DEF, edited as written
+    std::string savedDef_;  // its text as last read or saved: it is only written when it differs
     std::vector<AirDocument::Action> actions_;
     QHash<QPair<int, int>, QImage> images_;
     int current_ = -1;  // in actions_
@@ -72,8 +78,14 @@ private:
     QComboBox* palette_ = nullptr;
     QLabel* position_ = nullptr;
     QLabel* boxInfo_ = nullptr;
+    QTabWidget* tabs_ = nullptr;
+    QMap<QString, QLineEdit*> defFields_;  // "section/key"
+    QMap<QString, QLabel*> fileStatus_;    // [Files] key
 
     void buildUi();
+    QWidget* buildCharacterPage();
+    void fillCharacter();      // the DEF's fields, and whether the files they name are there
+    void editDef(const QString& section, const QString& key);
     void open();
     bool save();
     bool maybeSave();
@@ -106,7 +118,8 @@ private:
     int currentElement() const;  // -1 without one
 
     friend class TextEdit;
-    void setText(const std::string& text);
+    enum class Document { Air, Def };
+    void setText(Document document, const std::string& text);
 };
 
 }

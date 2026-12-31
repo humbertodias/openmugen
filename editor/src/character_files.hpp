@@ -5,6 +5,8 @@
 #include <filesystem>
 #include <map>
 
+#include <mugen/document/ini.hpp>
+
 namespace om::editor {
 
 // The files of a character the editor opens, from its DEF's [Files], found as the game finds them.
@@ -19,5 +21,10 @@ struct CharacterFiles {
 
 // Throws when the DEF can't be read or names no sprite or anim file.
 CharacterFiles findCharacterFiles(const std::filesystem::path& def);
+// The same from a DEF already read, such as one being edited.
+CharacterFiles characterFiles(const std::filesystem::path& def, const IniDocument& doc);
+// The palettes alone (palette, acts and act), from the DEF as it is now: they change with it, while the sprite and
+// animation files are the ones opened.
+void readPalettes(CharacterFiles& files, const IniDocument& doc);
 
 }

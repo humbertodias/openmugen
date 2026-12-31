@@ -51,9 +51,17 @@ Open a character's `.def` (`File > Open character`, or on the command line). Its
 
 A value that would break the line, such as one with a comma, is refused and the cell goes back. On macOS, `Ctrl` is `Cmd`.
 
-`--action n`, `--tick t`, `--palette n` and `--screenshot file.png` open an action at a tick in a palette and draw the window to a PNG, then quit, for documentation: `QT_QPA_PLATFORM=offscreen ./build/editor/openmugen-editor data/kfm/kfm.def --action 200 --tick 3 --screenshot shot.png`.
+`--action n`, `--tick t`, `--palette n`, `--tab character` and `--screenshot file.png` open an action at a tick in a palette, or the Character tab, and draw the window to a PNG, then quit, for documentation: `QT_QPA_PLATFORM=offscreen ./build/editor/openmugen-editor data/kfm/kfm.def --action 200 --tick 3 --screenshot shot.png`.
+
+## The Character tab
+
+The DEF's `[Info]` fields and the `[Files]` the game reads, `pal1` to `pal12` among them, as written: a name keeps its quotes, and a field changes its line's value only, its comment and spacing kept. A field left empty that isn't in the file adds nothing; one that is there is emptied, not removed. A value with `;` is refused, as the game would read it cut there.
+
+Next to each file, whether it is there, found as the game finds it: `required` for an empty `sprite`, `anim`, `cmd` or `cns`, which the game can't do without, and for `stcommon` not in the character's folder a note that the game also looks in its data folders, which the editor doesn't know.
+
+The palettes follow the DEF at once (a new `palN` that exists joins the palette list). `sprite` and `anim` take effect when the character is opened again. Edits to the DEF and the AIR share one undo stack, and saving writes the DEF only when it changed.
 
 ## What it doesn't do yet
 
-- The character's other files: DEF, CNS, CMD, SFF and SND.
+- The character's other files: CNS, CMD, SFF and SND, and DEF sections other than `[Info]` and `[Files]` (`[Arcade]`, say).
 - A web build (Qt for WebAssembly).
