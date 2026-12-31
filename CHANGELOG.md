@@ -12,7 +12,7 @@
 - In-game debug panel on the `F` key.
 - Web build of the new engine with Emscripten, published to GitHub Pages by the `web` workflow.
 - Release workflow; Windows builds with MSYS2 UCRT64, and CI builds and tests on Linux, Windows and macOS.
-- The Windows and macOS packages bring their SDL libraries. CI packages the game for Linux, macOS and Windows as the release does, starts each package on its own and keeps it for a week.
+- Packages need nothing installed: SDL is built into the game, and on Windows the C++ runtime. CPack makes them, in the release and in CI, which checks that each links only to the system's libraries, starts it on its own and keeps it for a week.
 - Scripted move tests for each fighter, which can be watched on screen with `--test`.
 - KFM specials, audio volume and random sounds.
 - Combat common states, visual effects (afterimages, PalFX), simple controllers and sound channels.
@@ -31,7 +31,7 @@
 - Gamepad buttons documented.
 - State controllers and triggers the engine doesn't run are reported when a character loads.
 - `openmugen --check` reports, without opening the game, what each character uses that the engine doesn't run.
-- SDL3 in place of SDL2, on the desktop and the web. Without SDL3 on the system, CMake builds it from source into the game, as on Ubuntu 24.04 and in the Linux packages.
+- SDL3 in place of SDL2, on the desktop and the web. Without SDL3 on the system, CMake builds it from source into the game, as on Ubuntu 24.04.
 - CI runs the tests with sanitizers, fails on warnings and checks the formatting; the unit tests run as one ctest per area.
 - Sources grouped in `src/formats`, `src/game`, `src/ui` and `src/platform`, with an [architecture](docs/architecture.md) page and contribution guidelines.
 - [Discord server](https://discord.gg/tBuKzrvBux) for the community.

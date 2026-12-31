@@ -31,7 +31,21 @@ The engine looks for its `data` folder in the current directory first, then next
 ./build/openmugen
 ```
 
-The Windows and macOS packages bring the SDL library with them. In the Linux packages SDL is built into the game: nothing needs to be installed, and it uses the system's X11 or Wayland and sound libraries.
+The release packages need nothing installed: SDL is built into the game, and on Windows the C++ runtime too. On Linux it uses the system's X11 or Wayland and sound libraries.
+
+### Packages
+
+The release packages are portable builds packaged by CPack. To make one, as the release and CI do:
+
+```bash
+cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DOM_PORTABLE=ON -DOM_PACKAGE_VERSION=v1.2.0
+cmake --build build
+cmake -DBUILD=build -P tools/package.cmake
+```
+
+`-DOM_PORTABLE=ON` builds SDL from source into the game even when the system has SDL3, and on Windows links the MinGW runtime statically. On Linux it also fails to configure when SDL would be built without its X11, Wayland, sound or gamepad backends; without it, that is a warning.
+
+`tools/package.cmake` makes `build/package/openmugen-<version>-<system>-<arch>.tar.gz` (`.zip` on Windows), unpacks it apart, checks that the game links only to the system's own libraries and starts it from the package's folder, with only Windows' own folders in `PATH` on Windows.
 
 Characters with [states written in Lua](lua.md) also need Lua 5.3 or later and `-DOM_LUA=ON` in the first `cmake` command. It is off by default.
 
