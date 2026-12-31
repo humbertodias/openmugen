@@ -166,8 +166,47 @@ int call(lua_State* L) {
     return 1;
 }
 
+std::vector<Value> index(lua_State* L, int at) {
+    return {Value::of(static_cast<int>(lua_tointeger(L, at)))};
+}
+
+int readVar(lua_State* L, int at) {
+    Fighter* target = targetOf(L);
+    std::string name = lua_tostring(L, lua_upvalueindex(1));
+    pushValue(L, name, target ? target->trigger(name, index(L, at)) : Value::of(0));
+    return 1;
+}
+
+int callVar(lua_State* L) { return readVar(L, 3); }
+
+int getVar(lua_State* L) { return readVar(L, 2); }
+
+int setVar(lua_State* L) {
+    Fighter* target = targetOf(L);
+    if (!target || !lua_isnil(L, lua_upvalueindex(2))) return 0;
+    std::string key = std::string(lua_tostring(L, lua_upvalueindex(1))) + "(" + std::to_string(lua_tointeger(L, 2)) + ")";
+    target->scriptController("varset", {{key, cnsText(L, 3)}});
+    return 0;
+}
+
 int member(lua_State* L) {
     lua_settop(L, 2);
+    std::string name = lua_type(L, 2) == LUA_TSTRING ? lower(lua_tostring(L, 2)) : "";
+    if (name == "var" || name == "fvar" || name == "sysvar") {
+        lua_newtable(L);
+        lua_newtable(L);
+        const std::pair<const char*, lua_CFunction> events[] = {
+            {"__call", callVar}, {"__index", getVar}, {"__newindex", setVar}};
+        for (const auto& [event, function] : events) {
+            lua_pushstring(L, name.c_str());
+            lua_pushvalue(L, lua_upvalueindex(1));
+            lua_pushvalue(L, lua_upvalueindex(2));
+            lua_pushcclosure(L, function, 3);
+            lua_setfield(L, -2, event);
+        }
+        lua_setmetatable(L, -2);
+        return 1;
+    }
     lua_pushvalue(L, lua_upvalueindex(1));
     lua_pushvalue(L, lua_upvalueindex(2));
     lua_pushcclosure(L, call, 3);
