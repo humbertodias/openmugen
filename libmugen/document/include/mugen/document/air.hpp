@@ -83,6 +83,11 @@ public:
     // that they can be edited for it alone; the element's boxes stay the same. Returns the new block's header line.
     // Throws std::invalid_argument when the element takes no default block of that kind.
     size_t ownBoxes(size_t elementLine, bool attack);
+    // Swaps an element with the next one (down) or the one before, each with its own boxes, so that the game plays
+    // the two frames the other way round. Returns the element's new line. Throws std::invalid_argument when there is
+    // no element there to swap with, or when the swap would change more than their order: default boxes or a
+    // Loopstart between them would then apply to other elements; the document is left as it was.
+    size_t moveElement(size_t elementLine, bool down);
     // Removes a box, renumbering the block's other boxes and keeping its count right; a block left empty goes.
     // Throws std::invalid_argument for a line that is no element's box.
     void removeBox(size_t boxLine);
@@ -94,6 +99,7 @@ private:
     bool region(size_t line, size_t& at, size_t& length) const;
     std::vector<std::pair<size_t, size_t>> spans(size_t line) const;
     size_t lastContent(size_t actionLine) const;
+    std::vector<size_t> withOwnBoxes(size_t elementLine) const;  // its own Clsn lines before it, and it
     struct Scan {
         std::vector<BoxBlock> blocks;
         std::map<size_t, std::pair<int, int>> uses;  // element line: its attack and body blocks, or -1

@@ -96,6 +96,7 @@ private:
     void changeBox(qsizetype line, const Box& box);
     void insertElement();
     void removeElement();
+    void moveElement(bool down);
     void addBox(bool attack);
     void removeBox();
     void ownBoxes();

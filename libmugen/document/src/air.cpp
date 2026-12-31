@@ -194,6 +194,11 @@ void AirDocument::removeElement(size_t line) {
     for (const Action& a : actions())
         element = element || std::find(a.elementLines.begin(), a.elementLines.end(), line) != a.elementLines.end();
     if (!element) throw std::invalid_argument("not an element: line " + std::to_string(line));
+    std::vector<size_t> gone = withOwnBoxes(line);
+    for (auto it = gone.rbegin(); it != gone.rend(); ++it) ini_.remove(*it);
+}
+
+std::vector<size_t> AirDocument::withOwnBoxes(size_t line) const {
     const auto& lines = ini_.lines();
     // The Clsn lines right before it: those after a header without "default" were for this element alone.
     size_t start = line;
@@ -206,7 +211,41 @@ void AirDocument::removeElement(size_t line) {
         if (own) gone.push_back(i);
     }
     gone.push_back(line);
-    for (auto it = gone.rbegin(); it != gone.rend(); ++it) ini_.remove(*it);
+    return gone;
+}
+
+size_t AirDocument::moveElement(size_t line, bool down) {
+    std::vector<Action> all = actions();
+    const Action* action = actionOf(line, all);
+    auto at = action ? std::find(action->elementLines.begin(), action->elementLines.end(), line)
+                     : std::vector<size_t>::const_iterator();
+    if (!action || at == action->elementLines.end())
+        throw std::invalid_argument("not an element: line " + std::to_string(line));
+    size_t element = static_cast<size_t>(at - action->elementLines.begin());
+    if (down ? element + 1 >= action->elementLines.size() : element == 0)
+        throw std::invalid_argument("no element to swap with");
+    size_t other = down ? element + 1 : element - 1;
+    Animation expected = action->animation;
+    std::swap(expected.frames[element], expected.frames[other]);
+    size_t actionLine = action->line;
+
+    // Its lines go right after the next element, or right before the previous one's own boxes: past default
+    // blocks and other text before that one, which stay where they apply.
+    std::vector<size_t> unit = withOwnBoxes(line);
+    size_t target = down ? action->elementLines[other] + 1 : withOwnBoxes(action->elementLines[other]).front();
+    std::vector<std::string> texts;
+    for (size_t i : unit) texts.push_back(ini_.lines()[i].text);
+    IniDocument before = ini_;
+    for (auto it = unit.rbegin(); it != unit.rend(); ++it) {
+        ini_.remove(*it);
+        if (*it < target) --target;
+    }
+    for (size_t i = 0; i < texts.size(); ++i) ini_.insert(target + i, texts[i]);
+
+    for (const Action& a : actions())
+        if (a.line == actionLine && a.animation == expected) return target + texts.size() - 1;
+    ini_ = std::move(before);
+    throw std::invalid_argument("swapping these elements would change which default boxes or loop apply");
 }
 
 // The action a line is in, from all its actions.

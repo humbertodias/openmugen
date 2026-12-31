@@ -150,6 +150,8 @@ OM_TEST(air_documents) {
     int files = 0;
     bool same = true;
     bool blocks = true;
+    bool moves = true;
+    int swapped = 0, refusedMoves = 0;
     for (const char* folder : {"data", "tests"})
         for (const auto& item : std::filesystem::recursive_directory_iterator(folder)) {
             std::string extension = om::lower(item.path().extension().string());
@@ -160,6 +162,27 @@ OM_TEST(air_documents) {
                 blocks = false;
                 std::printf("     boxes otherwise: %s\n", item.path().generic_string().c_str());
             }
+            // Every element moved down: the engine then plays the two frames the other way round, or the document
+            // refuses and stays as it was.
+            for (const auto& action : doc.actions())
+                for (size_t e = 0; e + 1 < action.elementLines.size(); ++e) {
+                    om::AirDocument moved = doc;
+                    om::Animation expected = action.animation;
+                    std::swap(expected.frames[e], expected.frames[e + 1]);
+                    bool refused = throws([&] { moved.moveElement(action.elementLines[e], true); });
+                    refused ? ++refusedMoves : ++swapped;
+                    // The frames hold their boxes: the same frames, swapped, are the same boxes on each.
+                    bool fine = refused ? moved.text() == doc.text() : [&] {
+                        for (const auto& a : moved.actions())
+                            if (a.line == action.line) return a.animation == expected;
+                        return false;
+                    }();
+                    if (!fine) {
+                        moves = false;
+                        std::printf("     moved otherwise: %s action %d element %zu\n",
+                                    item.path().generic_string().c_str(), action.number, e);
+                    }
+                }
             if (doc.animations() != om::loadAnimations(item.path())) {
                 same = false;
                 std::printf("     read otherwise: %s\n", item.path().generic_string().c_str());
@@ -168,6 +191,41 @@ OM_TEST(air_documents) {
     check(files >= 5, "air documents found the data's AIR and DEF files");
     check(same, "air documents read every action as loadAnimations does");
     check(blocks, "air documents give every element the box blocks the engine reads its boxes from");
+    check(moves && swapped > 100,
+          "air documents swap elements with their own boxes as the engine reads them, or refuse and change nothing");
+    std::printf("     %d swaps, %d refused\n", swapped, refusedMoves);
+
+    {
+        const std::string text =
+            "[Begin Action 1]\nClsn2Default: 1\n Clsn2[0] = 0,0, 1,1\n1,0, 0,0, 1\n"
+            "Clsn1: 1\n Clsn1[0] = 4,4, 5,5 ; fist\n1,1, 0,0, 2 ; punch\n1,2, 0,0, 3\n";
+        om::AirDocument swap = om::AirDocument::parse(text);
+        size_t up = swap.moveElement(6, false);
+        check(up == 5 && swap.text() ==
+                             "[Begin Action 1]\nClsn2Default: 1\n Clsn2[0] = 0,0, 1,1\nClsn1: 1\n"
+                             " Clsn1[0] = 4,4, 5,5 ; fist\n1,1, 0,0, 2 ; punch\n1,0, 0,0, 1\n1,2, 0,0, 3\n",
+              "air documents move an element up with its own boxes and comments, past the default ones");
+        swap.moveElement(up, true);
+        check(swap.text() == text, "air documents give back the file when an element is moved back");
+        check(throws([&] { swap.moveElement(3, false); }) && throws([&] { swap.moveElement(7, true); }) &&
+                  throws([&] { swap.moveElement(1, true); }) && swap.text() == text,
+              "air documents refuse to move the first element up, the last down, or a line that isn't an element");
+        om::AirDocument past =
+            om::AirDocument::parse("[Begin Action 1]\nClsn1: 1\n Clsn1[0] = 4,4, 5,5\n1,0, 0,0, 1\n1,1, 0,0, 1\n");
+        size_t pastLine = 0;
+        bool pastMoved = !throws([&] { pastLine = past.moveElement(4, false); });
+        check(pastMoved && pastLine == 1 &&
+                  past.text() == "[Begin Action 1]\n1,1, 0,0, 1\nClsn1: 1\n Clsn1[0] = 4,4, 5,5\n1,0, 0,0, 1\n",
+              "air documents move an element up past the one before and its own boxes");
+        const std::string fenced =
+            "[Begin Action 1]\n1,0, 0,0, 1\nClsn2Default: 1\n Clsn2[0] = 0,0, 1,1\n"
+            "1,1, 0,0, 1\nLoopstart\n1,2, 0,0, 1\n";
+        om::AirDocument fence = om::AirDocument::parse(fenced);
+        check(throws([&] { fence.moveElement(1, true); }) && fence.text() == fenced,
+              "air documents refuse a swap that would give an element other default boxes, and change nothing");
+        check(throws([&] { fence.moveElement(4, true); }) && fence.text() == fenced,
+              "air documents refuse a swap across a Loopstart, which would make the loop start elsewhere");
+    }
 
     // Box blocks: defaults shared, an element's own ones, boxes after an element that go nowhere, a header twice.
     om::AirDocument odd = om::AirDocument::parse(

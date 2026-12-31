@@ -7,7 +7,9 @@
 #include <QApplication>
 #include <QComboBox>
 #include <QListWidget>
+#include <QMouseEvent>
 #include <QPushButton>
+#include <QSignalSpy>
 #include <QTableWidget>
 #include <QTest>
 #include <QTimer>
@@ -21,6 +23,18 @@
 #include "preview.hpp"
 
 namespace {
+
+// A left-button drag in the widget, from one point to another, as the mouse sends it.
+void drag(QWidget& widget, QPointF from, QPointF to) {
+    QMouseEvent press(QEvent::MouseButtonPress, from, widget.mapToGlobal(from), Qt::LeftButton, Qt::LeftButton,
+                      Qt::NoModifier);
+    QMouseEvent move(QEvent::MouseMove, to, widget.mapToGlobal(to), Qt::NoButton, Qt::LeftButton, Qt::NoModifier);
+    QMouseEvent release(QEvent::MouseButtonRelease, to, widget.mapToGlobal(to), Qt::LeftButton, Qt::NoButton,
+                        Qt::NoModifier);
+    QCoreApplication::sendEvent(&widget, &press);
+    QCoreApplication::sendEvent(&widget, &move);
+    QCoreApplication::sendEvent(&widget, &release);
+}
 
 QAction* actionWith(QWidget& window, QKeySequence::StandardKey key) {
     for (QAction* action : window.findChildren<QAction*>())
@@ -199,6 +213,94 @@ private slots:
         QVERIFY(saved.boxBlocks(after->elementLines[1])[0].isDefault);
         actionWith(window, QKeySequence::Undo)->trigger();
         actionWith(window, QKeySequence::Save)->trigger();
+        QCOMPARE(om::readFile(folder / "kfm.air"), original);
+        std::filesystem::remove_all(folder);
+    }
+
+    void picksBoxesWithTheMouse() {
+        // At 400 x 300 the character's position is at (200, 225), and a character pixel is 2 screen pixels.
+        om::editor::Preview preview;
+        preview.resize(400, 300);
+        auto at = [](double x, double y) { return QPointF(200 + 2 * x, 225 + 2 * y); };
+        const om::Box body{-15, -80, 15, 0}, attack{10, -70, 40, -55};
+        auto show = [&](bool flipH) {
+            om::Frame frame;
+            frame.flipH = flipH;
+            preview.setFrame(QImage(), QPoint(), frame, {{body, false, true, 10}, {attack, true, false, 20}});
+        };
+        show(false);
+        QSignalSpy selected(&preview, &om::editor::Preview::boxSelected);
+        QSignalSpy changed(&preview, &om::editor::Preview::boxChanged);
+        QSignalSpy offset(&preview, &om::editor::Preview::offsetDragged);
+        auto lastChange = [&] {
+            return std::make_pair(changed.last().at(0).value<qsizetype>(), changed.last().at(1).value<om::Box>());
+        };
+
+        // Inside the attack box, which overlaps the body one and is drawn on top: it moves.
+        drag(preview, at(25, -62), at(35, -58));
+        QCOMPARE(selected.last().at(0).value<qsizetype>(), qsizetype(20));
+        QCOMPARE(lastChange().first, qsizetype(20));
+        QVERIFY(lastChange().second == (om::Box{20, -66, 50, -51}));
+        drag(preview, at(12, -60), at(12, -60));  // where both are: the attack box, and no change without moving
+        QCOMPARE(selected.last().at(0).value<qsizetype>(), qsizetype(20));
+        QCOMPARE(changed.count(), 1);
+
+        // A corner resizes, the opposite one staying.
+        drag(preview, at(41, -54), at(46, -49));  // a pixel off the corner still takes it
+        QVERIFY(lastChange().second == (om::Box{10, -70, 45, -50}));
+        drag(preview, at(-15, -80), at(-20, -90));  // the body box's top left corner
+        QCOMPARE(lastChange().first, qsizetype(10));
+        QVERIFY(lastChange().second == (om::Box{-20, -90, 15, 0}));
+
+        // Missing every box drags the sprite.
+        drag(preview, at(-100, -100), at(-97, -98));
+        QCOMPARE(selected.last().at(0).value<qsizetype>(), qsizetype(-1));
+        QCOMPARE(offset.count(), 1);
+        QCOMPARE(offset.last().at(0).toInt(), 3);
+        QCOMPARE(offset.last().at(1).toInt(), 2);
+
+        // With H flip the attack box is shown mirrored, at -40 to -10, and goes back to the file's coordinates.
+        show(true);
+        drag(preview, at(-25, -62), at(-15, -62));
+        QCOMPARE(lastChange().first, qsizetype(20));
+        QVERIFY(lastChange().second == (om::Box{0, -70, 30, -55}));
+
+        // Hidden boxes can't be picked.
+        preview.setShowBoxes(false);
+        int changes = changed.count();
+        drag(preview, at(-25, -62), at(-20, -62));
+        QCOMPARE(selected.last().at(0).value<qsizetype>(), qsizetype(-1));
+        QCOMPARE(changed.count(), changes);
+    }
+
+    void movesElements() {
+        std::filesystem::path folder = std::filesystem::temp_directory_path() / "om_editor_kfm_move";
+        std::filesystem::remove_all(folder);
+        std::filesystem::copy("data/kfm", folder, std::filesystem::copy_options::recursive);
+        om::editor::MainWindow window;
+        QVERIFY(window.openCharacter(QString::fromStdString((folder / "kfm.def").string())));
+        const std::string original = om::readFile(folder / "kfm.air");
+        const om::Animation punch = om::loadAnimations(folder / "kfm.air").at(200);
+        auto* table = window.findChild<QTableWidget*>();
+        auto save = [&] { actionWith(window, QKeySequence::Save)->trigger(); };
+
+        // The fourth element of action 200 goes before the third, which keeps its own boxes.
+        window.selectAction(200);
+        window.setTick(punch.startOf(3));
+        window.findChild<QPushButton*>("moveElementUp")->click();
+        QCOMPARE(table->item(2, om::AirDocument::Number)->text(), QString("1"));
+        QCOMPARE(table->item(3, om::AirDocument::Number)->text(), QString("2"));
+        QCOMPARE(table->currentRow(), 2);  // the moved element stays shown
+        save();
+        om::Animation swapped = punch;
+        std::swap(swapped.frames[2], swapped.frames[3]);
+        QVERIFY(om::loadAnimations(folder / "kfm.air").at(200) == swapped);
+
+        // Back down gives back the file; the first element can't go up.
+        window.findChild<QPushButton*>("moveElementDown")->click();
+        window.setTick(0);
+        window.findChild<QPushButton*>("moveElementUp")->click();
+        save();
         QCOMPARE(om::readFile(folder / "kfm.air"), original);
         std::filesystem::remove_all(folder);
     }
