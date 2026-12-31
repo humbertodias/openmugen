@@ -21,6 +21,9 @@ Fighter::Fighter(const Character& c, Events& e) : character(c), events(e) {
 }
 
 void Fighter::reset(double startX, int startFacing) {
+#ifdef OM_LUA
+    if (character.script) character.script->forget(*this);
+#endif
     x = startX;
     y = vx = vy = 0;
     facing = startFacing;

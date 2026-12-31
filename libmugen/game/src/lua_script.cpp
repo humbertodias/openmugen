@@ -312,6 +312,17 @@ int setVar(lua_State* L) {
 int member(lua_State* L) {
     lua_settop(L, 2);
     std::string name = lua_type(L, 2) == LUA_TSTRING ? lower(lua_tostring(L, 2)) : "";
+    if (name == "data") {
+        Fighter* target = targetOf(L);
+        if (!target) return 0;
+        luaL_getsubtable(L, LUA_REGISTRYINDEX, "om.data");
+        if (lua_rawgetp(L, -1, target) == LUA_TTABLE) return 1;
+        lua_pop(L, 1);
+        lua_newtable(L);
+        lua_pushvalue(L, -1);
+        lua_rawsetp(L, -3, target);
+        return 1;
+    }
     if (name == "var" || name == "fvar" || name == "sysvar") {
         lua_newtable(L);
         lua_newtable(L);
@@ -456,6 +467,13 @@ void LuaScript::loadClass(const std::filesystem::path& folder) {
     }
     lua_pushvalue(lua_, -1);
     collect();
+}
+
+void LuaScript::forget(const Fighter& fighter) {
+    luaL_getsubtable(lua_, LUA_REGISTRYINDEX, "om.data");
+    lua_pushnil(lua_);
+    lua_rawsetp(lua_, -2, &fighter);
+    lua_pop(lua_, 1);
 }
 
 std::string LuaScript::run(int state, Fighter& fighter) {

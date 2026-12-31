@@ -25,6 +25,7 @@ public:
     const std::map<int, std::map<std::string, std::string>>& states() const { return states_; }
     bool runsInHitPause() const { return hitPause_; }
     bool replacesCns() const { return sourcy_; }
+    void forget(const Fighter& fighter);
     // Calls the state's function for fighter. Returns the Lua error, or an empty string.
     std::string run(int state, Fighter& fighter);
 
