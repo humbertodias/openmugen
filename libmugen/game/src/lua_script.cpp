@@ -469,6 +469,19 @@ void LuaScript::loadClass(const std::filesystem::path& folder) {
     collect();
 }
 
+std::vector<std::map<std::string, std::string>> LuaScript::commands() const {
+    std::vector<std::map<std::string, std::string>> out;
+    if (lua_getglobal(lua_, "commands") == LUA_TTABLE) {
+        for (int i = 1; lua_rawgeti(lua_, -1, i) == LUA_TTABLE; ++i) {
+            out.push_back(fields(lua_, -1));
+            lua_pop(lua_, 1);
+        }
+        lua_pop(lua_, 1);
+    }
+    lua_pop(lua_, 1);
+    return out;
+}
+
 void LuaScript::forget(const Fighter& fighter) {
     luaL_getsubtable(lua_, LUA_REGISTRYINDEX, "om.data");
     lua_pushnil(lua_);

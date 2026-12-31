@@ -5,6 +5,7 @@
 #include <filesystem>
 #include <map>
 #include <string>
+#include <vector>
 
 struct lua_State;
 
@@ -23,6 +24,7 @@ public:
 
     // The states it has a function for, each with its statedef_N table as CNS text (empty without one).
     const std::map<int, std::map<std::string, std::string>>& states() const { return states_; }
+    std::vector<std::map<std::string, std::string>> commands() const;
     bool runsInHitPause() const { return hitPause_; }
     bool replacesCns() const { return sourcy_; }
     void forget(const Fighter& fighter);
