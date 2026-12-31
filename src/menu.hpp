@@ -13,6 +13,7 @@
 #include <vector>
 
 #include "character.hpp"
+#include "grid.hpp"
 #include "input.hpp"
 #include "round.hpp"
 #include "screenpack.hpp"
@@ -84,14 +85,19 @@ private:
     void stepSelect(uint16_t first, uint16_t second);
     void stepOptions(uint16_t pressed);
     void stepKeys(uint16_t pressed);
+    void stepExperimental(uint16_t pressed);
     void drawTitle(Video& video);
     void drawSelect(Video& video);
     void drawVersus(Video& video);
     void drawOptions(Video& video);
     void drawMenuBox(Video& video, const std::string& title, const std::vector<std::array<std::string, 2>>& rows);
     void go(std::function<void()> next);
-    void portrait(Video& video, const Sprite& face, double x, double y, const std::string& key, bool flip);
+    void portrait(Video& video, const Sprite& face, double x, double y, const std::string& key, bool flip,
+                  double shrink = 1);
     std::string stageName(int index) const;
+    // Pixels per screen unit a fight needs to show its HD art.
+    static int detailFor(Match& match, const Stage& stage);
+    SelectGrid selectGrid(int screenWidth) const;
     void sound(const std::string& key);
     int fadeTime(const char* side) const;
     uint16_t think(int slot);  // slot 0 and 1: the leaders; 2 and 3: the partners
@@ -119,6 +125,7 @@ private:
     int ticks_ = 0;
     int cursor_ = 0;
     int option_ = 0;
+    bool experimental_ = false;  // Options shows its Experimental page
     int keysPlayer_ = -1;  // the player whose keys Options shows, or -1 for the options themselves
     bool binding_ = false;
     bool justBound_ = false;

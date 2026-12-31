@@ -24,6 +24,7 @@
 - Intro and ending storyboards in Arcade.
 - MP3, Ogg and WAV music in menus, stages and storyboards, with CC0 tracks for the menus and the dojo.
 - Run forward and hop back on double taps.
+- Optional Lua states for characters (`-DOM_LUA=ON`).
 
 ## 2025, revival (Humberto Dias)
 

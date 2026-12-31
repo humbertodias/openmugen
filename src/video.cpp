@@ -49,14 +49,16 @@ Video::~Video() {
     SDL_DestroyWindow(window_);
 }
 
-void Video::resize(int w, int h) {
-    if (w == width && h == height) return;
+void Video::resize(int w, int h, int detail) {
+    if (w == width && h == height && detail == detail_) return;
+    detail_ = detail;
     width = w;
     height = h;
     SDL_DestroyTexture(screen_);
-    screen_ = SDL_CreateTexture(renderer_, SDL_PIXELFORMAT_ARGB8888, SDL_TEXTUREACCESS_STREAMING, width, height);
+    screen_ = SDL_CreateTexture(renderer_, SDL_PIXELFORMAT_ARGB8888, SDL_TEXTUREACCESS_STREAMING, width * detail_,
+                                height * detail_);
     if (!screen_) throw std::runtime_error(SDL_GetError());
-    pixels_.assign(static_cast<size_t>(width) * height, 0xFF000000u);
+    pixels_.assign(static_cast<size_t>(width * detail_) * height * detail_, 0xFF000000u);
     clip(nullptr);
     if (!(SDL_GetWindowFlags(window_) & SDL_WINDOW_FULLSCREEN_DESKTOP) && width > 640)
         SDL_SetWindowSize(window_, width, height);
@@ -67,15 +69,23 @@ void Video::toggleFullscreen() {
     SDL_SetWindowFullscreen(window_, full ? 0 : SDL_WINDOW_FULLSCREEN_DESKTOP);
 }
 
+void Video::shift(int x) {
+    shift_ = x;
+    clip(nullptr);
+}
+
+// clip_ is in pixels, the area in drawing units.
 void Video::clip(const SDL_Rect* area) {
-    SDL_Rect all{0, 0, width, height};
+    SDL_Rect all{0, 0, width * detail_, height * detail_};
     clip_ = all;
-    if (area && !SDL_IntersectRect(area, &all, &clip_)) clip_ = {0, 0, 0, 0};
+    if (!area) return;
+    SDL_Rect pixels{(area->x + shift_) * detail_, area->y * detail_, area->w * detail_, area->h * detail_};
+    if (!SDL_IntersectRect(&pixels, &all, &clip_)) clip_ = {0, 0, 0, 0};
 }
 
 void Video::plot(int x, int y, uint32_t color, int alpha, Blend blend) {
     if (x < clip_.x || y < clip_.y || x >= clip_.x + clip_.w || y >= clip_.y + clip_.h) return;
-    uint32_t& out = pixels_[static_cast<size_t>(y) * width + x];
+    uint32_t& out = pixels_[static_cast<size_t>(y) * width * detail_ + x];
     if (blend == Blend::Normal && alpha >= 255) {
         out = color | 0xFF000000u;
         return;
@@ -96,6 +106,10 @@ void Video::draw(const Sprite& s, double x, double y, const Look& look) {
     if (s.width <= 0 || s.height <= 0 || look.alpha <= 0 || look.scaleX == 0 || look.scaleY == 0) return;
     const Palette* palette = look.palette ? look.palette : s.palette.get();
     if (!palette && !s.truecolor()) return;
+    x = (x + shift_) * detail_;
+    y *= detail_;
+    double scaleX = look.scaleX * detail_;
+    double scaleY = look.scaleY * detail_;
     auto finish = [&](uint32_t c) {
         if (look.recolor) c = look.recolor(c);
         uint32_t r = ((c >> 16) & 255) * look.tint.r / 255;
@@ -120,8 +134,8 @@ void Video::draw(const Sprite& s, double x, double y, const Look& look) {
     double sine = std::sin(radians);
     double left = 1e9, top = 1e9, right = -1e9, bottom = -1e9;
     for (int corner = 0; corner < 4; ++corner) {
-        double px = ((corner & 1 ? s.width : 0) - axisX) * look.scaleX;
-        double py = ((corner & 2 ? s.height : 0) - axisY) * look.scaleY;
+        double px = ((corner & 1 ? s.width : 0) - axisX) * scaleX;
+        double py = ((corner & 2 ? s.height : 0) - axisY) * scaleY;
         double rx = x + px * cosine + py * sine;
         double ry = y - px * sine + py * cosine;
         left = std::min(left, rx);
@@ -137,8 +151,8 @@ void Video::draw(const Sprite& s, double x, double y, const Look& look) {
         for (int px = fromX; px < toX; ++px) {
             double dx = px + 0.5 - x;
             double dy = py + 0.5 - y;
-            double u = (dx * cosine - dy * sine) / look.scaleX + axisX;
-            double v = (dx * sine + dy * cosine) / look.scaleY + axisY;
+            double u = (dx * cosine - dy * sine) / scaleX + axisX;
+            double v = (dx * sine + dy * cosine) / scaleY + axisY;
             if (u < 0 || v < 0 || u >= s.width || v >= s.height) continue;
             int sx = static_cast<int>(u);
             int sy = static_cast<int>(v);
@@ -168,8 +182,12 @@ void Video::sprite(const Sprite& s, double x, double y, bool flipH, bool flipV, 
 
 void Video::parallax(const Sprite& s, const Layer& layer, double x, double y, double cameraY, double camera,
                      int ticks) {
+    x = (x + shift_) * detail_;
+    y *= detail_;
+    camera *= detail_;
     double scale = layer.scale;
-    double tall = std::max(0.01, (layer.yScaleStart + layer.yScaleDelta * cameraY) / 100.0) * scale;
+    double size = scale * detail_;  // pixels per sprite pixel
+    double tall = std::max(0.01, (layer.yScaleStart + layer.yScaleDelta * cameraY) / 100.0) * size;
     int rows = std::max(1, static_cast<int>(std::lround(s.height * tall)));
     int top = static_cast<int>(std::floor(y - s.axisY * tall));
     bool byWidth = layer.widthTop > 0 && layer.widthBottom > 0;
@@ -191,11 +209,11 @@ void Video::parallax(const Sprite& s, const Layer& layer, double x, double y, do
         if (py < clip_.y || py >= clip_.y + clip_.h) continue;
         int sy = std::min(s.height - 1, static_cast<int>(row / tall));
         double part = rows > 1 ? row / static_cast<double>(rows - 1) : 0;
-        double factor = byWidth ? (layer.widthTop + (layer.widthBottom - layer.widthTop) * part) / s.width
+        double factor = byWidth ? (layer.widthTop + (layer.widthBottom - layer.widthTop) * part) * detail_ / s.width
                                 : layer.scaleTop + (layer.scaleBottom - layer.scaleTop) * part;
-        double stretch = byWidth ? factor : scale;
-        double motion = byWidth ? factor / scale : factor;  // widths are already in world pixels
-        double scroll = layer.velocityX * ticks * (byWidth ? motion : 1.0) - camera * layer.deltaX * motion;
+        double stretch = byWidth ? factor : size;
+        double motion = byWidth ? factor / size : factor;  // widths are already in world pixels
+        double scroll = layer.velocityX * detail_ * ticks * (byWidth ? motion : 1.0) - camera * layer.deltaX * motion;
         double start = x + scroll - s.axisX * stretch;
         double period = (s.width + layer.spacingX / scale) * stretch;
         for (int px = clip_.x; px < clip_.x + clip_.w; ++px) {
@@ -282,8 +300,10 @@ void Video::layers(const SpriteFile& sprites, const std::vector<Layer>& list, do
 
 void Video::fill(int x, int y, int w, int h, SDL_Color c, Blend blend) {
     uint32_t color = (static_cast<uint32_t>(c.r) << 16) | (static_cast<uint32_t>(c.g) << 8) | c.b;
-    int toX = std::min(x + w, clip_.x + clip_.w);
-    int toY = std::min(y + h, clip_.y + clip_.h);
+    x = (x + shift_) * detail_;
+    y *= detail_;
+    int toX = std::min(x + w * detail_, clip_.x + clip_.w);
+    int toY = std::min(y + h * detail_, clip_.y + clip_.h);
     for (int py = std::max(y, clip_.y); py < toY; ++py)
         for (int px = std::max(x, clip_.x); px < toX; ++px) plot(px, py, color, c.a, blend);
 }
@@ -298,15 +318,19 @@ void Video::outline(int x, int y, int w, int h, SDL_Color c) {
 void Video::line(int x1, int y1, int x2, int y2, SDL_Color c, bool additive) {
     uint32_t color = (static_cast<uint32_t>(c.r) << 16) | (static_cast<uint32_t>(c.g) << 8) | c.b;
     int steps = std::max({std::abs(x2 - x1), std::abs(y2 - y1), 1});
-    for (int i = 0; i <= steps; ++i)
-        plot(x1 + (x2 - x1) * i / steps, y1 + (y2 - y1) * i / steps, color, c.a,
-             additive ? Blend::Add : Blend::Normal);
+    for (int i = 0; i <= steps; ++i) {
+        int x = (x1 + (x2 - x1) * i / steps + shift_) * detail_;
+        int y = (y1 + (y2 - y1) * i / steps) * detail_;
+        for (int dy = 0; dy < detail_; ++dy)
+            for (int dx = 0; dx < detail_; ++dx)
+                plot(x + dx, y + dy, color, c.a, additive ? Blend::Add : Blend::Normal);
+    }
 }
 
 void Video::fade(double amount) {
     if (amount <= 0) return;
     clip(nullptr);
-    fill(0, 0, width, height, {0, 0, 0, static_cast<Uint8>(std::min(1.0, amount) * 255)});
+    fill(-shift_, 0, width, height, {0, 0, 0, static_cast<Uint8>(std::min(1.0, amount) * 255)});
 }
 
 void Video::text(const Font* font, const std::string& s, int x, int y, int align, int bank, SDL_Color color,
@@ -370,38 +394,39 @@ void Video::begin() {
     std::fill(pixels_.begin(), pixels_.end(), 0xFF000000u);
 }
 
-void Video::beginScene(double zoom) {
+void Video::beginScene(double zoom, int screenWidth) {
     sceneZoom_ = zoom;
+    sceneScreen_ = screenWidth;
     savedWidth_ = width;
     savedHeight_ = height;
     saved_.swap(pixels_);
-    width = 2 * static_cast<int>(std::ceil(160 / zoom));
+    width = 2 * static_cast<int>(std::ceil(screenWidth / 2.0 / zoom));
     height = static_cast<int>(std::ceil(240 / zoom));
-    pixels_.assign(static_cast<size_t>(width) * height, 0xFF000000u);
+    pixels_.assign(static_cast<size_t>(width * detail_) * height * detail_, 0xFF000000u);
     clip(nullptr);
 }
 
 void Video::endScene() {
     std::vector<uint32_t> scene;
     scene.swap(pixels_);
-    int sceneWidth = width;
-    int sceneHeight = height;
-    double viewWidth = 320 / sceneZoom_;
-    double viewHeight = 240 / sceneZoom_;
+    int sceneWidth = width * detail_;
+    int sceneHeight = height * detail_;
+    double viewWidth = sceneScreen_ / sceneZoom_ * detail_;
+    double viewHeight = 240 / sceneZoom_ * detail_;
     double viewLeft = (sceneWidth - viewWidth) / 2;
     pixels_.swap(saved_);
     width = savedWidth_;
     height = savedHeight_;
-    double scale = std::min(width / 320.0, height / 240.0);
-    int w = static_cast<int>(320 * scale);
-    int h = static_cast<int>(240 * scale);
-    int left = (width - w) / 2;
-    int top = (height - h) / 2;
+    double scale = std::min(width / static_cast<double>(sceneScreen_), height / 240.0);
+    int w = static_cast<int>(sceneScreen_ * scale) * detail_;
+    int h = static_cast<int>(240 * scale) * detail_;
+    int left = (width * detail_ - w) / 2;
+    int top = (height * detail_ - h) / 2;
     for (int y = 0; y < h; ++y) {
         int fromY = std::min(sceneHeight - 1, static_cast<int>(y * viewHeight / h));
         for (int x = 0; x < w; ++x) {
             int fromX = std::min(sceneWidth - 1, static_cast<int>(viewLeft + x * viewWidth / w));
-            pixels_[static_cast<size_t>(top + y) * width + left + x] =
+            pixels_[static_cast<size_t>(top + y) * width * detail_ + left + x] =
                 scene[static_cast<size_t>(fromY) * sceneWidth + fromX];
         }
     }
@@ -409,7 +434,7 @@ void Video::endScene() {
 }
 
 void Video::present() {
-    SDL_UpdateTexture(screen_, nullptr, pixels_.data(), width * 4);
+    SDL_UpdateTexture(screen_, nullptr, pixels_.data(), width * detail_ * 4);
     SDL_SetRenderDrawColor(renderer_, 0, 0, 0, 255);
     SDL_RenderClear(renderer_);
     int w = 0;
@@ -423,7 +448,8 @@ void Video::present() {
 }
 
 void Video::screenshot(const std::string& path) {
-    SDL_Surface* surface = SDL_CreateRGBSurfaceWithFormatFrom(pixels_.data(), width, height, 32, width * 4,
+    SDL_Surface* surface = SDL_CreateRGBSurfaceWithFormatFrom(pixels_.data(), width * detail_, height * detail_, 32,
+                                                             width * detail_ * 4,
                                                              SDL_PIXELFORMAT_ARGB8888);
     if (!surface) return;
     SDL_SaveBMP(surface, path.c_str());

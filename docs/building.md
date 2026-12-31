@@ -27,11 +27,13 @@ The engine looks for its `data` folder in the current directory first, then next
 ./build/openmugen
 ```
 
+Characters with [states written in Lua](lua.md) also need Lua 5.3 or later and `-DOM_LUA=ON` in the first `cmake` command. It is off by default.
+
 No M.U.G.E.N installation or files are needed: the interface, fonts, stage and sounds come with the engine.
 
 If you have your own M.U.G.E.N folder you can also load its content with `--mugen /path/to/mugen`, the `MUGEN_DIR` environment variable or a `mugen = /path/to/mugen` line in `openmugen.cfg`.
 
-The Options screen saves difficulty, time, rounds, volume and keyboard keys to the `[Options]` and `[Keys]` sections of the same `openmugen.cfg`, next to the executable, when you leave it. Keys use SDL key names, such as `p1.a = "Space"`. The web build doesn't keep them between visits.
+The Options screen saves difficulty, time, rounds, volume, roster size and keyboard keys to the `[Options]` and `[Keys]` sections of the same `openmugen.cfg`, next to the executable, when you leave it. Keys use SDL key names, such as `p1.a = "Space"`. The web build doesn't keep them between visits.
 
 | Option | Description |
 |--------|-------------|

@@ -4,6 +4,10 @@
 
 #include "fighter.hpp"
 
+#ifdef OM_LUA
+#include "lua_script.hpp"
+#endif
+
 #include <cmath>
 
 #include "random.hpp"
@@ -243,6 +247,23 @@ void Fighter::runState(int number, bool frozen) {
         execute(c);
         if (stateChanged_ && number >= 0) return;
     }
+#ifdef OM_LUA
+    // The Lua function runs after the CNS controllers, and not during a hit pause.
+    if (character.script && !frozen) {
+        scriptState_ = number;
+        stateChanged_ = false;
+        std::string error = character.script->run(number, *this);
+        if (!error.empty()) unsupported.insert("lua: " + error);
+    }
+#endif
+}
+
+void Fighter::scriptController(const std::string& type, const std::map<std::string, std::string>& params) {
+    if (stateChanged_ && scriptState_ >= 0) return;  // as in CNS, leaving a state ends it
+    Controller c;
+    c.type = type;
+    for (const auto& [key, raw] : params) c.params.emplace(key, makeParam(raw));
+    execute(c);
 }
 
 void Fighter::update(bool frozen) {

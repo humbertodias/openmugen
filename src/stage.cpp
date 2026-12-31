@@ -53,6 +53,9 @@ void Stage::load(const std::filesystem::path& def) {
         return numberAt(splitList(s.get(key)), index, fallback);
     };
     layers.clear();
+    unit = 1;
+    screenWidth = 320;
+    bounds.halfScreen = 160;
     animations = loadAnimations(def);
     for (const Section& s : parseIni(def)) {
         if (s.title == "camera") {
@@ -88,8 +91,15 @@ void Stage::load(const std::filesystem::path& def) {
         }
         if (s.title == "stageinfo") {
             ground = number(s, "zoffset", 0, ground);
-            double width = number(s, "localcoord", 0, 320);
-            if (width > 0) unit = 320 / width;
+            double height = number(s, "localcoord", 1, number(s, "localcoord", 0, 320) * 3 / 4);
+            double full = number(s, "localcoord", 0, 320);
+            if (!wide && full > 0) unit = 320 / full;
+            if (wide && height > 0) {
+                unit = 240 / height;
+                double wide = number(s, "localcoord", 0, 320) * unit;
+                screenWidth = std::clamp(2 * static_cast<int>(wide / 2), 320, 428);
+                bounds.halfScreen = screenWidth / 2.0;
+            }
         }
         if (s.title == "bgdef" && !s.get("spr").empty()) {
             std::filesystem::path file = resolveFile(base, s.get("spr"));

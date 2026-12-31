@@ -52,11 +52,14 @@ public:
     Video(const Video&) = delete;
     Video& operator=(const Video&) = delete;
 
-    void resize(int w, int h);
+    // w x h are the units everything is drawn in; detail is the pixels per unit, above 1 for HD art.
+    void resize(int w, int h, int detail = 1);
+    // Moves what is drawn next to the right, to centre a 320 wide HUD on a wider screen.
+    void shift(int x);
     void begin();
     void present();
     // A stage canvas of 320x240 seen at this zoom; endScene scales it back, keeping the floor line in place.
-    void beginScene(double zoom = 1);
+    void beginScene(double zoom = 1, int screenWidth = 320);
     void endScene();
     void screenshot(const std::string& path);
     void toggleFullscreen();
@@ -88,6 +91,9 @@ private:
     int savedWidth_ = 320;
     int savedHeight_ = 240;
     double sceneZoom_ = 1;
+    int sceneScreen_ = 320;
+    int detail_ = 1;
+    int shift_ = 0;
     SDL_Rect clip_{0, 0, 320, 240};
 };
 
