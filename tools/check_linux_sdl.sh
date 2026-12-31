@@ -11,7 +11,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 
 build=${1:-build}
-config=$(ls "$build"/_deps/sdl3-build/include-config-*/build_config/SDL_build_config.h 2>/dev/null | head -1)
+config=$(ls "$build"/_deps/sdl3-build/include-config-*/build_config/SDL_build_config.h 2>/dev/null | head -1 || true)
 if [ -z "$config" ]; then
     echo "SDL wasn't built from source in $build: nothing to check"
     exit 0

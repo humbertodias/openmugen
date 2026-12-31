@@ -12,7 +12,7 @@
 - In-game debug panel on the `F` key.
 - Web build of the new engine with Emscripten, published to GitHub Pages by the `web` workflow.
 - Release workflow; Windows builds with MSYS2 UCRT64, and CI builds and tests on Linux, Windows and macOS.
-- The Windows and macOS packages bring their SDL libraries, and CI starts each package on its own before a release.
+- The Windows and macOS packages bring their SDL libraries. CI packages the game for Linux, macOS and Windows as the release does, starts each package on its own and keeps it for a week.
 - Scripted move tests for each fighter, which can be watched on screen with `--test`.
 - KFM specials, audio volume and random sounds.
 - Combat common states, visual effects (afterimages, PalFX), simple controllers and sound channels.
