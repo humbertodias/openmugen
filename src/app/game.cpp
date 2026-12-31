@@ -145,7 +145,14 @@ void Game::beginFight(bool intro, bool nextTurn) {
     particles_.clear();
 #ifdef OM_LUA
     mods_.clear();
-    if (settings.lua) mods_.load(settings.engineData / "mods");
+    if (settings.lua) {
+        const std::filesystem::path folder = settings.engineData / "mods";
+        const std::vector<ModInfo> found = findMods(folder);
+        std::set<std::string> skip = settings.disabledMods;
+        for (const ModInfo& mod : found)
+            if (!missingNeeds(mod, found, settings.disabledMods, gpuActive()).empty()) skip.insert(mod.folder);
+        mods_.load(folder, skip);
+    }
 #endif
     match_ = std::make_unique<Match>(*cast[0][0], *cast[1][0], stage_->bounds);
     for (int side = 0; side < 2; ++side)
@@ -342,10 +349,16 @@ void Game::back() {
         }
         return;
     }
+    if (screen_ == Screen::Options && modsPage_) {
+        sound("title info.cancel.snd");
+        modsPage_ = false;
+        option_ = 7;
+        return;
+    }
     if (screen_ == Screen::Options && experimental_) {
         sound("title info.cancel.snd");
         experimental_ = false;
-        option_ = 7;
+        option_ = 8;
         return;
     }
     if (screen_ == Screen::Options && !settings.config.empty()) {

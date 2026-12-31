@@ -72,6 +72,7 @@ void Game::stepTitle(uint16_t pressed) {
             option_ = 0;
             keysPlayer_ = -1;
             experimental_ = false;
+            modsPage_ = false;
             ticks_ = 0;
         });
     } else {
@@ -111,7 +112,8 @@ SelectGrid Game::selectGrid(int screenWidth) const {
 void Game::stepOptions(uint16_t pressed) {
     if (keysPlayer_ >= 0) return stepKeys(pressed);
     if (experimental_) return stepExperimental(pressed);
-    constexpr int count = 9;
+    if (modsPage_) return stepModsPage(pressed);
+    constexpr int count = 10;
     if (pressed & KeyUp) option_ = (option_ + count - 1) % count;
     if (pressed & KeyDown) option_ = (option_ + 1) % count;
     if (pressed & (KeyUp | KeyDown)) sound("option info.cursor.move.snd");
@@ -126,6 +128,11 @@ void Game::stepOptions(uint16_t pressed) {
     }
     if (!(pressed & confirm)) return;
     if (option_ == 7) {
+        sound("title info.cursor.done.snd");
+        modList_ = findMods(settings.engineData / "mods");
+        modsPage_ = true;
+        option_ = 0;
+    } else if (option_ == 8) {
         sound("title info.cursor.done.snd");
         experimental_ = true;
         option_ = 0;
@@ -176,6 +183,111 @@ void Game::stepExperimental(uint16_t pressed) {
         if (option_ == 4) settings.selectRows = std::clamp(settings.selectRows + change, 0, maxSelectRows);
     }
     if (option_ == count - 1 && (pressed & confirm)) back();
+}
+
+bool Game::gpuActive() const {
+#ifdef OM_GPU
+    return settings.gpu;
+#else
+    return false;
+#endif
+}
+
+void Game::stepModsPage(uint16_t pressed) {
+    int count = static_cast<int>(modList_.size()) + 1;
+    if (pressed & KeyUp) option_ = (option_ + count - 1) % count;
+    if (pressed & KeyDown) option_ = (option_ + 1) % count;
+    if (pressed & (KeyUp | KeyDown)) sound("option info.cursor.move.snd");
+    if (option_ == count - 1) {
+        if (pressed & confirm) back();
+    } else if (pressed & (confirm | KeyLeft | KeyRight)) {
+        sound("option info.cursor.move.snd");
+        const std::string& folder = modList_[option_].folder;
+        if (!settings.disabledMods.erase(folder)) settings.disabledMods.insert(folder);
+    }
+}
+
+void Game::drawModsPage(Video& video) {
+    constexpr int visible = 6;
+    int count = static_cast<int>(modList_.size()) + 1;
+    int first = std::clamp(option_ - visible + 1, 0, std::max(0, count - visible));
+    double kx = video.width / 320.0;
+    double ky = video.height / 240.0;
+    auto x = [&](int v) { return static_cast<int>(v * kx); };
+    auto y = [&](int v) { return static_cast<int>(v * ky); };
+    int scale = static_cast<int>(ky) * 2;
+    auto write = [&](const std::string& key, const std::string& value, int px, int py, int align) {
+        video.text(font(key), value, x(px), y(py), align, static_cast<int>(system_.number(key, 1, 0)),
+                   {255, 255, 255, 255}, scale, tintOf(system_, key));
+    };
+    const std::string normal = "title info.menu.item.font";
+    const std::string active = "title info.menu.item.active.font";
+
+    video.fill(x(30), y(8), x(260), y(16), {0, 0, 0, 160});
+    write(normal, "MODS", 160, 20, 0);
+    video.fill(x(30), y(28), x(260), y(visible * 13 + 8), {0, 0, 0, 160});
+    video.fill(x(32), y(32 + (option_ - first) * 13), x(256), y(12),
+               {255, 255, 255, static_cast<Uint8>(48 + 32 * std::sin(ticks_ * 0.105))}, Blend::Add);
+    for (int i = first; i < std::min(count, first + visible); ++i) {
+        const std::string& key = i == option_ ? active : normal;
+        int row = 42 + (i - first) * 13;
+        if (i == count - 1) {
+            write(key, "Back", 38, row, 1);
+            continue;
+        }
+        const ModInfo& mod = modList_[i];
+        bool off = settings.disabledMods.count(mod.folder);
+        bool blocked = !missingNeeds(mod, modList_, settings.disabledMods, gpuActive()).empty();
+        write(key, mod.name, 38, row, 1);
+        write(key, off ? "Off" : blocked ? "Blocked" : "On", 282, row, -1);
+    }
+
+    const Font* body = font(normal);
+    auto width = [&](const std::string& s) {
+        if (body && (body->pages || body->loaded())) return body->measure(s);
+        return static_cast<int>(s.size()) * 8 * scale;
+    };
+    std::vector<std::string> lines;
+    auto wrap = [&](const std::string& text, int most) {
+        std::string line;
+        size_t at = 0;
+        while (at < text.size() && most > 0) {
+            size_t end = std::min(text.find(' ', at), text.size());
+            std::string word = text.substr(at, end - at);
+            at = end + 1;
+            if (!line.empty() && width(line + " " + word) > x(248)) {
+                lines.push_back(line);
+                line.clear();
+                --most;
+            }
+            line += (line.empty() ? "" : " ") + word;
+        }
+        if (!line.empty() && most > 0) lines.push_back(line);
+    };
+    if (option_ < count - 1) {
+        const ModInfo& mod = modList_[option_];
+        std::string by = mod.author.empty() ? "Unknown" : mod.author;
+        wrap("By: " + by + (mod.version.empty() ? "" : "   v" + mod.version), 1);
+        wrap(mod.description, 3);
+        std::string needs;
+        for (const std::string& need : mod.needs) needs += (needs.empty() ? "" : ", ") + need;
+        if (!needs.empty()) wrap("Requires: " + needs, 1);
+        std::string missing;
+        for (const std::string& need : missingNeeds(mod, modList_, settings.disabledMods, gpuActive()))
+            missing += (missing.empty() ? "" : ", ") + need;
+        if (!missing.empty()) wrap("Missing: " + missing, 1);
+        if (!mod.notes.empty()) wrap("Notes: " + mod.notes, 2);
+    } else if (count == 1) {
+        wrap("No mods in data/mods", 1);
+    }
+#ifdef OM_LUA
+    if (!settings.lua) lines.push_back("Turn on Activate Lua to run mods");
+#else
+    lines.push_back("This build has no Lua");
+#endif
+    video.fill(x(30), y(118), x(260), y(116), {0, 0, 0, 160});
+    for (size_t i = 0; i < lines.size() && i < 10; ++i)
+        write(normal, lines[i], 38, 130 + static_cast<int>(i) * 11, 1);
 }
 
 // Rows: each action, then Default and Back. Confirming an action waits for its new key.
@@ -346,6 +458,7 @@ void Game::drawTitle(Video& video) {
 
 void Game::drawOptions(Video& video) {
     video.layers(system_.sprites, system_.layers("optionbg"), 0, ticks_, 0, &system_.animations);
+    if (modsPage_) return drawModsPage(video);
     std::vector<std::array<std::string, 2>> rows;
     if (experimental_) {
 #ifdef OM_LUA
@@ -374,6 +487,7 @@ void Game::drawOptions(Video& video) {
                 {"Music Volume", std::to_string(settings.musicVolume)},
                 {"Key Config P1", ""},
                 {"Key Config P2", ""},
+                {"Mods", ""},
                 {"Experimental", ""},
                 {"Return to Main Menu", ""}};
         return drawMenuBox(video, "OPTIONS", rows);

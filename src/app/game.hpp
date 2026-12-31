@@ -15,6 +15,7 @@
 #include <mugen/game/mods.hpp>
 #endif
 #include <mugen/game/character.hpp>
+#include <mugen/game/mod_info.hpp>
 #include <mugen/game/particles.hpp>
 #include <mugen/game/stage.hpp>
 #include <mugen/screens/screenpack.hpp>
@@ -97,6 +98,9 @@ private:
     void stepOptions(uint16_t pressed);
     void stepKeys(uint16_t pressed);
     void stepExperimental(uint16_t pressed);
+    void stepModsPage(uint16_t pressed);
+    void drawModsPage(Video& video);
+    bool gpuActive() const;
     void drawTitle(Video& video);
     void drawSelect(Video& video);
     void drawVersus(Video& video);
@@ -142,6 +146,8 @@ private:
     int cursor_ = 0;
     int option_ = 0;
     bool experimental_ = false;  // Options shows its Experimental page
+    bool modsPage_ = false;
+    std::vector<ModInfo> modList_;
     int keysPlayer_ = -1;  // the player whose keys Options shows, or -1 for the options themselves
     bool binding_ = false;
     bool justBound_ = false;
