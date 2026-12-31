@@ -6,6 +6,7 @@
 #include <cmath>
 #include <cstdio>
 #include <stdexcept>
+#include <utility>
 
 #include <mugen/formats/text.hpp>
 #include "lua_sandbox.hpp"
@@ -138,8 +139,10 @@ SceneScript::SceneScript(const std::filesystem::path& path) {
     std::string source = readFile(path);
     lua_ = newLuaSandbox();
     if (!lua_) throw std::runtime_error("cannot start Lua");
+    // The pair's types written out: GCC 13.3 (Ubuntu 24.04's) can't deduce them from a function.
+    using Global = std::pair<const char*, lua_CFunction>;
     for (auto [name, function] :
-         {std::pair{"layer", layer}, std::pair{"text", text}, std::pair{"box", box}, std::pair{"sprite", sprite}}) {
+         {Global{"layer", layer}, Global{"text", text}, Global{"box", box}, Global{"sprite", sprite}}) {
         lua_pushlightuserdata(lua_, &output_);
         lua_pushcclosure(lua_, function, 1);
         lua_setglobal(lua_, name);
