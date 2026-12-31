@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: MIT
 
+#include <algorithm>
 #include <cstdio>
+#include <cstdlib>
 #include <filesystem>
 #include <set>
 #include <stdexcept>
@@ -45,6 +47,30 @@ bool sameAsEngine(const om::IniDocument& doc, const std::vector<om::Section>& se
         if (found[i].title != sections[i].title || found[i].entries != sections[i].entries ||
             found[i].lines != sections[i].lines)
             return false;
+    return true;
+}
+
+// The boxes written on a block's lines, as the engine reads a box line.
+std::vector<om::Box> boxesOf(const om::AirDocument& doc, const om::AirDocument::BoxBlock& block) {
+    std::vector<om::Box> out;
+    for (size_t line : block.boxes) {
+        auto f = doc.fields(line);
+        auto at = [&](size_t i) { return i < f.size() && !f[i].empty() ? std::strtod(f[i].c_str(), nullptr) : 0.0; };
+        double a = at(0), b = at(1), c = at(2), d = at(3);
+        out.push_back({std::min(a, c), std::min(b, d), std::max(a, c), std::max(b, d)});
+    }
+    return out;
+}
+
+// Whether every element's box blocks hold the boxes the engine gives it.
+bool blocksAgree(const om::AirDocument& doc) {
+    for (const auto& action : doc.actions())
+        for (size_t e = 0; e < action.elementLines.size(); ++e) {
+            std::vector<om::Box> attack, body;
+            for (const auto& block : doc.boxBlocks(action.elementLines[e]))
+                (block.attack ? attack : body) = boxesOf(doc, block);
+            if (attack != action.animation.frames[e].attack || body != action.animation.frames[e].body) return false;
+        }
     return true;
 }
 
@@ -123,12 +149,17 @@ OM_TEST(documents) {
 OM_TEST(air_documents) {
     int files = 0;
     bool same = true;
+    bool blocks = true;
     for (const char* folder : {"data", "tests"})
         for (const auto& item : std::filesystem::recursive_directory_iterator(folder)) {
             std::string extension = om::lower(item.path().extension().string());
             if (!item.is_regular_file() || (extension != ".air" && extension != ".def")) continue;
             ++files;
             om::AirDocument doc = om::AirDocument::load(item.path());
+            if (!blocksAgree(doc)) {
+                blocks = false;
+                std::printf("     boxes otherwise: %s\n", item.path().generic_string().c_str());
+            }
             if (doc.animations() != om::loadAnimations(item.path())) {
                 same = false;
                 std::printf("     read otherwise: %s\n", item.path().generic_string().c_str());
@@ -136,6 +167,17 @@ OM_TEST(air_documents) {
         }
     check(files >= 5, "air documents found the data's AIR and DEF files");
     check(same, "air documents read every action as loadAnimations does");
+    check(blocks, "air documents give every element the box blocks the engine reads its boxes from");
+
+    // Box blocks: defaults shared, an element's own ones, boxes after an element that go nowhere, a header twice.
+    om::AirDocument odd = om::AirDocument::parse(
+        "[Begin Action 1]\nClsn2Default: 1\n Clsn2[0] = 0,0, 1,1\n1,0, 0,0, 1\nClsn2[1] = 2,2, 3,3\n1,1, 0,0, 1\n"
+        "Clsn1: 1\n Clsn1[0] = 4,4, 5,5\n1,2, 0,0, 1\nClsn1[1] = 6,6, 7,7\n1,3, 0,0, 1\n"
+        "Clsn2: 1\n Clsn2[0] = 8,8, 9,9\nClsn2: 1\n Clsn2[0] = 10,10, 11,11\n1,4, 0,0, 1\n");
+    check(blocksAgree(odd) && odd.boxBlocks(3).size() == 1 && odd.boxBlocks(3)[0].isDefault &&
+              odd.boxBlocks(5)[0].boxes.size() == 2 && odd.boxBlocks(8).size() == 2 && odd.boxBlocks(10).size() == 1 &&
+              odd.boxBlocks(15)[0].header == 13 && throws([&] { odd.removeBox(9); }),
+          "air documents follow the engine through odd box blocks");
 
     const std::string text =
         "; Standing\n[Begin Action 0]\nClsn2Default: 1\n Clsn2[0] = -13,  0, 16,-79\n0,0, 0,0, 10\n"
@@ -191,6 +233,49 @@ OM_TEST(air_documents) {
     doc.addElement(added, "30,0, 0,0, -1");
     check(doc.text().ends_with("; Walk\n\n[Begin Action 30]\n30,0, 0,0, -1\n") && !doc.action(20),
           "air documents remove an action, keeping the comments around it, and add one at the end");
+
+    // Box edits.
+    om::AirDocument punch = om::AirDocument::parse(
+        "[Begin Action 200]\nClsn2Default: 1\n  Clsn2[0] = -10, 0, 10,-80\n200,0, 0,0, 2\n"
+        "Clsn1: 1\n  Clsn1[0] =  20,-70, 50,-60\n200,1, 0,0, 3\n200,2, 0,0, 2\n");
+    punch.setBox(2, {-12.4, -81, 12, 0});
+    check(punch.ini().lines()[2].text == "  Clsn2[0] = -12, -81, 12,0", "air documents set a box's corners in place");
+    size_t body = punch.addBox(3, false, {-5, -95, 5, -80});
+    check(body == 3 && punch.ini().lines()[1].text == "Clsn2Default: 2" &&
+              punch.ini().lines()[3].text == "  Clsn2[1] = -5, -95, 5, -80" &&
+              punch.action(200)->animation.frames[2].body.size() == 2,
+          "air documents add a box to the default block, for every element sharing it");
+    size_t hit = punch.addBox(punch.action(200)->elementLines[1], true, {50, -70, 60, -62});
+    check(punch.ini().lines()[5].text == "Clsn1: 2" &&
+              punch.ini().lines()[hit].text == "  Clsn1[1] = 50, -70, 60, -62" &&
+              punch.action(200)->animation.frames[1].attack.size() == 2 &&
+              punch.action(200)->animation.frames[2].attack.empty(),
+          "air documents add a box to an element's own block");
+    size_t last = punch.action(200)->elementLines[2];
+    size_t own = punch.addBox(last, true, {0, 0, 1, 1});
+    check(punch.ini().lines()[own - 1].text == "Clsn1: 1" && punch.action(200)->animation.frames[2].attack.size() == 1,
+          "air documents give an element without boxes of a kind a block of its own");
+    punch.removeBox(own);
+    punch.removeBox(punch.boxBlocks(punch.action(200)->elementLines[1])[0].boxes[0]);
+    check(punch.ini().lines()[5].text == "Clsn1: 1" && punch.ini().lines()[6].text == "  Clsn1[0] = 50, -70, 60, -62" &&
+              punch.action(200)->animation.frames[2].attack.empty() &&
+              punch.action(200)->animation.frames[1].attack.size() == 1,
+          "air documents remove boxes, renumbering the rest and dropping an emptied block");
+    check(blocksAgree(punch) && throws([&] { punch.removeBox(0); }) && throws([&] { punch.setBox(4, {}); }),
+          "air documents' box edits keep the engine's reading, and refuse lines that aren't boxes");
+    size_t inserted = punch.insertElement(punch.action(200)->elementLines[0], "200,9, 1,2, 3");
+    check(punch.action(200)->elementLines[1] == inserted && punch.action(200)->animation.frames[1].number == 9 &&
+              punch.action(200)->animation.frames[1].body.size() == 2,
+          "air documents insert an element after another, with the default boxes");
+
+    for (const std::string before : {"[Begin Action 1]\n1,0, 0,0, 1\n", "[Begin Action 1]\n1,0, 0,0, 1",
+                                     "[Begin Action 1]\n1,0, 0,0, 1\n\n; Next\n[Begin Action 2]\n2,0, 0,0, 1\n"}) {
+        om::AirDocument round = om::AirDocument::parse(before);
+        round.addElement(round.addAction(9), "9,0, 0,0, 1");
+        round.removeAction(round.action(9)->line);
+        if (round.text() != before) std::printf("     changed: %s\n", before.c_str());
+        check(round.text() == before, "air documents give back the file after adding an action and removing it");
+    }
 
     std::filesystem::path file = std::filesystem::temp_directory_path() / "om_document.air";
     doc.save(file);

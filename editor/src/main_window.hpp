@@ -9,6 +9,7 @@
 #include <QTimer>
 #include <QUndoStack>
 #include <functional>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -39,6 +40,7 @@ public:
     // Opens a character's DEF; false, after telling why, when it can't be read.
     bool openCharacter(const QString& def);
     void selectAction(int number);  // the first action of that number, if any
+    void addAction(int number);     // a new, empty action, chosen
     void setTick(int tick);
     bool saveScreenshot(const QString& file);
 
@@ -54,6 +56,7 @@ private:
     QHash<QPair<int, int>, QImage> images_;
     int current_ = -1;  // in actions_
     int tick_ = 0;
+    std::optional<size_t> box_;  // the line of the box chosen in the preview
     bool playing_ = true;
     bool filling_ = false;  // the table is being filled: its changes are not edits
     QUndoStack undo_;
@@ -65,6 +68,7 @@ private:
     QPushButton* play_ = nullptr;
     QCheckBox* boxes_ = nullptr;
     QLabel* position_ = nullptr;
+    QLabel* boxInfo_ = nullptr;
 
     void buildUi();
     void open();
@@ -85,6 +89,15 @@ private:
     void edit(const QString& label, const std::function<void(AirDocument&)>& change);
     void editCell(int row, int column);
     void dragOffset(int dx, int dy);
+    void chooseBox(qsizetype line);
+    void changeBox(qsizetype line, const Box& box);
+    void insertElement();
+    void removeElement();
+    void addBox(bool attack);
+    void removeBox();
+    void askNewAction();
+    void removeAction();
+    int currentElement() const;  // -1 without one
 
     friend class TextEdit;
     void setText(const std::string& text);

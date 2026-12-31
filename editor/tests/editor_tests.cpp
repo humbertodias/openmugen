@@ -6,6 +6,7 @@
 #include <QAction>
 #include <QApplication>
 #include <QListWidget>
+#include <QPushButton>
 #include <QTableWidget>
 #include <QTest>
 #include <QTimer>
@@ -99,6 +100,70 @@ private slots:
         QCOMPARE(punch.frames[2].time, 9);
         QCOMPARE(punch.frames[0].x, 5);
         QCOMPARE(punch.frames[0].y, -2);
+    }
+
+    void editsElementsBoxesAndActions() {
+        std::filesystem::path folder = std::filesystem::temp_directory_path() / "om_editor_kfm_boxes";
+        std::filesystem::remove_all(folder);
+        std::filesystem::copy("data/kfm", folder, std::filesystem::copy_options::recursive);
+        om::editor::MainWindow window;
+        QVERIFY(window.openCharacter(QString::fromStdString((folder / "kfm.def").string())));
+        const std::string original = om::readFile(folder / "kfm.air");
+        const om::AirDocument::Action punch = *om::AirDocument::parse(original).action(200);
+        auto* table = window.findChild<QTableWidget*>();
+        auto* actions = window.findChild<QListWidget*>();
+        auto click = [&](const char* name) {
+            auto* button = window.findChild<QPushButton*>(name);
+            QVERIFY2(button, name);
+            button->click();
+        };
+        auto saved = [&] {
+            actionWith(window, QKeySequence::Save)->trigger();
+            return om::loadAnimations(folder / "kfm.air").at(200);
+        };
+
+        // Elements: a copy of the one shown goes after it, and goes away again.
+        window.selectAction(200);
+        window.setTick(punch.animation.startOf(2));
+        click("insertElement");
+        QCOMPARE(table->rowCount(), 6);
+        QCOMPARE(table->item(3, om::AirDocument::Number)->text(), QString("2"));
+        click("removeElement");
+        QCOMPARE(table->rowCount(), 5);
+
+        // Boxes: one added to the default block reaches every element sharing it, and the chosen one goes.
+        window.setTick(0);
+        click("addBodyBox");
+        om::Animation added = saved();
+        QCOMPARE(added.frames[0].body.size(), size_t(3));
+        QCOMPARE(added.frames[4].body.size(), size_t(3));
+        QCOMPARE(added.frames[2].body.size(), size_t(3));  // its own boxes, as before
+        click("removeBox");
+        QCOMPARE(saved().frames[0].body.size(), size_t(2));
+
+        // A box dragged in the preview.
+        size_t hit = om::AirDocument::parse(original).boxBlocks(punch.elementLines[2])[0].boxes[0];
+        window.setTick(punch.animation.startOf(2));
+        emit window.findChild<om::editor::Preview*>()->boxChanged(static_cast<qsizetype>(hit),
+                                                                  om::Box{20, -85, 70, -70});
+
+        // Actions: one added and chosen, a number already used refused, and the added one removed.
+        int count = actions->count();
+        window.addAction(9999);
+        QCOMPARE(actions->count(), count + 1);
+        QVERIFY(actions->currentItem()->text().startsWith("9999"));
+        window.addAction(200);
+        QCOMPARE(actions->count(), count + 1);
+        click("removeAction");
+        QCOMPARE(actions->count(), count);
+        QVERIFY(actions->currentRow() >= 0);
+
+        // In the end only the dragged box's line differs.
+        om::Animation last = saved();
+        QCOMPARE(differentLines(original, om::readFile(folder / "kfm.air")), 1);
+        QCOMPARE(last.frames[2].attack.size(), size_t(1));
+        QVERIFY(last.frames[2].attack[0] == (om::Box{20, -85, 70, -70}));
+        std::filesystem::remove_all(folder);
     }
 
     void refusesABrokenCharacter() {

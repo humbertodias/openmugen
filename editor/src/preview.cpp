@@ -12,19 +12,21 @@ namespace om::editor {
 
 Preview::Preview(QWidget* parent) : QWidget(parent) {
     setMinimumSize(320, 240);
-    setAutoFillBackground(false);
+    setMouseTracking(false);
 }
 
-void Preview::setFrame(const QImage& sprite, QPoint axis, const Frame& frame) {
+void Preview::setFrame(const QImage& sprite, QPoint axis, const Frame& frame, const std::vector<PreviewBox>& boxes) {
     sprite_ = sprite;
     axis_ = axis;
     frame_ = frame;
+    if (drag_ == Drag::None) boxes_ = boxes;
     hasFrame_ = true;
     update();
 }
 
 void Preview::clear() {
     hasFrame_ = false;
+    boxes_.clear();
     update();
 }
 
@@ -33,7 +35,30 @@ void Preview::setShowBoxes(bool show) {
     update();
 }
 
+void Preview::setSelectedBox(std::optional<size_t> line) {
+    selected_ = line;
+    update();
+}
+
 QPointF Preview::origin() const { return {width() / 2.0, height() * 0.75}; }
+
+QPointF Preview::toCharacter(QPointF widget) const { return (widget - origin()) / zoom_; }
+
+QRectF Preview::shown(const Box& b) const {
+    double flip = frame_.flipH ? -1 : 1;
+    double a = b.x1 * flip;
+    double c = b.x2 * flip;
+    return QRectF(QPointF(std::min(a, c), b.y1), QPointF(std::max(a, c), b.y2));
+}
+
+QRectF Preview::draggedRect() const {
+    QRectF r = dragged_;
+    if (drag_ == Drag::Move) return r.translated(moved_);
+    QPointF corner = (corner_ & 1 ? QPointF(r.right(), 0) : QPointF(r.left(), 0)) +
+                     (corner_ & 2 ? QPointF(0, r.bottom()) : QPointF(0, r.top())) + QPointF(moved_);
+    QPointF other = QPointF(corner_ & 1 ? r.left() : r.right(), corner_ & 2 ? r.top() : r.bottom());
+    return QRectF(corner, other).normalized();
+}
 
 void Preview::paintEvent(QPaintEvent*) {
     QPainter p(this);
@@ -50,7 +75,8 @@ void Preview::paintEvent(QPaintEvent*) {
         p.save();
         // As Video::draw: the axis lands on the position plus the offset, flips mirror around it, and a positive
         // angle turns counterclockwise on screen.
-        p.translate(frame_.x + drag_.x(), frame_.y + drag_.y());
+        QPoint offset = drag_ == Drag::Sprite ? moved_ : QPoint();
+        p.translate(frame_.x + offset.x(), frame_.y + offset.y());
         p.rotate(-frame_.angle);
         p.scale(frame_.scaleX * (frame_.flipH ? -1 : 1), frame_.scaleY * (frame_.flipV ? -1 : 1));
         if (frame_.additive) p.setCompositionMode(QPainter::CompositionMode_Plus);
@@ -58,24 +84,19 @@ void Preview::paintEvent(QPaintEvent*) {
         p.drawImage(QPointF(-axis_.x(), -axis_.y()), sprite_);
         p.restore();
     }
-    if (showBoxes_) {
-        // As the match places them: around the position, not the offset, mirrored by the element's H flip.
-        auto boxes = [&](const std::vector<Box>& list, QColor color) {
-            QColor fill = color;
-            fill.setAlpha(60);
-            QPen pen(color);
-            pen.setCosmetic(true);
-            p.setPen(pen);
-            p.setBrush(fill);
-            double flip = frame_.flipH ? -1 : 1;
-            for (const Box& b : list) {
-                double a = b.x1 * flip;
-                double c = b.x2 * flip;
-                p.drawRect(QRectF(QPointF(std::min(a, c), b.y1), QPointF(std::max(a, c), b.y2)));
-            }
-        };
-        boxes(frame_.body, QColor(70, 140, 255));
-        boxes(frame_.attack, QColor(255, 70, 70));
+    if (!showBoxes_) return;
+    // As the match places them: around the position, not the offset, mirrored by the element's H flip.
+    for (size_t i = 0; i < boxes_.size(); ++i) {
+        const PreviewBox& b = boxes_[i];
+        QColor color = b.attack ? QColor(255, 70, 70) : QColor(70, 140, 255);
+        QColor fill = color;
+        fill.setAlpha(b.isDefault ? 35 : 60);
+        bool chosen = selected_ && *selected_ == b.line;
+        QPen pen(chosen ? Qt::white : color, chosen ? 2 : 1, b.isDefault ? Qt::DashLine : Qt::SolidLine);
+        pen.setCosmetic(true);
+        p.setPen(pen);
+        p.setBrush(fill);
+        p.drawRect(static_cast<int>(i) == box_ && drag_ != Drag::None ? draggedRect() : shown(b.box));
     }
 }
 
@@ -86,24 +107,69 @@ void Preview::wheelEvent(QWheelEvent* event) {
 
 void Preview::mousePressEvent(QMouseEvent* event) {
     if (event->button() != Qt::LeftButton || !hasFrame_) return;
-    dragging_ = true;
-    dragStart_ = event->position();
-    drag_ = {};
+    dragStart_ = toCharacter(event->position());
+    moved_ = {};
+    box_ = -1;
+    drag_ = Drag::Sprite;
+    if (showBoxes_) {
+        double reach = 4 / zoom_;  // 4 screen pixels around a corner
+        // The last drawn is on top: attack boxes come after body ones.
+        for (int i = static_cast<int>(boxes_.size()) - 1; i >= 0 && box_ < 0; --i) {
+            QRectF r = shown(boxes_[i].box);
+            QPointF corners[] = {r.topLeft(), r.topRight(), r.bottomLeft(), r.bottomRight()};
+            for (int c = 0; c < 4; ++c)
+                if (std::abs(corners[c].x() - dragStart_.x()) <= reach &&
+                    std::abs(corners[c].y() - dragStart_.y()) <= reach) {
+                    box_ = i;
+                    corner_ = c;
+                    drag_ = Drag::Corner;
+                    break;
+                }
+            if (box_ < 0 && r.adjusted(-reach, -reach, reach, reach).contains(dragStart_)) {
+                box_ = i;
+                drag_ = Drag::Move;
+            }
+        }
+    }
+    if (box_ >= 0) {
+        dragged_ = shown(boxes_[box_].box);
+        selected_ = boxes_[box_].line;
+        emit boxSelected(static_cast<qsizetype>(boxes_[box_].line));
+    } else {
+        selected_.reset();
+        emit boxSelected(-1);
+    }
+    update();
 }
 
 void Preview::mouseMoveEvent(QMouseEvent* event) {
-    if (!dragging_) return;
-    QPointF moved = (event->position() - dragStart_) / zoom_;
-    drag_ = QPoint(static_cast<int>(std::lround(moved.x())), static_cast<int>(std::lround(moved.y())));
+    if (drag_ == Drag::None) return;
+    QPointF moved = toCharacter(event->position()) - dragStart_;
+    moved_ = QPoint(static_cast<int>(std::lround(moved.x())), static_cast<int>(std::lround(moved.y())));
     update();
 }
 
 void Preview::mouseReleaseEvent(QMouseEvent* event) {
-    if (!dragging_ || event->button() != Qt::LeftButton) return;
-    dragging_ = false;
-    QPoint moved = drag_;
-    drag_ = {};
-    if (moved != QPoint()) emit offsetDragged(moved.x(), moved.y());
+    if (drag_ == Drag::None || event->button() != Qt::LeftButton) return;
+    Drag was = drag_;
+    QPoint moved = moved_;
+    QRectF r = box_ >= 0 ? draggedRect() : QRectF();
+    int box = box_;
+    drag_ = Drag::None;
+    moved_ = {};
+    box_ = -1;
+    if (moved != QPoint()) {
+        if (was == Drag::Sprite) {
+            emit offsetDragged(moved.x(), moved.y());
+        } else if (box >= 0) {
+            // Back to the file's coordinates: undo the H flip's mirroring.
+            double flip = frame_.flipH ? -1 : 1;
+            double a = r.left() * flip;
+            double c = r.right() * flip;
+            emit boxChanged(static_cast<qsizetype>(boxes_[box].line),
+                            Box{std::min(a, c), r.top(), std::max(a, c), r.bottom()});
+        }
+    }
     update();
 }
 
