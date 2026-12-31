@@ -74,7 +74,7 @@ class EditorTests : public QObject {
 private slots:
     void initTestCase() {
         std::filesystem::remove_all(folder_);
-        std::filesystem::copy("data/kfm", folder_, std::filesystem::copy_options::recursive);
+        std::filesystem::copy("data/chars/kfm", folder_, std::filesystem::copy_options::recursive);
     }
     void cleanupTestCase() { std::filesystem::remove_all(folder_); }
 
@@ -132,7 +132,7 @@ private slots:
     void editsElementsBoxesAndActions() {
         std::filesystem::path folder = std::filesystem::temp_directory_path() / "om_editor_kfm_boxes";
         std::filesystem::remove_all(folder);
-        std::filesystem::copy("data/kfm", folder, std::filesystem::copy_options::recursive);
+        std::filesystem::copy("data/chars/kfm", folder, std::filesystem::copy_options::recursive);
         om::editor::MainWindow window;
         QVERIFY(window.openCharacter(QString::fromStdString((folder / "kfm.def").string())));
         const std::string original = om::readFile(folder / "kfm.air");
@@ -196,7 +196,7 @@ private slots:
     void choosesPalettesAndOwnBoxes() {
         std::filesystem::path folder = std::filesystem::temp_directory_path() / "om_editor_kfm_palettes";
         std::filesystem::remove_all(folder);
-        std::filesystem::copy("data/kfm", folder, std::filesystem::copy_options::recursive);
+        std::filesystem::copy("data/chars/kfm", folder, std::filesystem::copy_options::recursive);
         om::editor::MainWindow window;
         QVERIFY(window.openCharacter(QString::fromStdString((folder / "kfm.def").string())));
         window.selectAction(0);
@@ -288,7 +288,7 @@ private slots:
     void movesElements() {
         std::filesystem::path folder = std::filesystem::temp_directory_path() / "om_editor_kfm_move";
         std::filesystem::remove_all(folder);
-        std::filesystem::copy("data/kfm", folder, std::filesystem::copy_options::recursive);
+        std::filesystem::copy("data/chars/kfm", folder, std::filesystem::copy_options::recursive);
         om::editor::MainWindow window;
         QVERIFY(window.openCharacter(QString::fromStdString((folder / "kfm.def").string())));
         const std::string original = om::readFile(folder / "kfm.air");
@@ -361,7 +361,7 @@ private slots:
     void addsActionsInNumberOrder() {
         std::filesystem::path folder = std::filesystem::temp_directory_path() / "om_editor_kfm_order";
         std::filesystem::remove_all(folder);
-        std::filesystem::copy("data/kfm", folder, std::filesystem::copy_options::recursive);
+        std::filesystem::copy("data/chars/kfm", folder, std::filesystem::copy_options::recursive);
         om::editor::MainWindow window;
         QVERIFY(window.openCharacter(QString::fromStdString((folder / "kfm.def").string())));
         const std::string original = om::readFile(folder / "kfm.air");
@@ -382,7 +382,7 @@ private slots:
         QVERIFY(saved.action(106)->line < saved.action(170)->line);
         auto animations = saved.animations();
         QCOMPARE(animations.erase(106) + animations.erase(99999), size_t(2));
-        QVERIFY(animations == om::loadAnimations("data/kfm/kfm.air"));
+        QVERIFY(animations == om::loadAnimations("data/chars/kfm/kfm.air"));
 
         // Removing both gives back the file.
         window.selectAction(106);
@@ -398,21 +398,21 @@ private slots:
         // Greek and Japanese are in no Windows ANSI code page of a Western system: the folder opens all the same.
         std::filesystem::path folder = std::filesystem::temp_directory_path() / u8"om_editor_kfm_ελληνικά_テスト";
         std::filesystem::remove_all(folder);
-        std::filesystem::copy("data/kfm", folder, std::filesystem::copy_options::recursive);
+        std::filesystem::copy("data/chars/kfm", folder, std::filesystem::copy_options::recursive);
         om::editor::MainWindow window;
         QVERIFY(window.openCharacter(om::editor::textOf(folder / "kfm.def")));
         window.selectAction(200);
         QCOMPARE(window.findChild<QTableWidget*>("elements")->rowCount(), 5);
         QVERIFY(window.statusBar()->currentMessage().contains(QString::fromUtf8("ελληνικά_テスト")));
         actionWith(window, QKeySequence::Save)->trigger();
-        QCOMPARE(om::readFile(folder / "kfm.air"), om::readFile("data/kfm/kfm.air"));
+        QCOMPARE(om::readFile(folder / "kfm.air"), om::readFile("data/chars/kfm/kfm.air"));
         std::filesystem::remove_all(folder);
     }
 
     void editsTheDef() {
         std::filesystem::path folder = std::filesystem::temp_directory_path() / "om_editor_kfm_def";
         std::filesystem::remove_all(folder);
-        std::filesystem::copy("data/kfm", folder, std::filesystem::copy_options::recursive);
+        std::filesystem::copy("data/chars/kfm", folder, std::filesystem::copy_options::recursive);
         om::editor::MainWindow window;
         QVERIFY(window.openCharacter(om::editor::textOf(folder / "kfm.def")));
         const std::string def = om::readFile(folder / "kfm.def");
@@ -477,7 +477,7 @@ private slots:
     void editsStates() {
         std::filesystem::path folder = std::filesystem::temp_directory_path() / "om_editor_kfm_states";
         std::filesystem::remove_all(folder);
-        std::filesystem::copy("data/kfm", folder, std::filesystem::copy_options::recursive);
+        std::filesystem::copy("data/chars/kfm", folder, std::filesystem::copy_options::recursive);
         om::editor::MainWindow window;
         QVERIFY(window.openCharacter(om::editor::textOf(folder / "kfm.def")));
         const std::string cns = om::readFile(folder / "kfm.cns");
@@ -563,7 +563,7 @@ private slots:
     void editsCommands() {
         std::filesystem::path folder = std::filesystem::temp_directory_path() / "om_editor_kfm_commands";
         std::filesystem::remove_all(folder);
-        std::filesystem::copy("data/kfm", folder, std::filesystem::copy_options::recursive);
+        std::filesystem::copy("data/chars/kfm", folder, std::filesystem::copy_options::recursive);
         om::editor::MainWindow window;
         QVERIFY(window.openCharacter(om::editor::textOf(folder / "kfm.def")));
         const std::filesystem::path file = folder / "kfm.cmd";
@@ -636,7 +636,7 @@ private slots:
     void editsConstants() {
         std::filesystem::path folder = std::filesystem::temp_directory_path() / "om_editor_kfm_constants";
         std::filesystem::remove_all(folder);
-        std::filesystem::copy("data/kfm", folder, std::filesystem::copy_options::recursive);
+        std::filesystem::copy("data/chars/kfm", folder, std::filesystem::copy_options::recursive);
         // The CMD, read after the CNS, sets life too: the game keeps the CNS's.
         {
             std::ofstream cmd(folder / "kfm.cmd", std::ios::app | std::ios::binary);

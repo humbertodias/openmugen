@@ -34,16 +34,16 @@ void drawFighter(Video& video, const Fighter& f, double originX, double originY)
     look.blend = frame->additive || f.trans == 'A' ? Blend::Add : f.trans == 'S' ? Blend::Subtract : Blend::Normal;
     look.alpha = std::clamp(f.transAlpha, 0, 255);
     // Sprites and frame offsets are in the character's own pixels (Character::unit).
-    double unit = f.unit();
-    look.scaleX = look.scaleY = unit;
+    look.scaleX = f.scaleX();
+    look.scaleY = f.scaleY();
     if (f.angleDraw) {
         look.angle = f.angle * f.facing;
-        look.scaleX = f.drawScaleX * unit;
-        look.scaleY = f.drawScaleY * unit;
+        look.scaleX *= f.drawScaleX;
+        look.scaleY *= f.drawScaleY;
     }
     if (f.palFx.active()) look.recolor = [&](uint32_t c) { return f.palFx.apply(c); };
-    video.draw(*s, originX + f.x + frame->x * f.facing * unit + shake + f.offsetX,
-               originY + f.y + frame->y * unit + f.offsetY, look);
+    video.draw(*s, originX + f.x + frame->x * f.facing * f.scaleX() + shake + f.offsetX,
+               originY + f.y + frame->y * f.scaleY() + f.offsetY, look);
 }
 
 void drawExplod(Video& video, const Fighter& owner, const Explod& e, double originX, double originY,
@@ -117,7 +117,8 @@ void drawAfterImage(Video& video, const Fighter& f, double originX, double origi
         look.flipH = g.flipH;
         look.flipV = g.flipV;
         look.blend = a.trans == 'A' ? Blend::Add : a.trans == 'S' ? Blend::Subtract : Blend::Normal;
-        look.scaleX = look.scaleY = f.unit();
+        look.scaleX = f.scaleX();
+        look.scaleY = f.scaleY();
         video.draw(*s, originX + g.x, originY + g.y, look);
     }
 }
@@ -130,22 +131,23 @@ void drawCast(Video& video, const Fighter& f, double originX, double originY, do
     Look look;
     look.flipH = (f.facing < 0) != frame->flipH;
     look.flipV = (scale > 0) != frame->flipV;
-    look.scaleX = f.unit();
-    look.scaleY = std::fabs(scale) * f.unit();
+    look.scaleX = f.scaleX();
+    look.scaleY = std::fabs(scale) * f.scaleY();
     look.alpha = alpha;
     if (dark) look.tint = {0, 0, 0, 255};
-    video.draw(*s, originX + f.x + frame->x * f.facing * f.unit(), originY - (f.y + frame->y * f.unit()) * scale, look);
+    video.draw(*s, originX + f.x + frame->x * f.facing * f.scaleX(), originY - (f.y + frame->y * f.scaleY()) * scale,
+               look);
 }
 
 void drawBoxes(Video& video, const Fighter& f, double originX, double originY) {
     const Frame* frame = f.frame();
     if (!frame) return;
     auto outline = [&](const Box& b, SDL_Color color) {
-        double flip = (frame->flipH ? -1 : 1) * f.facing * f.unit();
+        double flip = (frame->flipH ? -1 : 1) * f.facing * f.scaleX();
         double a = originX + f.x + b.x1 * flip;
         double c = originX + f.x + b.x2 * flip;
-        video.outline(static_cast<int>(std::min(a, c)), static_cast<int>(originY + f.y + b.y1 * f.unit()),
-                      static_cast<int>(std::fabs(c - a)), static_cast<int>((b.y2 - b.y1) * f.unit()), color);
+        video.outline(static_cast<int>(std::min(a, c)), static_cast<int>(originY + f.y + b.y1 * f.scaleY()),
+                      static_cast<int>(std::fabs(c - a)), static_cast<int>((b.y2 - b.y1) * f.scaleY()), color);
     };
     for (const Box& b : frame->body) outline(b, {80, 140, 255, 255});
     for (const Box& b : frame->attack) outline(b, {255, 60, 60, 255});
@@ -153,7 +155,8 @@ void drawBoxes(Video& video, const Fighter& f, double originX, double originY) {
 
 }
 
-void drawScene(Video& video, Match& match, const Stage& stage, const Screenpack* effects, int ticks, bool boxes) {
+void drawScene(Video& video, Match& match, const Stage& stage, const Screenpack* effects, int ticks, bool boxes,
+               const Particles* particles) {
     double shake = 0;
     if (match.events.shakeTime > 0)
         shake = (match.events.shakeTime & 1) ? match.events.shakeAmplitude : -match.events.shakeAmplitude;
@@ -211,6 +214,13 @@ void drawScene(Video& video, Match& match, const Stage& stage, const Screenpack*
         if (d.projectile) drawProjectile(video, *d.fighter, *d.projectile, originX, originY);
         else if (d.explod) drawExplod(video, *d.fighter, *d.explod, originX, originY, effects, zoom, stage.screenWidth);
         else drawFighter(video, *d.fighter, originX, originY);
+    }
+    if (particles) {
+        std::vector<Dot> dots;
+        for (const Particle& p : particles->all())
+            dots.push_back({originX + p.x, originY + p.y, p.size, p.red, p.green, p.blue,
+                            1.0 - p.age / static_cast<double>(p.life)});
+        video.dots(dots);
     }
     for (const Spark& s : match.sparks) {
         int x = static_cast<int>(originX + s.x);

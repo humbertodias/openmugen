@@ -139,7 +139,7 @@ jobs:
 
       - name: Screenshot
         run: |
-          QT_QPA_PLATFORM=offscreen ./build/editor/openmugen-editor data/kfm/kfm.def --action 200 --tick 3 \
+          QT_QPA_PLATFORM=offscreen ./build/editor/openmugen-editor data/chars/kfm/kfm.def --action 200 --tick 3 \
             --screenshot editor-linux.png
 
       - uses: actions/upload-artifact@v7
@@ -178,7 +178,7 @@ jobs:
 
       - name: Screenshot
         run: |
-          QT_QPA_PLATFORM=offscreen ./build/editor/openmugen-editor.exe data/kfm/kfm.def --action 200 --tick 3 \
+          QT_QPA_PLATFORM=offscreen ./build/editor/openmugen-editor.exe data/chars/kfm/kfm.def --action 200 --tick 3 \
             --screenshot editor-windows.png
 
       - uses: actions/upload-artifact@v7

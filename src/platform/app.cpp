@@ -102,7 +102,13 @@ bool App::frame() {
             std::erase(pads_, gone);
             if (gone) SDL_CloseGamepad(gone);
         }
-        if (e.type == SDL_EVENT_KEY_DOWN && !e.key.repeat && game.bindingKey()) {
+        if (game.typing()) {
+            if (e.type == SDL_EVENT_TEXT_INPUT) game.typeText(e.text.text);
+            if (e.type != SDL_EVENT_KEY_DOWN) continue;
+            if (e.key.scancode == SDL_SCANCODE_BACKSPACE) game.eraseText();
+            if (e.key.scancode == SDL_SCANCODE_RETURN || e.key.scancode == SDL_SCANCODE_KP_ENTER) game.endTyping(true);
+            if (e.key.scancode == SDL_SCANCODE_ESCAPE) game.endTyping(false);
+        } else if (e.type == SDL_EVENT_KEY_DOWN && !e.key.repeat && game.bindingKey()) {
             if (e.key.scancode == SDL_SCANCODE_ESCAPE) game.back();
             else game.bindKey(SDL_GetScancodeName(e.key.scancode));
         } else if (e.type == SDL_EVENT_KEY_DOWN && !e.key.repeat) {
@@ -123,6 +129,10 @@ bool App::frame() {
                 default: break;
             }
         }
+    }
+    if (SDL_Window* window = SDL_GetKeyboardFocus(); window && SDL_TextInputActive(window) != game.typing()) {
+        if (game.typing()) SDL_StartTextInput(window);
+        else SDL_StopTextInput(window);
     }
     if (!paused_ || single_) {
         Keys keys;

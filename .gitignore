@@ -15,3 +15,5 @@ cmake-build-*
 # Editors
 .idea
 .vscode
+*.def.bak
+*.cns.bak

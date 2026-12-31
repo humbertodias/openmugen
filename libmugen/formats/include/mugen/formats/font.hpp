@@ -17,6 +17,26 @@ struct Glyph {
     int width = 0;
 };
 
+inline std::string fontBytes(const std::string& text) {
+    std::string out;
+    for (size_t i = 0; i < text.size(); ++i) {
+        const unsigned char lead = text[i];
+        const unsigned char next = i + 1 < text.size() ? text[i + 1] : 0;
+        if ((lead == 0xC2 || lead == 0xC3) && (next & 0xC0) == 0x80) {
+            out += static_cast<char>(lead == 0xC2 ? next : next + 0x40);
+            ++i;
+        } else {
+            out += text[i];
+        }
+    }
+    return out;
+}
+
+inline char plainLetter(char c) {
+    if (static_cast<unsigned char>(c) == 0xF1) return 'n';
+    return static_cast<unsigned char>(c) == 0xD1 ? 'N' : c;
+}
+
 struct Font {
     Sprite sheet;
     int width = 6;
@@ -30,6 +50,7 @@ struct Font {
 
     bool loaded() const { return pages || !glyphs.empty(); }
     const Sprite* page(char c) const;
+    const Glyph* glyph(char c) const;
     void load(const std::filesystem::path& path);
     int measure(const std::string& text) const;
 };

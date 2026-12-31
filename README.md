@@ -69,4 +69,4 @@ Join the [OpenMugen Discord](https://discord.gg/tBuKzrvBux) to ask questions, sh
 
 OpenMugen is licensed under the [MIT License](LICENSE).
 
-M.U.G.E.N is a creation of Elecbyte. This project is not affiliated with Elecbyte. The audio in `audio/` is CC0. The sample character in `data/` is by Elecbyte under a non-commercial license (see its [readme](data/kfm/readme.txt)).
+M.U.G.E.N is a creation of Elecbyte. This project is not affiliated with Elecbyte. The audio in `audio/` is CC0. The sample character in `data/` is by Elecbyte under a non-commercial license (see its [readme](data/chars/kfm/readme.txt)).

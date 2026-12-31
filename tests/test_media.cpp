@@ -17,7 +17,7 @@
 // Storyboards: Kung Fu Man's intro, scenes carrying clearcolor and layerall.pos, fades, skipping.
 OM_TEST(storyboards) {
     om::Character kfm;
-    kfm.load("data/kfm/kfm.def", {"data"}, 1);
+    kfm.load("data/chars/kfm/kfm.def", {"data"}, 1);
     check(kfm.intro.filename() == "intro.def" && kfm.ending.filename() == "ending.def",
           "[Arcade] names the storyboards");
     om::Storyboard intro;

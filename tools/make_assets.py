@@ -29,6 +29,7 @@ NARROW = {
     "R": "110 101 110 101 101", "S": "011 100 010 001 110", "T": "111 010 010 010 010",
     "U": "101 101 101 101 111", "V": "101 101 101 101 010", "W": "10001 10001 10101 11011 10001",
     "X": "101 101 010 101 101", "Y": "101 101 010 010 010", "Z": "111 001 010 100 111",
+    "Ñ": "0101 1010 1101 1011 1001",
     "0": "111 101 101 101 111", "1": "010 110 010 010 111", "2": "110 001 010 100 111",
     "3": "110 001 010 001 110", "4": "101 101 111 001 001", "5": "111 100 110 001 110",
     "6": "011 100 111 101 111", "7": "111 001 010 010 010", "8": "111 101 111 101 111",
@@ -58,7 +59,7 @@ COUNT = {
 GREY, SHADE, BORDER, LOWER = 251, 98, 97, 99
 
 FIRE, SILVER, ACTIVE, WATER, SPARK, CYAN, CRIMSON = 130, 146, 162, 180, 200, 216, 232
-PRINTABLE = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789.!-:'?,()/"
+PRINTABLE = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789.!-:'?,()/Ññ"
 PIXEL, HEAVY, SCRIPT = "PressStart2P-Regular.ttf", "Anton-Regular.ttf", "KaushanScript-Regular.ttf"
 
 
@@ -114,7 +115,8 @@ def bitmap_font(glyphs, space, spacing=0):
     for character, image in glyphs:
         for row in range(height):
             sheet[2][row * width + at:row * width + at + image[0]] = image[2][row * image[0]:(row + 1) * image[0]]
-        lines.append("%s %d %d" % (character, at, image[0]))
+        name = character if character.isascii() else "0x%x" % ord(character)
+        lines.append("%s %d %d" % (name, at, image[0]))
         at += image[0]
     lines.append("0x20 %d %d" % (at, space))
     picture = pcx(width, height, bytes(sheet[2]))

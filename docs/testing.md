@@ -42,7 +42,7 @@ Scripted move tests, one file per character in [`tests/fighters/`](../tests/figh
 
 ```ini
 [setup]
-p1 = kfm                 ; data/<name>/<name>.def, or a path to a .def
+p1 = kfm                 ; data/chars/<name>/<name>.def, or a path to a .def
 p2 = kfm                 ; opponent
 
 [case light punch]

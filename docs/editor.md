@@ -21,7 +21,7 @@ Then:
 ```bash
 cmake -S . -B build -DOM_EDITOR=ON
 cmake --build build --target openmugen-editor
-./build/editor/openmugen-editor data/kfm/kfm.def
+./build/editor/openmugen-editor data/chars/kfm/kfm.def
 ```
 
 The `editor` ctest opens a copy of Kung Fu Man without a display (`QT_QPA_PLATFORM=offscreen`), edits it through the window, undoes, redoes and saves, and checks the file. CI builds and tests it on macOS with Homebrew's Qt, on Ubuntu with its own (Qt 6.10 on Ubuntu 26.04) and on Windows with MSYS2's (Qt 6.12), and keeps a screenshot of the window drawn there.
@@ -51,7 +51,7 @@ Open a character's `.def` (`File > Open character`, or on the command line). Its
 
 A value that would break the line, such as one with a comma, is refused and the cell goes back. On macOS, `Ctrl` is `Cmd`.
 
-`--action n`, `--tick t`, `--palette n`, `--tab name` (animations, character, states, commands or constants), `--state n` and `--screenshot file.png` open an action at a tick in a palette, or a tab or a statedef, and draw the window to a PNG, then quit, for documentation: `QT_QPA_PLATFORM=offscreen ./build/editor/openmugen-editor data/kfm/kfm.def --action 200 --tick 3 --screenshot shot.png`.
+`--action n`, `--tick t`, `--palette n`, `--tab name` (animations, character, states, commands or constants), `--state n` and `--screenshot file.png` open an action at a tick in a palette, or a tab or a statedef, and draw the window to a PNG, then quit, for documentation: `QT_QPA_PLATFORM=offscreen ./build/editor/openmugen-editor data/chars/kfm/kfm.def --action 200 --tick 3 --screenshot shot.png`.
 
 ## The Character tab
 
@@ -106,3 +106,11 @@ Keys outside the four sections, and values that are empty or hold `;`, are refus
 - Trying a command on the keyboard, or moving commands: the game tries them in the file's order.
 - The character's other files: SFF and SND, and DEF sections other than `[Info]` and `[Files]` (`[Arcade]`, say).
 - A web build (Qt for WebAssembly).
+
+## In the game
+
+The title menu's **Editor** lists the roster. Choose a character to change its name, author, description, life, power, attack, defence, width and height (percent), then **Save**. The first save keeps the original `.def` and `.cns` as `.bak`.
+
+**Open full editor** starts `openmugen-editor` on that character, when it was built with `-DOM_EDITOR=ON`.
+
+The language of the menus is in **Options > Language** (English or Spanish).
