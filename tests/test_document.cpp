@@ -11,6 +11,7 @@
 #include <vector>
 
 #include <mugen/document/air.hpp>
+#include <mugen/document/commands.hpp>
 #include <mugen/document/ini.hpp>
 #include <mugen/document/states.hpp>
 #include <mugen/formats/formats.hpp>
@@ -583,4 +584,117 @@ OM_TEST(states_documents) {
               throws([&] { doc.moveController(9, true); }) && throws([&] { doc.removeEntry(3); }) &&
               throws([&] { doc.addController(2, "Null", ""); }) && doc.text() == text,
           "states documents refuse edits on lines that aren't what they take, and change nothing");
+}
+
+// The commands documents: every [Command] as loadCommands reads it, and edits that change only what they edit.
+namespace {
+
+// What the engine keeps of a command: its name, time, buffer time and steps.
+std::string commandShape(const om::Command& c) {
+    std::string out = c.name + " t" + std::to_string(c.time) + " b" + std::to_string(c.buffer) + ":";
+    for (const auto& step : c.steps)
+        out += " " + std::to_string(step.keys) + (step.hold ? "/" : "") + (step.release ? "~" : "") +
+               (step.fourWay ? "$" : "") + (step.strict ? ">" : "") + std::to_string(step.charge);
+    return out;
+}
+
+std::vector<std::string> engineCommands(const std::filesystem::path& file) {
+    std::vector<std::string> out;
+    for (const auto& c : om::loadCommands(file)) out.push_back(commandShape(c));
+    return out;
+}
+
+std::vector<std::string> documentCommands(const om::CommandsDocument& doc) {
+    std::vector<std::string> out;
+    for (const auto& c : doc.commands())
+        out.push_back(commandShape(om::parseCommand(c.name, c.command, c.time, c.buffer)));
+    return out;
+}
+
+std::vector<std::string> engineCommandsOf(const std::string& text) {
+    std::filesystem::path file = std::filesystem::temp_directory_path() / "om_commands_document.cmd";
+    om::CommandsDocument::parse(text).save(file);
+    auto out = engineCommands(file);
+    std::filesystem::remove(file);
+    return out;
+}
+
+}
+
+OM_TEST(commands_documents) {
+    int files = 0, commands = 0;
+    bool same = true, added = true;
+    for (const char* folder : {"data", "tests"})
+        for (const auto& item : std::filesystem::recursive_directory_iterator(folder)) {
+            if (!item.is_regular_file() || om::lower(item.path().extension().string()) != ".cmd") continue;
+            ++files;
+            const std::string name = item.path().generic_string();
+            om::CommandsDocument doc = om::CommandsDocument::load(item.path());
+            commands += static_cast<int>(doc.commands().size());
+            if (documentCommands(doc) != engineCommands(item.path())) {
+                same = false;
+                std::printf("     read otherwise: %s\n", name.c_str());
+            }
+            om::CommandsDocument more = doc;
+            more.removeCommand(more.addCommand("added", "a"));
+            if (more.text() != doc.text()) {
+                added = false;
+                std::printf("     added otherwise: %s\n", name.c_str());
+            }
+        }
+    std::printf("     %d files, %d commands\n", files, commands);
+    check(files >= 1 && commands > 20, "commands documents found the data's CMD files and their commands");
+    check(same, "commands documents read every command as loadCommands does");
+    check(added, "commands documents give back the file after adding a command and removing it");
+
+    // Odd files, read by the engine itself.
+    bool odd = true;
+    for (const std::string& text :
+         {std::string("[Command]\nname = \"early\"\ncommand = a\n[Defaults]\ncommand.time = 30\n"
+                      "command.buffer.time = 3\n[Command]\nname = late\ncommand = ~D, F, x\n"),
+          std::string("[Defaults]\ncommand.time = 30\n[Command]\nname = \"a\"\ncommand = a\n[Defaults]\n"
+                      "command.buffer.time = 4\n[Command]\nname = \"b\"\ncommand = b\ntime = 9\n"
+                      "[Command]\nname = \"c\"\ncommand = c\n"),
+          std::string("[Command]\nname = \"twice\"\nname = \"other\"\ncommand = /F, a+b\ncommand = c\n"
+                      "Time = 12\nBuffer.Time = 2\n"),
+          std::string("[Command]\nname = \"bad\"\ncommand = Q, a\n[command]\nname = \"$\"\ncommand = $D, ~30a\n"),
+          std::string("[Statedef -1]\n[State -1, x]\ntype = Null\n[Command]\nname = \"after\"\ncommand = >F\n")}) {
+        if (documentCommands(om::CommandsDocument::parse(text)) != engineCommandsOf(text)) {
+            odd = false;
+            std::printf("     read otherwise:\n%s\n", text.c_str());
+        }
+    }
+    check(odd, "commands documents read odd files as the engine does");
+
+    const std::string text =
+        "[Defaults]\ncommand.time = 15\ncommand.buffer.time = 1\n\n[Command]\n"
+        "name = \"QCF_x\" ; fireball\ncommand = ~D, DF, F, x\n\n[Statedef -1]\n";
+    om::CommandsDocument doc = om::CommandsDocument::parse(text);
+    size_t header = doc.commands().at(0).line;
+    doc.set(header, "time", "20");
+    check(doc.ini().lines()[header + 3].text == "time = 20" && doc.commands()[0].time == 20 &&
+              doc.commands()[0].ownTime && engineCommandsOf(doc.text())[0].find(" t20 ") != std::string::npos,
+          "commands documents give a command its own time, which the engine reads");
+    doc.set(header, "time", "");
+    doc.set(0, "command.buffer.time", "3");
+    check(doc.commands()[0].buffer == 3 && !doc.commands()[0].ownBuffer &&
+              engineCommandsOf(doc.text())[0].find(" b3:") != std::string::npos,
+          "commands documents change the defaults the commands after them take");
+    doc.set(0, "command.buffer.time", "1");
+    doc.set(header, "name", "\"QCF_y\"");
+    check(doc.ini().lines()[header + 1].text == "name = \"QCF_y\" ; fireball" && doc.commands()[0].name == "QCF_y",
+          "commands documents change a value only, keeping its comment");
+    doc.set(header, "name", "\"QCF_x\"");
+    check(doc.text() == text, "commands documents give back the file after the edits are undone by hand");
+    size_t line = doc.addCommand("dash", "F, F");
+    check(
+        line == 8 && doc.commands().size() == 2 && doc.commands()[1].name == "dash" &&
+            doc.text().find("command = ~D, DF, F, x\n\n[Command]\nname = \"dash\"\ncommand = F, F\n\n[Statedef -1]") !=
+                std::string::npos,
+        "commands documents add a command after the last one, before what follows");
+    doc.removeCommand(line);
+    check(doc.text() == text, "commands documents give back the file after adding a command and removing it");
+    check(throws([&] { doc.set(1, "time", "3"); }) && throws([&] { doc.set(header, "command", "a; b"); }) &&
+              throws([&] { doc.removeCommand(0); }) && doc.text() == text,
+          "commands documents refuse edits on other lines, and values with ';', changing nothing");
 }

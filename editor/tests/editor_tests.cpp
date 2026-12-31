@@ -24,7 +24,9 @@
 #include <mugen/document/air.hpp>
 #include <mugen/document/states.hpp>
 #include <mugen/formats/text.hpp>
+#include <mugen/game/character.hpp>
 
+#include "commands_page.hpp"
 #include "main_window.hpp"
 #include "paths.hpp"
 #include "preview.hpp"
@@ -553,6 +555,79 @@ private slots:
         save();
         QCOMPARE(om::readFile(folder / "kfm.cns"), cns);
         QCOMPARE(om::readFile(folder / "kfm.cmd"), cmd);
+        std::filesystem::remove_all(folder);
+    }
+
+    void editsCommands() {
+        std::filesystem::path folder = std::filesystem::temp_directory_path() / "om_editor_kfm_commands";
+        std::filesystem::remove_all(folder);
+        std::filesystem::copy("data/chars/kfm", folder, std::filesystem::copy_options::recursive);
+        om::editor::MainWindow window;
+        QVERIFY(window.openCharacter(om::editor::textOf(folder / "kfm.def")));
+        const std::filesystem::path file = folder / "kfm.cmd";
+        const std::string cmd = om::readFile(file);
+        auto* table = window.findChild<QTableWidget*>("commands");
+        auto* defaultTime = window.findChild<QLineEdit*>("defaultTime");
+        auto* states = window.findChild<om::editor::StatesPage*>();
+        using Column = om::editor::CommandsPage::Column;
+        auto cell = [&](int row, int column) { return table->item(row, column); };
+        auto save = [&] { actionWith(window, QKeySequence::Save)->trigger(); };
+        auto undo = [&] { actionWith(window, QKeySequence::Undo)->trigger(); };
+        auto grey = [&](int row, int column) { return cell(row, column)->foreground().color() == QColor(Qt::gray); };
+
+        // As the file has them: TripleKFPalm with its own time, its buffer time from [Defaults].
+        QCOMPARE(table->rowCount(), static_cast<int>(om::loadCommands(file).size()));
+        QCOMPARE(cell(0, Column::Name)->text(), QString("TripleKFPalm"));
+        QCOMPARE(cell(0, Column::Time)->text(), QString("20"));
+        QVERIFY(!grey(0, Column::Time));
+        QCOMPARE(cell(0, Column::Buffer)->text(), QString("1"));
+        QVERIFY(grey(0, Column::Buffer));
+        QCOMPARE(defaultTime->text(), QString("15"));
+
+        // Keys the game doesn't know: it says so. Then its own buffer time, and its time back to the default's.
+        cell(0, Column::Keys)->setText("~D, DF, F, Q");
+        QVERIFY(cell(0, Column::ReadAs)->text().startsWith("never fires"));
+        cell(0, Column::Keys)->setText("~D, DF, F, x");
+        QCOMPARE(cell(0, Column::ReadAs)->text(), QString("4 step(s)"));
+        cell(0, Column::Buffer)->setText("3");
+        QVERIFY(!grey(0, Column::Buffer));
+        cell(0, Column::Time)->setText("");
+        QCOMPARE(cell(0, Column::Time)->text(), QString("15"));
+        QVERIFY(grey(0, Column::Time));
+        defaultTime->setText("25");
+        emit defaultTime->editingFinished();
+        QCOMPARE(cell(0, Column::Time)->text(), QString("25"));
+        cell(0, Column::Time)->setText("x");  // refused: not a number
+        QCOMPARE(cell(0, Column::Time)->text(), QString("25"));
+
+        // The States tab edits the same file: [Statedef -1]'s first controller. Both edits reach it.
+        QVERIFY(states->showState(-1));
+        auto* entries = window.findChild<QTableWidget*>("entries");
+        int typeRow = -1;
+        for (int row = 0; row < entries->rowCount(); ++row)
+            if (entries->item(row, 0)->text().toLower() == "triggerall") typeRow = row;
+        QVERIFY(typeRow >= 0);
+        entries->item(typeRow, 1)->setText("command = \"TripleKFPalm\"");
+        save();
+        auto read = om::loadCommands(file);
+        QCOMPARE(read[0].buffer, 3);
+        QCOMPARE(read[0].time, 25);
+        QCOMPARE(read[0].steps.size(), size_t(4));
+        QVERIFY(om::readFile(file).find("triggerall = command = \"TripleKFPalm\"") != std::string::npos);
+
+        // A command added after the last one, then removed.
+        int rows = table->rowCount();
+        window.findChild<QPushButton*>("addCommand")->click();
+        QCOMPARE(table->rowCount(), rows + 1);
+        QCOMPARE(table->currentRow(), rows);
+        QCOMPARE(cell(rows, Column::Name)->text(), QString("new"));
+        window.findChild<QPushButton*>("removeCommand")->click();
+        QCOMPARE(table->rowCount(), rows);
+
+        // Undo goes back through both tabs' edits; the file comes back.
+        for (int i = 0; i < 8; ++i) undo();
+        save();
+        QCOMPARE(om::readFile(file), cmd);
         std::filesystem::remove_all(folder);
     }
 

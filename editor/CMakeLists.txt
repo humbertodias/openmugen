@@ -10,9 +10,11 @@ qt_add_library(om_editor_ui STATIC
     src/preview.cpp
     src/character_files.cpp
     src/states_page.cpp
+    src/commands_page.cpp
+    src/text_files.cpp
     src/paths.hpp)
 target_include_directories(om_editor_ui PUBLIC src)
-target_link_libraries(om_editor_ui PUBLIC Qt6::Widgets mugen::formats mugen::document)
+target_link_libraries(om_editor_ui PUBLIC Qt6::Widgets mugen::formats mugen::document mugen::game)
 
 qt_add_executable(openmugen-editor src/main.cpp)
 target_link_libraries(openmugen-editor PRIVATE om_editor_ui)
