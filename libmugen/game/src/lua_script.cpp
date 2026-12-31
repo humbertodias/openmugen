@@ -132,7 +132,10 @@ std::map<std::string, std::string> fields(lua_State* L, int index) {
 }
 
 void pushValue(lua_State* L, const std::string& name, const Value& value) {
-    if (name == "statetype" || name == "movetype" || name == "p2statetype" || name == "p2movetype") {
+    if (name == "teammode") {
+        const char* modes[] = {"Single", "Simul", "Turns"};
+        lua_pushstring(L, modes[std::clamp(value.toInt(), 0, 2)]);
+    } else if (name == "statetype" || name == "movetype" || name == "p2statetype" || name == "p2movetype") {
         char letter = static_cast<char>(value.v);
         lua_pushlstring(L, &letter, 1);
     } else if (value.integer) {

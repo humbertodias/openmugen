@@ -29,6 +29,7 @@ const std::set<std::string>& fighterTriggers() {
                                                 "life",
                                                 "lifemax",
                                                 "numtarget",
+                                                "teammode",
                                                 "teamside",
                                                 "movecontact",
                                                 "moveguarded",

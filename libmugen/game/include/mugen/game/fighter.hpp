@@ -231,6 +231,7 @@ struct Events {
     EnvColor envColor;
     std::vector<std::pair<double, double>> dust;  // MakeDust positions this tick, in world pixels
     const std::map<int, Animation>* commonAnimations = nullptr;  // fightfx.air, for F explods
+    bool turns[2] = {false, false};
     std::vector<HelperSpawn> helpers;                             // Helper controllers this tick
     const std::vector<std::unique_ptr<Fighter>>* entities = nullptr;  // everyone in the match, for redirects
 };

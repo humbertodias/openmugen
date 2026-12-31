@@ -136,6 +136,8 @@ void Game::beginFight(bool intro, bool nextTurn) {
     rounds_.reset();
     match_ = std::make_unique<Match>(*cast[0][0], *cast[1][0], stage_->bounds);
     for (int side = 0; side < 2; ++side)
+        match_->fighter(side).events.turns[side] = teams_[side].mode == TeamMode::Turns;
+    for (int side = 0; side < 2; ++side)
         if (cast[side].size() > 1) match_->addPartner(*cast[side][1], side);
     if (!fight_.common.waves.empty()) match_->useCommonSounds(&fight_.common);
     match_->useCommonAnimations(&fight_.fxAnimations);

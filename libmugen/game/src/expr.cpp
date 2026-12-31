@@ -196,6 +196,14 @@ struct Parser {
             args.insert(args.begin(), name(t.text));
             return make(Expr::Kind::Redirect, id, std::move(args));
         }
+        if (id == "teammode" && (peek().text == "=" || peek().text == "!=")) {
+            std::string op = take().text;
+            std::string word = take().text;
+            std::transform(word.begin(), word.end(), word.begin(),
+                           [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
+            int mode = word == "single" ? 0 : word == "simul" ? 1 : 2;
+            return make(Expr::Kind::Binary, op, {make(Expr::Kind::Call, "teammode"), literal(Value::of(mode))});
+        }
         if (id == "command" && (peek().text == "=" || peek().text == "!=")) {
             std::string op = take().text;
             return make(Expr::Kind::Command, op, {make(Expr::Kind::Text, take().text)});
