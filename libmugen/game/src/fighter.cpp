@@ -21,6 +21,9 @@ Fighter::Fighter(const Character& c, Events& e) : character(c), events(e) {
 }
 
 void Fighter::reset(double startX, int startFacing) {
+#ifdef OM_LUA
+    if (character.script) character.script->forget(*this);
+#endif
     x = startX;
     y = vx = vy = 0;
     facing = startFacing;
@@ -122,6 +125,7 @@ void Fighter::changeState(int number, int newCtrl) {
     time = 0;
     stateChanged_ = true;
     fired_.clear();
+    scriptFired_.clear();
     moveContact = moveHit = moveGuarded = moveReversed = false;
     hitDefActive = hitDefUsed = reversalActive = false;
 
@@ -251,23 +255,30 @@ void Fighter::runState(int number, bool frozen) {
         if (stateChanged_ && number >= 0) return;
     }
 #ifdef OM_LUA
-    // The Lua function runs after the CNS controllers, and not during a hit pause.
-    if (character.script && !frozen) {
+    // The Lua function runs after the CNS controllers. In a hit pause only for scripts that use ignorehitpause.
+    if (character.script && (!frozen || character.script->runsInHitPause())) {
+        scriptFrozen_ = frozen;
         scriptState_ = number;
         stateChanged_ = false;
         std::string error = character.script->run(number, *this);
-        if (!error.empty()) unsupported.insert("lua: " + error);
+        if (!error.empty() && unsupported.insert("lua: " + error).second)
+            std::fprintf(stderr, "lua: %s: %s\n", character.name.c_str(), error.c_str());
     }
 #endif
 }
 
-void Fighter::scriptController(const std::string& type, const std::map<std::string, std::string>& params) {
+void Fighter::scriptController(Fighter& on, const std::string& type, const std::map<std::string, std::string>& params,
+                               const std::string& site) {
     if (stateChanged_ && scriptState_ >= 0) return;  // as in CNS, leaving a state ends it
     Controller c;
     c.name = type;
     c.type = controllerType(type);
     for (const auto& [key, raw] : params) c.params.emplace(key, makeParam(raw));
-    execute(c);
+    if (scriptFrozen_ && !(has(c, "ignorehitpause") && integer(c, "ignorehitpause", 0))) return;
+    int persistent = has(c, "persistent") ? integer(c, "persistent", 1) : 1;
+    if (persistent > 1 && time % persistent != 0) return;
+    if (persistent == 0 && !scriptFired_.insert(site).second) return;
+    on.execute(c);
 }
 
 void Fighter::update(bool frozen) {
@@ -575,6 +586,10 @@ Value Fighter::trigger(const std::string& name, const std::vector<Value>& args) 
         if (name == "p2stateno") return Value::of(opponent->stateNo);
         if (name == "p2life") return Value::of(opponent->life);
     }
+    if (name == "lifemax") return Value::of(static_cast<int>(character.constant("data.life", 1000)));
+    if (name == "numtarget") return Value::of(target != nullptr);
+    if (name == "teamside") return Value::of(side + 1);
+    if (name == "teammode") return Value::of(!teamPlayers(false).empty() ? 1 : events.turns[side] ? 2 : 0);
     if (name == "numenemy") return Value::of(static_cast<int>(teamPlayers(true).size()));
     if (name == "numpartner") return Value::of(static_cast<int>(teamPlayers(false).size()));
     if (name.rfind("gethitvar.", 0) == 0) {
@@ -586,6 +601,10 @@ Value Fighter::trigger(const std::string& name, const std::vector<Value>& args) 
         if (key == "slidetime") return Value::of(getHit.slideTime);
         if (key == "animtype") return Value::of(getHit.animType);
         if (key == "groundtype" || key == "airtype") return Value::of(getHit.groundType);
+        if (key == "guarded") return Value::of(getHit.guarded);
+        if (key == "hitshaketime") return Value::of(hitShake);
+        if (key == "chainid") return Value::of(getHit.chainId);
+        if (key == "fall.envshake.phase") return Value::of(getHit.fallShakePhase);
         if (key == "damage") return Value::of(getHit.damage);
         if (key == "isbound") return Value::of(boundTime > 0);
         if (key == "fall.recover") return Value::of(getHit.fallRecover);
@@ -622,6 +641,8 @@ void Fighter::startHitDef(const Controller& c) {
 HitDef Fighter::readHitDef(const Controller& c) {
     HitDef d;
     d.attr = text(c, "attr");
+    d.chainId = toInt(number(c, "id", 0, -1));
+    d.fallShakePhase = toInt(number(c, "fall.envshake.phase", 0, 0));
     d.guardFlag = text(c, "guardflag");
     if (c.params.count("hitflag")) d.hitFlag = text(c, "hitflag");
     d.damage = toInt(number(c, "damage", 0, 0));
@@ -750,6 +771,12 @@ void Fighter::execute(const Controller& c) {
         case T::PosFreeze: posFrozen = integer(c, "value", 1) != 0; break;
         case T::ScreenBound: noScreenBound = integer(c, "value", 0) == 0; break;
         case T::PlayerPush: noPush = integer(c, "value", 1) == 0; break;
+        case T::ClearClipboard: clipboard.clear(); break;
+        case T::DisplayToClipboard: clipboard = clipboardText(c); break;
+        case T::AppendToClipboard:
+            clipboard += clipboardText(c);
+            if (clipboard.size() > 1024) clipboard.erase(0, clipboard.size() - 1024);
+            break;
         case T::AssertSpecial:
             for (const char* key : {"flag", "flag2", "flag3"})
                 if (lower(text(c, key)) == "noautoturn") noAutoTurn = true;
@@ -922,6 +949,32 @@ void Fighter::setStateType(const Controller& c) {
     apply("statetype", stateType);
     apply("movetype", moveType);
     apply("physics", physics);
+}
+
+std::string Fighter::clipboardText(const Controller& c) {
+    auto text = c.params.find("text");
+    if (text == c.params.end()) return "";
+    std::string format = trim(text->second.raw);
+    if (format.size() > 1 && format.front() == '"' && format.back() == '"')
+        format = format.substr(1, format.size() - 2);
+    std::string out;
+    size_t argument = 0;
+    for (size_t i = 0; i < format.size(); ++i) {
+        char next = i + 1 < format.size() ? format[i + 1] : 0;
+        if (format[i] == '\\' && next == 'n') {
+            out += '\n';
+            ++i;
+        } else if (format[i] == '%' && (next == 'd' || next == 'i')) {
+            out += std::to_string(toInt(number(c, "params", argument++, 0)));
+            ++i;
+        } else if (format[i] == '%' && next == 'f') {
+            out += std::to_string(number(c, "params", argument++, 0));
+            ++i;
+        } else {
+            out += format[i];
+        }
+    }
+    return out;
 }
 
 void Fighter::setVars(const Controller& c) {

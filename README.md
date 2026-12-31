@@ -27,6 +27,25 @@ No M.U.G.E.N installation or files are needed: the interface, fonts, stage and s
 
 Player 1 moves with `W` `A` `S` `D`, punches with `U` `I` `O`, kicks with `J` `K` `L` and confirms with `Enter`. See all the [controls](docs/playing.md).
 
+## 🧩 Mods in Lua
+
+A character can gain moves from a Lua script, in builds with `-DOM_LUA=ON`:
+
+1. Write `moves.lua` next to the character's `.def`, and add `lua = moves.lua` under `[Files]`.
+2. Turn on Options → Experimental → Activate Lua.
+
+```lua
+commands = { { name = "hop", command = "x+y", time = 1 } }
+
+function state_m2(self)
+    if self:command("hop") and self:ctrl() == 1 then
+        self:velSet{ x = 8 }
+    end
+end
+```
+
+See [Lua states](docs/lua.md) for everything a script can do and [data/mods](data/mods/README.md) for an example to copy.
+
 ## 📚 Documentation
 
 | Page | Contents |

@@ -47,7 +47,7 @@ cmake -DBUILD=build -P tools/package.cmake
 
 `tools/package.cmake` makes `build/package/openmugen-<version>-<system>-<arch>.tar.gz` (`.zip` on Windows), unpacks it apart, checks that the game links only to the system's own libraries and starts it from the package's folder, with only Windows' own folders in `PATH` on Windows.
 
-Characters with [states written in Lua](lua.md) also need Lua 5.3 or later and `-DOM_LUA=ON` in the first `cmake` command. It is off by default.
+Characters with [states written in Lua](lua.md) need `-DOM_LUA=ON` in the first `cmake` command. It is off by default.
 
 No M.U.G.E.N installation or files are needed: the interface, fonts, stage and sounds come with the engine.
 

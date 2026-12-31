@@ -58,7 +58,8 @@ std::vector<std::string> describe(Fighter& f, int player) {
         format("GOTHIT %d  TIME %d/%d  FALL %d", f.getHit.damage, f.getHit.elapsed, f.getHit.hitTime, f.getHit.fall),
         "INPUT " + keyNames(f.input.current()),
         "CMD " + (active.empty() ? std::string("-") : active),
-        format("MISSING %d", static_cast<int>(f.unsupported.size()))};
+        format("MISSING %d", static_cast<int>(f.unsupported.size())),
+        "CLIP " + f.clipboard};
 }
 
 void block(Video& video, const std::vector<std::string>& lines, int x, int y, int width) {

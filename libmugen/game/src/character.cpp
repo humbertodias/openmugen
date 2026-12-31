@@ -177,9 +177,15 @@ void Character::load(const std::filesystem::path& def, const std::vector<std::fi
 #ifdef OM_LUA
         // A state only written in Lua gets its statedef from the script; one in the CNS keeps the CNS's.
         script = std::make_shared<LuaScript>(resolveFile(base, files["lua"]));
+        for (auto& command : script->commands()) {
+            int time = command.count("time") ? std::atoi(command["time"].c_str()) : 15;
+            int buffer = command.count("buffer.time") ? std::atoi(command["buffer.time"].c_str()) : 1;
+            commands.push_back(parseCommand(command["name"], command["command"], time, buffer));
+        }
         for (const auto& [number, statedef] : script->states()) {
-            if (states.count(number)) continue;
+            if (states.count(number) && !script->replacesCns()) continue;
             StateDef& def = states[number];
+            def = {};
             def.number = number;
             for (const auto& e : statedef) def.params.emplace(e.first, makeParam(e.second));
         }

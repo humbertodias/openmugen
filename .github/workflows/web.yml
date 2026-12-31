@@ -32,7 +32,7 @@ jobs:
       - name: Build WebAssembly
         run: |
           source ./emsdk/emsdk_env.sh
-          emcmake cmake -S . -B build-web -DCMAKE_BUILD_TYPE=Release
+          emcmake cmake -S . -B build-web -DCMAKE_BUILD_TYPE=Release -DOM_LUA=ON
           cmake --build build-web -j
           mkdir site
           cp build-web/index.html build-web/index.js build-web/index.wasm build-web/index.data site/

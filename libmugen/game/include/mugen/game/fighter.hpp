@@ -37,6 +37,8 @@ struct HitDef {
     int animType = 0;
     int groundType = 1;
     bool fall = false;
+    int chainId = -1;
+    int fallShakePhase = 0;
     int hitSoundGroup = -1;
     int hitSoundNumber = 0;
     int guardSoundGroup = -1;
@@ -71,6 +73,8 @@ struct GetHit {
     int damage = 0;
     bool fall = false;
     bool guarded = false;
+    int chainId = -1;
+    int fallShakePhase = 0;
     int ctrlTime = 0;
     int elapsed = 0;
     double fallVelX = 0;
@@ -227,6 +231,7 @@ struct Events {
     EnvColor envColor;
     std::vector<std::pair<double, double>> dust;  // MakeDust positions this tick, in world pixels
     const std::map<int, Animation>* commonAnimations = nullptr;  // fightfx.air, for F explods
+    bool turns[2] = {false, false};
     std::vector<HelperSpawn> helpers;                             // Helper controllers this tick
     const std::vector<std::unique_ptr<Fighter>>* entities = nullptr;  // everyone in the match, for redirects
 };
@@ -249,7 +254,8 @@ public:
     Value trigger(const std::string& name, const std::vector<Value>& args) override;
     bool command(const std::string& name) override;
     // Runs a controller asked for by a Lua state; ignored once that state has been left.
-    void scriptController(const std::string& type, const std::map<std::string, std::string>& params);
+    void scriptController(Fighter& on, const std::string& type, const std::map<std::string, std::string>& params,
+                          const std::string& site);
     Value constant(const std::string& name) override;
     bool hitAttr(const std::string& list) override;
 
@@ -283,6 +289,7 @@ public:
     InputHistory input;
     std::set<std::string> active;
     std::set<std::string> unsupported;
+    std::string clipboard;
 
     double x = 0;
     double y = 0;
@@ -369,6 +376,7 @@ private:
     void stopOrPanSound(const Controller& c);
     void setStateType(const Controller& c);
     void setVars(const Controller& c);
+    std::string clipboardText(const Controller& c);
     void setVarRandom(const Controller& c);
     void setVarRange(const Controller& c);
     void bindTarget(const Controller& c);
@@ -393,6 +401,8 @@ private:
 
     std::set<const Controller*> fired_;
     bool stateChanged_ = false;
+    std::set<std::string> scriptFired_;
+    bool scriptFrozen_ = false;
     int scriptState_ = 0;  // the state whose Lua function is running
     int changes_ = 0;
 };
