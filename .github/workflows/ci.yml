@@ -21,7 +21,7 @@ jobs:
 
       - name: Build
         run: |
-          cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+          cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DCMAKE_COMPILE_WARNING_AS_ERROR=ON
           cmake --build build -j
 
       - name: Test
@@ -40,7 +40,7 @@ jobs:
 
       - name: Build
         run: |
-          cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+          cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DCMAKE_COMPILE_WARNING_AS_ERROR=ON
           cmake --build build -j
 
       - name: Test
@@ -70,7 +70,7 @@ jobs:
 
       - name: Build
         run: |
-          cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
+          cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_COMPILE_WARNING_AS_ERROR=ON
           cmake --build build -j
 
       - name: Test
@@ -78,3 +78,19 @@ jobs:
 
       - name: Smoke test
         run: SDL_VIDEODRIVER=dummy SDL_AUDIODRIVER=dummy ./build/openmugen.exe --headless --frames 300 --p1 kfm --stage dojo
+
+  format:
+    # The version is pinned: another clang-format formats some lines differently.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Install clang-format
+        run: |
+          python3 -m venv "$RUNNER_TEMP/format"
+          "$RUNNER_TEMP/format/bin/pip" install clang-format==23.1.8
+
+      - name: Check formatting
+        run: |
+          git ls-files 'src/*.cpp' 'src/*.hpp' 'tests/*.cpp' | grep -v '^src/decoders.cpp$' |
+            xargs "$RUNNER_TEMP/format/bin/clang-format" --dry-run --Werror
