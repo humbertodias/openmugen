@@ -1,7 +1,8 @@
 # Contributing
 
 Pull requests are welcome!  
-If you find a bug or have a feature suggestion, feel free to [open an issue](https://github.com/humbertodias/openmugen/issues).
+If you find a bug or have a feature suggestion, feel free to [open an issue](https://github.com/humbertodias/openmugen/issues).  
+For questions, or to talk about an idea before writing it, join the [Discord](https://discord.gg/tBuKzrvBux).
 
 To build the engine, see [Building and running](docs/building.md). To run and write tests, see [Testing](docs/testing.md). For how the code fits together, see [Architecture](docs/architecture.md).
 

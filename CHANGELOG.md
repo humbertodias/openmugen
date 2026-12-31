@@ -31,6 +31,7 @@
 - State controllers the engine doesn't run are reported when a character loads.
 - CI runs the tests with sanitizers, fails on warnings and checks the formatting; the unit tests run as one ctest per area.
 - Sources grouped in `src/formats`, `src/game`, `src/ui` and `src/platform`, with an [architecture](docs/architecture.md) page and contribution guidelines.
+- [Discord server](https://discord.gg/tBuKzrvBux) for the community.
 
 ## 2025, revival (Humberto Dias)
 

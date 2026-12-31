@@ -2,6 +2,7 @@
 [![web](https://github.com/humbertodias/openmugen/actions/workflows/web.yml/badge.svg)](https://github.com/humbertodias/openmugen/actions/workflows/web.yml)
 [![Ask DeepWiki](https://img.shields.io/badge/Ask-DeepWiki-blue?logo=bookstack)](https://deepwiki.com/humbertodias/openmugen)
 ![GitHub all releases](https://img.shields.io/github/downloads/humbertodias/openmugen/total)
+[![Discord](https://img.shields.io/badge/Discord-join-5865F2?logo=discord&logoColor=white)](https://discord.gg/tBuKzrvBux)
 
 
 # 🥋 OpenMugen
@@ -39,6 +40,10 @@ Player 1 moves with `W` `A` `S` `D`, punches with `U` `I` `O`, kicks with `J` `K
 | [Contributing](CONTRIBUTING.md) | How to help and the project layout |
 | [Credits](CREDITS.md) | Contributors, project history and third-party content |
 | [Changelog](CHANGELOG.md) | Changes by year |
+
+## 💬 Community
+
+Join the [OpenMugen Discord](https://discord.gg/tBuKzrvBux) to ask questions, share characters and stages, and follow development. Bugs and feature requests go in the [issues](https://github.com/humbertodias/openmugen/issues).
 
 ## 📄 License
 
