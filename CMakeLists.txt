@@ -172,7 +172,7 @@ set(OM_TEST_AREAS
     controllers air_physics_lands_a_hit_state controllers_known triggers_known explods helpers projectiles targets ai simul
     stage_layers zoom hd_stages
     storyboards music
-    documents air_documents)
+    documents air_documents mod_info)
 if(OM_LUA)
     list(APPEND OM_TEST_AREAS lua)
 endif()

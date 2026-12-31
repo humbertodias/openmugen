@@ -45,7 +45,8 @@ mugen_layer(game
     game/src/character.cpp
     game/src/fighter.cpp
     game/src/match.cpp
-    game/src/stage.cpp)
+    game/src/stage.cpp
+    game/src/mod_info.cpp)
 target_link_libraries(mugen_game PUBLIC mugen::formats)
 if(OM_LUA)
     if(NOT OM_PORTABLE AND NOT EMSCRIPTEN)
