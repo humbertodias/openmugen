@@ -27,7 +27,12 @@ public:
     std::string run(int state, Fighter& fighter);
 
 private:
+    void exec(const std::string& source, const std::string& name);
+    void collect();
+    void loadClass(const std::filesystem::path& folder);
+
     lua_State* lua_ = nullptr;
+    std::map<int, int> functions_;
     std::map<int, std::map<std::string, std::string>> states_;
 };
 

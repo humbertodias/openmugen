@@ -22,6 +22,19 @@ constexpr int instructionLimit = 1000000;
 
 void stopRunaway(lua_State* L, lua_Debug*) { luaL_error(L, "the script ran too long"); }
 
+const char* sourcyRuntime = R"lua(
+function BaseClass() return {} end
+FightActor = { reloadScripts = function(class) om_class = class end }
+function require(name) assert(name == "debug", "require is not available") end
+debug = { getinfo = function() return { source = "" } end }
+Utils = {}
+function Utils.inInterval(value, open, low, high, close)
+    local above = value > low or (open == "[" and value == low)
+    return above and (value < high or (close == "]" and value == high))
+end
+function Utils.logXOR(a, b) return (a and a ~= 0 or false) ~= (b and b ~= 0 or false) end
+)lua";
+
 std::string functionName(const char* prefix, int state) {
     return prefix + (state < 0 ? "m" + std::to_string(-state) : std::to_string(state));
 }
@@ -239,30 +252,17 @@ LuaScript::LuaScript(const std::filesystem::path& path) {
     lua_setfield(lua_, LUA_REGISTRYINDEX, "om.self");
 
     lua_sethook(lua_, stopRunaway, LUA_MASKCOUNT, instructionLimit);
-    // "t": source text only, bytecode can crash the interpreter.
-    if (luaL_loadbufferx(lua_, source.data(), source.size(), path.filename().string().c_str(), "t") != LUA_OK ||
-        lua_pcall(lua_, 0, 0, 0) != LUA_OK) {
-        std::string error = lua_tostring(lua_, -1) ? lua_tostring(lua_, -1) : "error";
-        lua_close(lua_);
-        throw std::runtime_error(error);
-    }
-
-    lua_pushglobaltable(lua_);
-    lua_pushnil(lua_);
-    while (lua_next(lua_, -2)) {
-        if (lua_type(lua_, -2) == LUA_TSTRING && lua_isfunction(lua_, -1)) {
-            std::string name = lua_tostring(lua_, -2);
-            if (name.rfind("state_", 0) == 0) {
-                std::string number = name.substr(6);
-                bool negative = !number.empty() && number[0] == 'm';
-                if (negative) number.erase(0, 1);
-                if (!number.empty() && number.size() < 10 && number.find_first_not_of("0123456789") == number.npos)
-                    states_[(negative ? -1 : 1) * std::stoi(number)] = {};
-            }
-        }
+    try {
+        exec(sourcyRuntime, "sourcy");
+        exec(source, path.filename().string());
+        lua_pushglobaltable(lua_);
+        collect();
+        if (lua_getglobal(lua_, "om_class") == LUA_TTABLE) loadClass(path.parent_path());
         lua_pop(lua_, 1);
+    } catch (...) {
+        lua_close(lua_);
+        throw;
     }
-    lua_pop(lua_, 1);
     for (auto& [state, def] : states_) {
         if (lua_getglobal(lua_, functionName("statedef_", state).c_str()) == LUA_TTABLE) def = fields(lua_, -1);
         lua_pop(lua_, 1);
@@ -271,11 +271,61 @@ LuaScript::LuaScript(const std::filesystem::path& path) {
 
 LuaScript::~LuaScript() { lua_close(lua_); }
 
+void LuaScript::exec(const std::string& source, const std::string& name) {
+    lua_sethook(lua_, stopRunaway, LUA_MASKCOUNT, instructionLimit);
+    if (luaL_loadbufferx(lua_, source.data(), source.size(), name.c_str(), "t") == LUA_OK &&
+        lua_pcall(lua_, 0, 0, 0) == LUA_OK)
+        return;
+    throw std::runtime_error(lua_tostring(lua_, -1) ? lua_tostring(lua_, -1) : "error");
+}
+
+void LuaScript::collect() {
+    lua_pushnil(lua_);
+    while (lua_next(lua_, -2)) {
+        if (lua_type(lua_, -2) == LUA_TSTRING && lua_isfunction(lua_, -1)) {
+            std::string name = lua_tostring(lua_, -2);
+            if (name.rfind("state_", 0) == 0) {
+                std::string number = name.substr(6);
+                bool negative = !number.empty() && number[0] == 'm';
+                if (negative) number.erase(0, 1);
+                if (!number.empty() && number.size() < 10 && number.find_first_not_of("0123456789") == number.npos) {
+                    int state = (negative ? -1 : 1) * std::stoi(number);
+                    states_[state] = {};
+                    lua_pushvalue(lua_, -1);
+                    functions_[state] = luaL_ref(lua_, LUA_REGISTRYINDEX);
+                }
+            }
+        }
+        lua_pop(lua_, 1);
+    }
+    lua_pop(lua_, 1);
+}
+
+void LuaScript::loadClass(const std::filesystem::path& folder) {
+    std::vector<std::string> files;
+    if (lua_getfield(lua_, -1, "m_scriptList") == LUA_TTABLE) {
+        for (int i = 1; lua_rawgeti(lua_, -1, i) == LUA_TSTRING; ++i) {
+            files.push_back(lua_tostring(lua_, -1));
+            lua_pop(lua_, 1);
+        }
+        lua_pop(lua_, 1);
+    }
+    lua_pop(lua_, 1);
+    for (const std::string& file : files) {
+        if (std::filesystem::path(file).filename() != file || file == "..")
+            throw std::runtime_error("script outside the character's folder: " + file);
+        exec(readFile(resolveFile(folder, file)), file);
+    }
+    lua_pushvalue(lua_, -1);
+    collect();
+}
+
 std::string LuaScript::run(int state, Fighter& fighter) {
-    if (!states_.count(state)) return "";
+    auto function = functions_.find(state);
+    if (function == functions_.end()) return "";
     *static_cast<Fighter**>(lua_getextraspace(lua_)) = &fighter;
     lua_sethook(lua_, stopRunaway, LUA_MASKCOUNT, instructionLimit);  // restarts the count
-    lua_getglobal(lua_, functionName("state_", state).c_str());
+    lua_rawgeti(lua_, LUA_REGISTRYINDEX, function->second);
     lua_getfield(lua_, LUA_REGISTRYINDEX, "om.self");
     if (lua_pcall(lua_, 1, 0, 0) == LUA_OK) return "";
     std::string error = lua_tostring(lua_, -1) ? lua_tostring(lua_, -1) : "error";
