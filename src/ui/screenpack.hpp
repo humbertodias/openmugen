@@ -11,6 +11,7 @@
 #include <vector>
 
 #include "formats.hpp"
+#include "integer.hpp"
 #include "stage.hpp"
 
 namespace om {
@@ -49,8 +50,8 @@ struct Screenpack {
     std::filesystem::path def;
 
     void load(const std::filesystem::path& file);
-    int width() const { return static_cast<int>(number("info.localcoord", 0, 320)); }
-    int height() const { return static_cast<int>(number("info.localcoord", 1, 240)); }
+    int width() const { return toInt(number("info.localcoord", 0, 320)); }
+    int height() const { return toInt(number("info.localcoord", 1, 240)); }
     bool has(const std::string& key) const { return values.count(key) != 0; }
     std::string text(const std::string& key, const std::string& fallback = "") const;
     double number(const std::string& key, size_t index = 0, double fallback = 0) const;

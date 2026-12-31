@@ -16,6 +16,8 @@
 #include <utility>
 #include <vector>
 
+#include "integer.hpp"
+
 namespace om {
 
 inline std::string trim(const std::string& s) {

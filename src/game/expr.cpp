@@ -379,8 +379,8 @@ Value Expr::eval(Context& context) const {
     if (!values.empty()) {
         Value a = values[0];
         if (op == "abs") return {std::fabs(a.v), a.integer};
-        if (op == "floor") return Value::of(static_cast<int>(std::floor(a.v)));
-        if (op == "ceil") return Value::of(static_cast<int>(std::ceil(a.v)));
+        if (op == "floor") return Value::of(toInt(std::floor(a.v)));
+        if (op == "ceil") return Value::of(toInt(std::ceil(a.v)));
         if (op == "const720p" || op == "const480p" || op == "const240p") {
             double scale = op == "const720p" ? 0.25 : op == "const480p" ? 0.5 : 1.0;
             return Value::real(a.v * scale);

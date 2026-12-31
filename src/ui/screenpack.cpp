@@ -19,12 +19,12 @@ void Font::load(const std::filesystem::path& path) {
         for (const Section& s : parseIni(path)) {
             if (s.title != "def" || lower(s.get("type", "bitmap")) != "bitmap") continue;
             auto size = splitList(s.get("size"));
-            width = static_cast<int>(numberAt(size, 0, width));
-            height = static_cast<int>(numberAt(size, 1, height));
-            spacing = static_cast<int>(numberAt(splitList(s.get("spacing")), 0, 0));
+            width = toInt(numberAt(size, 0, width));
+            height = toInt(numberAt(size, 1, height));
+            spacing = toInt(numberAt(splitList(s.get("spacing")), 0, 0));
             auto offset = splitList(s.get("offset"));
-            offsetX = static_cast<int>(numberAt(offset, 0, 0));
-            offsetY = static_cast<int>(numberAt(offset, 1, 0));
+            offsetX = toInt(numberAt(offset, 0, 0));
+            offsetY = toInt(numberAt(offset, 1, 0));
             std::filesystem::path file = resolveFile(path.parent_path(), s.get("file"));
             if (!std::filesystem::exists(file)) return;
             pages = std::make_shared<SpriteFile>();
@@ -64,15 +64,15 @@ void Font::load(const std::filesystem::path& path) {
             std::string key = lower(trim(line.substr(0, eq)));
             auto list = splitList(stripLine(line.substr(eq + 1)));
             if (key == "size") {
-                width = static_cast<int>(numberAt(list, 0, width));
-                height = static_cast<int>(numberAt(list, 1, height));
+                width = toInt(numberAt(list, 0, width));
+                height = toInt(numberAt(list, 1, height));
             } else if (key == "spacing") {
-                spacing = static_cast<int>(numberAt(list, 0, 0));
+                spacing = toInt(numberAt(list, 0, 0));
             } else if (key == "offset") {
-                offsetX = static_cast<int>(numberAt(list, 0, 0));
-                offsetY = static_cast<int>(numberAt(list, 1, 0));
+                offsetX = toInt(numberAt(list, 0, 0));
+                offsetY = toInt(numberAt(list, 1, 0));
             } else if (key == "colors") {
-                colors = static_cast<int>(numberAt(list, 0, 0));
+                colors = toInt(numberAt(list, 0, 0));
             } else if (key == "type") {
                 fixed = !list.empty() && lower(list[0]) == "fixed";
             }

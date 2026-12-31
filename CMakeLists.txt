@@ -12,6 +12,14 @@ if(NOT CMAKE_BUILD_TYPE)
     set(CMAKE_BUILD_TYPE Release)
 endif()
 
+# Fuzzing (clang only, see tools/fuzz.sh): the engine is built with coverage for libFuzzer and with the
+# sanitizers, and one om_fuzz_<target> executable is made per reader of others' files.
+option(OM_FUZZ "Build the libFuzzer targets in tests/fuzz (needs clang)" OFF)
+if(OM_FUZZ)
+    add_compile_options(-fsanitize=fuzzer-no-link,address,undefined -fno-sanitize-recover=undefined -g)
+    add_link_options(-fsanitize=address,undefined)
+endif()
+
 if(EMSCRIPTEN)
     # Web build: SDL2 comes from the Emscripten ports and exceptions use native Wasm exceptions.
     set(OM_WEB_FLAGS -sUSE_SDL=2 -fwasm-exceptions)
@@ -102,7 +110,7 @@ add_executable(om_tests
 target_include_directories(om_tests PRIVATE tests)
 target_link_libraries(om_tests PRIVATE om_core)
 set(OM_TEST_AREAS
-    random expressions commands palfx screenpack options png
+    random expressions commands palfx screenpack options png hostile_files
     kfm_files kfm_moves juggle palm hd_characters
     controllers controllers_known explods helpers projectiles targets ai simul
     stage_layers zoom hd_stages
@@ -127,3 +135,13 @@ foreach(test_file ${OM_FIGHTER_TESTS})
     add_test(NAME fighter_${test_name} COMMAND om_fighter_tests ${test_file}
              WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR})
 endforeach()
+
+if(OM_FUZZ)
+    foreach(target png music expr command sff air snd fnt)
+        string(TOUPPER ${target} upper)
+        add_executable(om_fuzz_${target} tests/fuzz/fuzz.cpp)
+        target_compile_definitions(om_fuzz_${target} PRIVATE OM_FUZZ_${upper})
+        target_link_libraries(om_fuzz_${target} PRIVATE om_core)
+        target_link_options(om_fuzz_${target} PRIVATE -fsanitize=fuzzer)
+    endforeach()
+endif()

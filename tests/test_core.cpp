@@ -2,13 +2,21 @@
 // C++20 engine, 2026, by TheVixcho.
 // SPDX-License-Identifier: MIT
 
+#include <chrono>
+#include <climits>
+#include <cmath>
+#include <filesystem>
+#include <fstream>
 #include <stdexcept>
+#include <string>
 
 #include "command.hpp"
 #include "expr.hpp"
 #include "formats.hpp"
 #include "grid.hpp"
 #include "harness.hpp"
+#include "integer.hpp"
+#include "music.hpp"
 #include "palfx.hpp"
 #include "png.hpp"
 #include "random.hpp"
@@ -239,4 +247,61 @@ OM_TEST(png) {
     check(s32 && s32->truecolor() && s32->width == 5 && s32->height == 3 &&
               s32->rgba[2 * 5 + 4] == argb(200, 200, 200, 7),
           "SFF v2: a PNG32 sprite has its own colors");
+}
+
+namespace {
+
+// Little-endian bytes for the hand-made files below.
+std::string le(uint32_t value, int bytes) {
+    std::string out;
+    for (int i = 0; i < bytes; ++i) out += static_cast<char>((value >> (8 * i)) & 0xFF);
+    return out;
+}
+
+std::filesystem::path binaryFile(const char* name, const std::string& bytes) {
+    std::filesystem::path path = std::filesystem::temp_directory_path() / name;
+    std::ofstream(path, std::ios::binary) << bytes;
+    return path;
+}
+
+}
+
+// Files the fuzzers found trouble with (tools/fuzz.sh): each one is refused or read, and quickly.
+OM_TEST(hostile_files) {
+    Fake fake;
+    check(om::toInt(NAN) == 0 && om::toInt(1e300) == INT_MAX && om::toInt(-1e300) == INT_MIN && om::toInt(3.9) == 3 &&
+              om::toInt(-3.9) == -3,
+          "numbers beyond int's range stop at its ends, NaN is 0");
+    check(om::compile("2147483647 * 10")->eval(fake).toInt() == INT_MAX, "an expression's value beyond int's range");
+    om::Command charged = om::parseCommand("c", "~99999999999999999999D, x", 15, 1);
+    check(!charged.steps.empty() && charged.steps[0].charge == 1 << 20, "a charge time of many digits is capped");
+
+    // An SND and an SFF whose first subfile links back to itself, with a count of millions.
+    std::string snd = "ElecbyteSnd" + std::string(5, '\0') + le(50000000, 4) + le(512, 4);
+    snd.resize(512, '\0');
+    snd += le(512, 4) + le(4, 4) + le(1, 4) + le(0, 4) + "RIFF";
+    om::SoundFile sounds;
+    auto start = std::chrono::steady_clock::now();
+    sounds.load(binaryFile("loop.snd", snd));
+    double seconds = std::chrono::duration<double>(std::chrono::steady_clock::now() - start).count();
+    check(sounds.waves.size() == 1 && seconds < 0.5, "an SND subfile linking back ends the list");
+    std::string sff = "ElecbyteSpr" + std::string(5, '\0');
+    sff[15] = 1;  // version 1
+    sff += std::string(4, '\0') + le(5000000, 4) + le(512, 4);
+    sff.resize(512, '\0');
+    sff += le(512, 4) + std::string(28, '\0');
+    om::SpriteFile sprites;
+    sprites.load(binaryFile("loop.sff", sff));
+    check(sprites.size() == 1, "an SFF subfile linking back ends the list");
+
+    // A WAV claiming 1 sample per second would be resampled into a huge buffer.
+    std::string wav = "RIFF" + le(44, 4) + "WAVE" + "fmt " + le(16, 4) + le(1, 2) + le(1, 2) + le(1, 4) + le(2, 4) +
+                      le(2, 2) + le(16, 2) + "data" + le(8, 4) + std::string(8, '\0');
+    bool refused = false;
+    try {
+        om::decodeMusic(wav);
+    } catch (const std::runtime_error&) {
+        refused = true;
+    }
+    check(refused, "music at an implausible sample rate is refused");
 }

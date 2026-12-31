@@ -14,6 +14,7 @@ Run them from the repository root: the files load characters from `data`.
 
 - [Unit tests](#unit-tests)
 - [Fighter tests](#fighter-tests)
+- [Fuzzing](#fuzzing)
 
 ## Unit tests
 
@@ -21,7 +22,7 @@ Expressions, commands, file loading, controllers and match situations, in `om_te
 
 | File | Areas |
 |------|-------|
-| [`test_core.cpp`](../tests/test_core.cpp) | random, expressions, commands, palfx, screenpack, options, png |
+| [`test_core.cpp`](../tests/test_core.cpp) | random, expressions, commands, palfx, screenpack, options, png, hostile_files |
 | [`test_kfm.cpp`](../tests/test_kfm.cpp) | kfm_files, kfm_moves, juggle, palm, hd_characters |
 | [`test_controllers.cpp`](../tests/test_controllers.cpp) | controllers, controllers_known, explods, helpers, projectiles, targets, ai, simul |
 | [`test_stage.cpp`](../tests/test_stage.cpp) | stage_layers, zoom, hd_stages |
@@ -67,3 +68,16 @@ expect.p2end = 5120      ; player 2's state at the end
 **Determinism.** Each case seeds the random generator with the same value, so cases give the same result whatever their order.
 
 **New files** need CMake to run again (`cmake -S . -B build`) before ctest picks them up.
+
+## Fuzzing
+
+The readers of files made by others are fuzzed with [libFuzzer](https://llvm.org/docs/LibFuzzer.html), on Linux with clang:
+
+```bash
+tools/fuzz.sh                # every target, 60 seconds each
+tools/fuzz.sh 300 sff air    # some targets, 5 minutes each
+```
+
+The targets are `png`, `music`, `expr` (CNS expressions), `command` (CMD commands), `sff`, `air`, `snd` and `fnt`, all in [`tests/fuzz/fuzz.cpp`](../tests/fuzz/fuzz.cpp). The engine is built with AddressSanitizer and UndefinedBehaviorSanitizer (`-DOM_FUZZ=ON`), and the seeds are the repository's own files. A refused file is fine; a crash, a sanitizer report, a hang over 10 seconds or more than 2 GB of memory is kept in `build-fuzz/findings/<target>`, and the script exits with 1. Run a kept input again with `build-fuzz/om_fuzz_<target> <file>`.
+
+The `fuzz` workflow runs every target for 2 minutes each Sunday, and on demand; it keeps what it finds as an artifact. A fixed finding gets a check in the `hostile_files` test area.

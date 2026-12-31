@@ -139,7 +139,7 @@ void Character::load(const std::filesystem::path& def, const std::vector<std::fi
         if (files[required].empty()) throw std::runtime_error(def.string() + " has no '" + required + "' file");
 
     sprites.load(resolveFile(base, files["sprite"]));
-    palette = static_cast<int>(numberAt(preferred, palette - 1, palette));
+    palette = toInt(numberAt(preferred, palette - 1, palette));
     std::string act = files["pal" + std::to_string(palette)];
     if (!act.empty() && std::filesystem::exists(resolveFile(base, act))) sprites.applyPalette(resolveFile(base, act));
     else sprites.selectPalette(palette);

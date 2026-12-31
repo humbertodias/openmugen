@@ -196,6 +196,7 @@ void SpriteFile::load(const std::filesystem::path& path) {
         sprite.shared = sprite.palette == main;
         index_.emplace(std::make_pair(sprite.group, sprite.number), sprites_.size());
         sprites_.push_back(std::move(sprite));
+        if (next <= offset) break;  // subfiles only go forward: a link back would loop over the same ones
         offset = next;
     }
 }
@@ -405,11 +406,11 @@ std::map<int, Animation> loadAnimations(const std::filesystem::path& path) {
                 auto v = splitList(line);
                 if (v.size() < 5) continue;
                 Frame frame;
-                frame.group = static_cast<int>(numberAt(v, 0, -1));
-                frame.number = static_cast<int>(numberAt(v, 1, -1));
-                frame.x = static_cast<int>(numberAt(v, 2, 0));
-                frame.y = static_cast<int>(numberAt(v, 3, 0));
-                frame.time = static_cast<int>(numberAt(v, 4, 1));
+                frame.group = toInt(numberAt(v, 0, -1));
+                frame.number = toInt(numberAt(v, 1, -1));
+                frame.x = toInt(numberAt(v, 2, 0));
+                frame.y = toInt(numberAt(v, 3, 0));
+                frame.time = toInt(numberAt(v, 4, 1));
                 std::string flip = v.size() > 5 ? lower(v[5]) : "";
                 frame.flipH = flip.find('h') != std::string::npos;
                 frame.flipV = flip.find('v') != std::string::npos;
@@ -456,6 +457,7 @@ void SoundFile::load(const std::filesystem::path& path) {
         in.need(offset + 16, length);
         const auto* begin = reinterpret_cast<const uint8_t*>(data.data()) + offset + 16;
         waves[{group, sample}] = std::vector<uint8_t>(begin, begin + length);
+        if (next <= offset) break;  // subfiles only go forward: a link back would loop over the same ones
         offset = next;
     }
 }
