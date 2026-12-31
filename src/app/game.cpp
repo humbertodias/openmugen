@@ -142,6 +142,11 @@ void Game::beginFight(bool intro, bool nextTurn) {
         stage_ = &arena(stages_[arena_]);
     }
     rounds_.reset();
+    particles_.clear();
+#ifdef OM_LUA
+    mods_.clear();
+    if (settings.lua) mods_.load(settings.engineData / "mods");
+#endif
     match_ = std::make_unique<Match>(*cast[0][0], *cast[1][0], stage_->bounds);
     for (int side = 0; side < 2; ++side)
         match_->fighter(side).events.turns[side] = teams_[side].mode == TeamMode::Turns;
@@ -163,6 +168,15 @@ void Game::beginFight(bool intro, bool nextTurn) {
     }
     screen_ = Screen::Fight;
     ticks_ = 0;
+}
+
+void Game::stepMods() {
+    particles_.tick();
+#ifdef OM_LUA
+    for (const Hit& hit : match_->hits)
+        for (const Burst& burst : mods_.hit(hit)) particles_.spawn(burst);
+#endif
+    match_->hits.clear();
 }
 
 const Stage& Game::arena(const std::filesystem::path& def) {
@@ -428,6 +442,7 @@ void Game::step(Keys keys) {
             match_->partnerKeys[0] = computer(2) ? think(2) : keys.second;
             match_->partnerKeys[1] = think(3);
             rounds_->step(first, second);
+            stepMods();
             sounds_.insert(sounds_.end(), match_->events.sounds.begin(), match_->events.sounds.end());
             match_->events.sounds.clear();
             if (rounds_->finished()) leaveFight();
@@ -448,7 +463,7 @@ void Game::draw(Video& video, bool boxes) {
         case Screen::Versus: drawVersus(video); break;
         case Screen::Fight:
             video.beginScene(match_->zoom, stage_->screenWidth);
-            drawScene(video, *match_, *stage_, &fight_, ticks_, boxes);
+            drawScene(video, *match_, *stage_, &fight_, ticks_, boxes, &particles_);
             video.endScene();
             video.shift((video.width - canvasWidth()) / 2);  // the HUD stays centred
             rounds_->draw(video);

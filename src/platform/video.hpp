@@ -39,6 +39,12 @@ inline SDL_Color tintOf(const Screenpack& pack, const std::string& key) {
             static_cast<Uint8>(pack.number(key, 5, 255)), 255};
 }
 
+struct Dot {
+    double x, y, size;
+    int red, green, blue;
+    double alpha;
+};
+
 class Video {
 public:
     int width = 320;
@@ -74,6 +80,7 @@ public:
     void outline(int x, int y, int w, int h, SDL_Color color);
     void line(int x1, int y1, int x2, int y2, SDL_Color color, bool additive = false);
     void clip(const SDL_Rect* area);
+    void dots(const std::vector<Dot>& dots);
     void fade(double amount);
 
 private:

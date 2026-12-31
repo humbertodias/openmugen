@@ -294,6 +294,17 @@ void Video::layers(const SpriteFile& sprites, const std::vector<Layer>& list, do
     }
 }
 
+void Video::dots(const std::vector<Dot>& dots) {
+    for (const Dot& d : dots) {
+        int size = std::max(1, static_cast<int>(std::lround(d.size)));
+        int alpha = std::clamp(static_cast<int>(d.alpha * 255), 0, 255);
+        fill(static_cast<int>(d.x) - size / 2, static_cast<int>(d.y) - size / 2, size, size,
+             {static_cast<Uint8>(d.red), static_cast<Uint8>(d.green), static_cast<Uint8>(d.blue),
+              static_cast<Uint8>(alpha)},
+             Blend::Add);
+    }
+}
+
 void Video::fill(int x, int y, int w, int h, SDL_Color c, Blend blend) {
     uint32_t color = (static_cast<uint32_t>(c.r) << 16) | (static_cast<uint32_t>(c.g) << 8) | c.b;
     x = (x + shift_) * detail_;

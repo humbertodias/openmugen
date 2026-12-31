@@ -153,7 +153,8 @@ void drawBoxes(Video& video, const Fighter& f, double originX, double originY) {
 
 }
 
-void drawScene(Video& video, Match& match, const Stage& stage, const Screenpack* effects, int ticks, bool boxes) {
+void drawScene(Video& video, Match& match, const Stage& stage, const Screenpack* effects, int ticks, bool boxes,
+               const Particles* particles) {
     double shake = 0;
     if (match.events.shakeTime > 0)
         shake = (match.events.shakeTime & 1) ? match.events.shakeAmplitude : -match.events.shakeAmplitude;
@@ -211,6 +212,13 @@ void drawScene(Video& video, Match& match, const Stage& stage, const Screenpack*
         if (d.projectile) drawProjectile(video, *d.fighter, *d.projectile, originX, originY);
         else if (d.explod) drawExplod(video, *d.fighter, *d.explod, originX, originY, effects, zoom, stage.screenWidth);
         else drawFighter(video, *d.fighter, originX, originY);
+    }
+    if (particles) {
+        std::vector<Dot> dots;
+        for (const Particle& p : particles->all())
+            dots.push_back({originX + p.x, originY + p.y, p.size, p.red, p.green, p.blue,
+                            1.0 - p.age / static_cast<double>(p.life)});
+        video.dots(dots);
     }
     for (const Spark& s : match.sparks) {
         int x = static_cast<int>(originX + s.x);

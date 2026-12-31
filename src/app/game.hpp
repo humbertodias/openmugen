@@ -11,7 +11,11 @@
 #include <string>
 #include <vector>
 
+#ifdef OM_LUA
+#include <mugen/game/mods.hpp>
+#endif
 #include <mugen/game/character.hpp>
+#include <mugen/game/particles.hpp>
 #include <mugen/game/stage.hpp>
 #include <mugen/screens/screenpack.hpp>
 #include <mugen/screens/storyboard.hpp>
@@ -124,6 +128,11 @@ private:
     std::map<std::filesystem::path, std::unique_ptr<Stage>> arenas_;
     std::unique_ptr<Match> match_;
     std::unique_ptr<Rounds> rounds_;
+    void stepMods();
+    Particles particles_;
+#ifdef OM_LUA
+    Mods mods_;
+#endif
     std::vector<Sound> sounds_;
     const Stage* stage_ = nullptr;
 
