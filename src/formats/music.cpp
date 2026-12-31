@@ -10,7 +10,7 @@
 #include <cstring>
 #include <stdexcept>
 
-#include "../third_party/dr_mp3.h"
+#include "../../third_party/dr_mp3.h"
 #include "text.hpp"
 
 extern "C" int stb_vorbis_decode_memory(const unsigned char* mem, int len, int* channels, int* sample_rate,

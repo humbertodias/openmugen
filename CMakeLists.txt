@@ -15,37 +15,38 @@ endif()
 if(EMSCRIPTEN)
     # Web build: SDL2 comes from the Emscripten ports and exceptions use native Wasm exceptions.
     set(OM_WEB_FLAGS -sUSE_SDL=2 -fwasm-exceptions)
-    set(OM_MAIN src/main_web.cpp)
+    set(OM_MAIN src/platform/main_web.cpp)
 else()
     find_package(SDL2 REQUIRED)
-    set(OM_MAIN src/main.cpp)
+    set(OM_MAIN src/platform/main.cpp)
 endif()
 
 add_library(om_core STATIC
-    src/formats.cpp
-    src/expr.cpp
-    src/command.cpp
-    src/controllers.cpp
-    src/character.cpp
-    src/fighter.cpp
-    src/match.cpp
-    src/stage.cpp
-    src/screenpack.cpp
-    src/settings.cpp
-    src/png.cpp
-    src/storyboard.cpp
-    src/music.cpp
-    src/decoders.cpp
-    src/fighter_test.cpp)
-target_include_directories(om_core PUBLIC src)
+    src/formats/formats.cpp
+    src/game/expr.cpp
+    src/game/command.cpp
+    src/game/controllers.cpp
+    src/game/character.cpp
+    src/game/fighter.cpp
+    src/game/match.cpp
+    src/game/stage.cpp
+    src/ui/screenpack.cpp
+    src/game/settings.cpp
+    src/formats/png.cpp
+    src/ui/storyboard.cpp
+    src/formats/music.cpp
+    src/formats/decoders.cpp
+    src/game/fighter_test.cpp)
+# Headers are included by name; the folders only group them: formats, game and ui hold no SDL code, platform does.
+target_include_directories(om_core PUBLIC src/formats src/game src/ui)
 # The third-party decoders are kept as they come: their warnings are not ours.
-set_source_files_properties(src/decoders.cpp PROPERTIES COMPILE_OPTIONS -w)
+set_source_files_properties(src/formats/decoders.cpp PROPERTIES COMPILE_OPTIONS -w)
 target_compile_options(om_core PUBLIC -Wall -Wextra ${OM_WEB_FLAGS})
 
 option(OM_LUA "Characters can have states written in Lua (needs Lua 5.3 or later)" OFF)
 if(OM_LUA)
     find_package(Lua 5.3 REQUIRED)
-    target_sources(om_core PRIVATE src/lua_script.cpp)
+    target_sources(om_core PRIVATE src/game/lua_script.cpp)
     target_compile_definitions(om_core PUBLIC OM_LUA)
     target_include_directories(om_core PUBLIC ${LUA_INCLUDE_DIR})
     target_link_libraries(om_core PUBLIC ${LUA_LIBRARIES})
@@ -53,20 +54,21 @@ endif()
 
 add_executable(openmugen
     ${OM_MAIN}
-    src/app.cpp
-    src/video.cpp
-    src/audio.cpp
-    src/render.cpp
-    src/round.cpp
-    src/game.cpp
-    src/roster.cpp
-    src/menu.cpp
-    src/debug.cpp
-    src/input.cpp
-    src/test_player.cpp)
+    src/platform/app.cpp
+    src/platform/video.cpp
+    src/platform/audio.cpp
+    src/ui/render.cpp
+    src/ui/round.cpp
+    src/ui/game.cpp
+    src/ui/roster.cpp
+    src/ui/menu.cpp
+    src/ui/debug.cpp
+    src/platform/input.cpp
+    src/ui/test_player.cpp)
 # Keep our own main: otherwise SDL.h renames it to SDL_main on Windows and SDL2main must provide
 # the entry point, which not every SDL2 package ships. startApp calls SDL_SetMainReady instead.
 target_compile_definitions(openmugen PRIVATE SDL_MAIN_HANDLED)
+target_include_directories(openmugen PRIVATE src/platform)
 if(EMSCRIPTEN)
     # Produces index.js, index.wasm and index.data (the data folder), next to web/index.html.
     set_target_properties(openmugen PROPERTIES OUTPUT_NAME index SUFFIX .js)
