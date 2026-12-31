@@ -9,16 +9,17 @@
 
 | Target | Folders | What it is |
 |--------|---------|------------|
-| `mugen::formats` | `libmugen/formats` | File formats: DEF/INI text, SFF, PCX, PNG, ACT, AIR, SND, music. |
+| `mugen::formats` | `libmugen/formats` | File formats: DEF/INI text, SFF, PCX, PNG, ACT, AIR, SND, FNT, and which music to play (`MusicCue`). |
+| `mugen::music` | `libmugen/music` | Decoding WAV, MP3 and Ogg music. Links `formats`; only what plays music needs it. |
 | `mugen::game` | `libmugen/game` | The fight: expressions, commands, controllers, characters, fighters, match, stages. Links `formats`. |
-| `mugen::screens` | `libmugen/screens` | Screenpack (`system.def`, `fight.def`, FNT) and storyboards. Links `game`. |
+| `mugen::screens` | `libmugen/screens` | Screenpack (`system.def`, `fight.def`), storyboards and `select.def`. Links `game`. |
 | `mugen::testing` | `libmugen/testing` | The scripted fighter tests. Links `game`. |
-| `mugen::mugen` | | `formats`, `game` and `screens` together. |
+| `mugen::mugen` | | `formats`, `music`, `game` and `screens` together. |
 | `openmugen` | `src/app`, `src/platform` | The executable: screens, menus, drawing, options, and SDL's window, audio and input, on top of libmugen. |
 | `om_tests` | `tests` | Unit tests in areas, one ctest each (see [Testing](testing.md)). |
 | `om_fighter_tests` | `tests` | Runs the scripted move tests of `tests/fighters`. |
 
-libmugen is everything MUGEN without SDL, for the game and for tools such as editors. Its headers are included as `<mugen/<layer>/<name>.hpp>`, and each layer sees only the headers of the layers it links: `formats` nothing, `game` `formats`, `screens` and `testing` `game`. A header from a later layer, or from the app, doesn't build. Nothing in `libmugen` may include SDL. The app's own headers are included by name (`#include "game.hpp"`).
+libmugen is everything MUGEN without SDL, for the game and for tools such as editors. Its headers are included as `<mugen/<layer>/<name>.hpp>`, and each layer sees only the headers of the layers it links: `formats` nothing, `music` and `game` `formats`, `screens` and `testing` `game`. A header from a later layer, or from the app, doesn't build. Nothing in `libmugen` may include SDL. The app's own headers are included by name (`#include "game.hpp"`).
 
 ## One frame
 
@@ -50,13 +51,14 @@ libmugen is everything MUGEN without SDL, for the game and for tools such as edi
 | SFF v1 and v2, PCX, ACT | `SpriteFile` in `libmugen/formats/src/formats.cpp` (PNG sprites through `png.cpp`) |
 | AIR | `loadAnimations` in `libmugen/formats/src/formats.cpp` |
 | SND | `SoundFile` in `libmugen/formats/src/formats.cpp` |
-| WAV, MP3, Ogg music | `libmugen/formats/src/music.cpp`, with the decoders in `libmugen/third_party` |
-| FNT | `Font` in `libmugen/screens/src/screenpack.cpp` |
+| WAV, MP3, Ogg music | `libmugen/music/src/music.cpp`, with the decoders in `libmugen/third_party`; the music files are found by `findMusic` in `libmugen/formats/src/music_cue.cpp` |
+| FNT | `Font` in `libmugen/formats/src/font.cpp` |
 | Character DEF, CNS, CMD | `Character::load` in `libmugen/game/src/character.cpp` (expressions in `expr.cpp`, commands in `command.cpp`) |
 | Stage DEF | `Stage::load` in `libmugen/game/src/stage.cpp` |
 | `system.def`, `fight.def` | `Screenpack::load` in `libmugen/screens/src/screenpack.cpp` |
 | Storyboards | `Storyboard::load` in `libmugen/screens/src/storyboard.cpp` |
-| `select.def`, `chars`, `stages` | `Game::scan` in `src/app/roster.cpp` |
+| `select.def` | `loadSelect` in `libmugen/screens/src/select.cpp` |
+| The roster (`select.def`, or the `chars` and `stages` folders) | `Game::scan` in `src/app/roster.cpp` |
 | `openmugen.cfg` | `src/app/settings.cpp` |
 | Fighter tests (`.test`) | `libmugen/testing/src/fighter_test.cpp` |
 | Lua states | `libmugen/game/src/lua_script.cpp`, with `-DOM_LUA=ON` |

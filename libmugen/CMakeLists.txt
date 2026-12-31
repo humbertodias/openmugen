@@ -1,9 +1,10 @@
 # SPDX-License-Identifier: MIT
 
 # libmugen: everything MUGEN without SDL, in layers that each depend only on the ones before:
-#   formats  the files: DEF/INI text, SFF, PCX, PNG, ACT, AIR, SND, music
+#   formats  the files: DEF/INI text, SFF, PCX, PNG, ACT, AIR, SND, FNT, and which music to play (MusicCue)
+#   music    decoding WAV, MP3 and Ogg music, with the decoders in third_party
 #   game     the fight: expressions, commands, characters, fighters, match, stages
-#   screens  screenpack (system.def, fight.def, FNT) and storyboards
+#   screens  screenpack (system.def, fight.def), storyboards and select.def
 #   testing  the scripted fighter tests (.test files)
 # Headers are included as <mugen/<layer>/<name>.hpp>; a layer only sees the headers of the layers it links, so
 # including one from a later layer fails to build. mugen::mugen is all of them but testing.
@@ -18,10 +19,16 @@ endfunction()
 mugen_layer(formats
     formats/src/formats.cpp
     formats/src/png.cpp
-    formats/src/music.cpp
-    formats/src/decoders.cpp)
+    formats/src/font.cpp
+    formats/src/music_cue.cpp)
+
+# Only what plays music needs this one: the game and the screens name the music but don't decode it.
+mugen_layer(music
+    music/src/music.cpp
+    music/src/decoders.cpp)
+target_link_libraries(mugen_music PUBLIC mugen::formats)
 # The third-party decoders are kept as they come: their warnings are not ours.
-set_source_files_properties(formats/src/decoders.cpp PROPERTIES COMPILE_OPTIONS -w)
+set_source_files_properties(music/src/decoders.cpp PROPERTIES COMPILE_OPTIONS -w)
 
 mugen_layer(game
     game/src/expr.cpp
@@ -43,7 +50,8 @@ endif()
 
 mugen_layer(screens
     screens/src/screenpack.cpp
-    screens/src/storyboard.cpp)
+    screens/src/storyboard.cpp
+    screens/src/select.cpp)
 target_link_libraries(mugen_screens PUBLIC mugen::game)
 
 mugen_layer(testing
@@ -52,4 +60,4 @@ target_link_libraries(mugen_testing PUBLIC mugen::game)
 
 add_library(mugen INTERFACE)
 add_library(mugen::mugen ALIAS mugen)
-target_link_libraries(mugen INTERFACE mugen::formats mugen::game mugen::screens)
+target_link_libraries(mugen INTERFACE mugen::formats mugen::music mugen::game mugen::screens)

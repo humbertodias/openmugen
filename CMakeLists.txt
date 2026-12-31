@@ -161,7 +161,7 @@ add_executable(om_tests
 target_include_directories(om_tests PRIVATE tests src/app)
 target_link_libraries(om_tests PRIVATE mugen::mugen mugen::testing)
 set(OM_TEST_AREAS
-    random expressions commands palfx screenpack options png hostile_files
+    random expressions commands palfx screenpack select options png hostile_files
     kfm_files kfm_moves juggle palm hd_characters
     controllers controllers_known triggers_known explods helpers projectiles targets ai simul
     stage_layers zoom hd_stages

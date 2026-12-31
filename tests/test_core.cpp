@@ -10,14 +10,15 @@
 
 #include <mugen/formats/formats.hpp>
 #include <mugen/formats/integer.hpp>
-#include <mugen/formats/music.hpp>
 #include <mugen/formats/png.hpp>
 #include <mugen/formats/text.hpp>
 #include <mugen/game/command.hpp>
 #include <mugen/game/expr.hpp>
 #include <mugen/game/palfx.hpp>
 #include <mugen/game/random.hpp>
+#include <mugen/music/music.hpp>
 #include <mugen/screens/screenpack.hpp>
+#include <mugen/screens/select.hpp>
 #include "grid.hpp"
 #include "harness.hpp"
 #include "settings.hpp"
@@ -124,6 +125,39 @@ OM_TEST(screenpack) {
     om::Screenpack pack;
     pack.load(sample("om_fight.def", "[Lifebar]\np1.range.x = 0,-127\n"));
     check(pack.number("lifebar.p1.range.x", 1) == -127, "screenpack values");
+}
+
+// select.def: characters by folder or by DEF path, their stages and the extra stages, in the file's order.
+OM_TEST(select) {
+    std::filesystem::path mugen = std::filesystem::temp_directory_path() / "om_select";
+    std::filesystem::remove_all(mugen);
+    std::filesystem::create_directories(mugen / "data");
+    std::filesystem::create_directories(mugen / "chars" / "sub");
+    std::ofstream(mugen / "chars" / "sub" / "kung.def") << "";
+    std::ofstream(mugen / "data" / "select.def") << "; comment\n[Characters]\nkfm, stages/dojo.def\n"
+                                                    "sub/KUNG.DEF\nrandomselect\n\n[ExtraStages]\n"
+                                                    "stages/night.def ; comment\n[Options]\narcade.maxmatches = 6\n";
+    om::SelectDef select = om::loadSelect(mugen / "data" / "select.def", mugen);
+    check(select.characters.size() == 3, "select characters");
+    check(select.characters[0].name == "kfm" && select.characters[0].def == mugen / "chars" / "kfm" / "kfm.def" &&
+              select.characters[0].stage == "stages/dojo.def",
+          "select character by folder, with its stage");
+    check(std::filesystem::exists(select.characters[1].def) &&
+              std::filesystem::equivalent(select.characters[1].def, mugen / "chars" / "sub" / "kung.def") &&
+              select.characters[1].stage.empty(),
+          "select character by DEF path, its case matched loosely");
+    check(select.characters[2].name == "randomselect", "select keeps names it doesn't know");
+    check(select.stages.size() == 2 && select.stages[0] == mugen / "stages" / "dojo.def" &&
+              select.stages[1] == mugen / "stages" / "night.def",
+          "select stages in the file's order");
+    bool threw = false;
+    try {
+        om::loadSelect(mugen / "data" / "missing.def", mugen);
+    } catch (const std::exception&) {
+        threw = true;
+    }
+    check(threw, "select throws when the file can't be read");
+    std::filesystem::remove_all(mugen);
 }
 
 // Saved options: read back as written, the rest of openmugen.cfg kept, bad values clamped.

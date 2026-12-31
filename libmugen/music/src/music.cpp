@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 
-#include <mugen/formats/music.hpp>
+#include <mugen/music/music.hpp>
 
 #include <algorithm>
 #include <cmath>
@@ -149,17 +149,6 @@ Music decodeMusic(const std::string& bytes, long loopStart, long loopEnd) {
 Music loadMusic(const std::filesystem::path& file, long loopStart, long loopEnd) {
     if (!std::filesystem::is_regular_file(file)) throw std::runtime_error("music not found: " + file.string());
     return decodeMusic(readFile(file), loopStart, loopEnd);
-}
-
-std::filesystem::path findMusic(const std::string& name, const std::vector<std::filesystem::path>& bases) {
-    std::string clean = unquote(name);
-    if (clean.empty()) return {};
-    for (const std::filesystem::path& base : bases) {
-        if (base.empty() && std::filesystem::path(clean).is_relative()) continue;
-        std::filesystem::path found = resolveFile(base, clean);
-        if (std::filesystem::is_regular_file(found)) return found;
-    }
-    return {};
 }
 
 }

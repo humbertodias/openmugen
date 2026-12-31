@@ -4,37 +4,15 @@
 
 #include <filesystem>
 #include <map>
-#include <memory>
 #include <string>
 #include <vector>
 
+#include <mugen/formats/font.hpp>
 #include <mugen/formats/formats.hpp>
 #include <mugen/formats/integer.hpp>
 #include <mugen/game/stage.hpp>
 
 namespace om {
-
-struct Glyph {
-    int x = 0;
-    int width = 0;
-};
-
-struct Font {
-    Sprite sheet;
-    int width = 6;
-    int height = 8;
-    int spacing = 0;
-    int offsetX = 0;
-    int offsetY = 0;
-    int colors = 0;
-    std::map<char, Glyph> glyphs;
-    std::shared_ptr<SpriteFile> pages;
-
-    bool loaded() const { return pages || !glyphs.empty(); }
-    const Sprite* page(char c) const;
-    void load(const std::filesystem::path& path);
-    int measure(const std::string& text) const;
-};
 
 struct Screenpack {
     SpriteFile sprites;
