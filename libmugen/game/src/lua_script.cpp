@@ -105,7 +105,8 @@ std::string cnsText(lua_State* L, int index, int depth = 0) {
                 lua_rawgeti(L, index, i);
                 std::string next = cnsText(L, -1, depth + 1);
                 lua_pop(L, 1);
-                bool prefix = (out == "S" || out == "F") && !next.empty() && std::isdigit(static_cast<unsigned char>(next[0]));
+                bool prefix =
+                    (out == "S" || out == "F") && !next.empty() && std::isdigit(static_cast<unsigned char>(next[0]));
                 out += (i > 1 && !prefix ? "," : "") + next;
             }
             return out;
@@ -235,17 +236,16 @@ int call(lua_State* L) {
     Value value = fighter.trigger(name, args);
     Fighter* self = *static_cast<Fighter**>(lua_getextraspace(L));
     bool predicate = false;
-    for (const char* other : {"alive", "ctrl", "hitfall", "hitover", "hitshakeover", "inguarddist", "ishelper", "matchover",
-                              "movehit", "movecontact", "moveguarded", "selfanimexist", "canrecover", "playeridexist"})
+    for (const char* other :
+         {"alive", "ctrl", "hitfall", "hitover", "hitshakeover", "inguarddist", "ishelper", "matchover", "movehit",
+          "movecontact", "moveguarded", "selfanimexist", "canrecover", "playeridexist"})
         predicate = predicate || name == other;
     if (predicate && self->character.script->replacesCns()) lua_pushboolean(L, value.truth());
     else pushValue(L, name, value);
     return 1;
 }
 
-std::vector<Value> index(lua_State* L, int at) {
-    return {Value::of(static_cast<int>(lua_tointeger(L, at)))};
-}
+std::vector<Value> index(lua_State* L, int at) { return {Value::of(static_cast<int>(lua_tointeger(L, at)))}; }
 
 int readVar(lua_State* L, int at) {
     Fighter* target = targetOf(L);
@@ -261,7 +261,8 @@ int getVar(lua_State* L) { return readVar(L, 2); }
 int setVar(lua_State* L) {
     Fighter* target = targetOf(L);
     if (!target || !lua_isnil(L, lua_upvalueindex(2))) return 0;
-    std::string key = std::string(lua_tostring(L, lua_upvalueindex(1))) + "(" + std::to_string(lua_tointeger(L, 2)) + ")";
+    std::string key =
+        std::string(lua_tostring(L, lua_upvalueindex(1))) + "(" + std::to_string(lua_tointeger(L, 2)) + ")";
     target->scriptController("varset", {{key, cnsText(L, 3)}});
     return 0;
 }
