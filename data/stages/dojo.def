@@ -4,6 +4,10 @@ name = "Sunset Dojo"
 [Camera]
 boundleft = -160
 boundright = 160
+; Zooms out as the players part and back in as they meet.
+zoomout = 0.8
+zoomin = 1.1
+startzoom = 1
 
 [PlayerInfo]
 p1startx = -70
@@ -18,7 +22,7 @@ spr = dojo.sff
 [BG Sky]
 type = normal
 spriteno = 0, 0
-start = 0, 0
+start = 0, -60
 delta = 0, 0
 tile = 1, 0
 
@@ -38,11 +42,14 @@ delta = .7, 1
 tile = 1, 0
 mask = 1
 
+; Each row of the floor is stretched and scrolled by its width: 48 pixels at the back, 118 at the front,
+; 64 (the sprite's own width, moving with the camera) on the row the players stand on.
 [BG Floor]
-type = normal
+type = parallax
 spriteno = 0, 3
 start = 0, 186
 delta = 1, 1
+width = 48, 118
 tile = 1, 0
 
 [Music]

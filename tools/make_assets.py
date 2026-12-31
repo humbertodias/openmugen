@@ -466,9 +466,10 @@ def effects_pack():
 
 
 def sky():
-    image = canvas(64, 200)
-    for y in range(200):
-        rect(image, 0, y, 64, 1, 1 + min(63, y * 64 // 200))
+    # 60 rows above the old top, so zooming out never shows past it.
+    image = canvas(64, 260)
+    for y in range(260):
+        rect(image, 0, y, 64, 1, 1 + min(63, max(0, y - 60) * 64 // 200))
     return image
 
 
@@ -503,23 +504,26 @@ def wall():
 
 
 def floor():
-    image = canvas(96, 56, 103)
+    # Planks running away from the viewer, drawn as a parallax layer: narrow at the back, wide at the front.
+    # 80 rows, so zooming out never shows past the bottom.
+    image = canvas(64, 80, 103)
     rng = random.Random(11)
-    y, size, offset = 0, 4, 0
-    while y < 56:
-        rect(image, 0, y, 96, size, rng.choice((102, 103, 104)))
-        rect(image, 0, y, 96, 1, 105)
-        rect(image, offset % 96, y, 1, size, 105)
-        y += size
-        size += 2
-        offset += 37
+    for plank, shade in enumerate((102, 103, 104, 103)):
+        x = plank * 16
+        rect(image, x, 0, 16, 80, shade)
+        rect(image, x, 0, 1, 80, 105)
+        y = rng.randrange(4, 24)
+        while y < 80:
+            rect(image, x, y, 16, 1, 105)
+            y += rng.randrange(22, 34)
+    rect(image, 0, 0, 64, 2, 105)
     return image
 
 
 def stage():
     target = DATA / "stages"
     target.mkdir(parents=True, exist_ok=True)
-    sprites = [(0, 0, 0, 0, sky()), (0, 1, 160, 90, mountains()), (0, 2, 80, 110, wall()), (0, 3, 48, 0, floor())]
+    sprites = [(0, 0, 0, 0, sky()), (0, 1, 160, 90, mountains()), (0, 2, 80, 110, wall()), (0, 3, 0, 0, floor())]
     (target / "dojo.sff").write_bytes(sff(sprites))
 
 
