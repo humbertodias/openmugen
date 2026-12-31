@@ -29,10 +29,12 @@ public:
 private:
     void exec(const std::string& source, const std::string& name);
     void collect();
+    std::map<std::string, std::string> stateParams(int state);
     void loadClass(const std::filesystem::path& folder);
 
     lua_State* lua_ = nullptr;
     std::map<int, int> functions_;
+    bool sourcy_ = false;
     std::map<int, std::map<std::string, std::string>> states_;
 };
 

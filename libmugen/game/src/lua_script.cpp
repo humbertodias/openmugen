@@ -27,6 +27,7 @@ function BaseClass() return {} end
 FightActor = { reloadScripts = function(class) om_class = class end }
 function require(name) assert(name == "debug", "require is not available") end
 debug = { getinfo = function() return { source = "" } end }
+om_probe = { setStateParams = function(_, params) error(params, 0) end }
 Utils = {}
 function Utils.inInterval(value, open, low, high, close)
     local above = value > low or (open == "[" and value == low)
@@ -121,6 +122,7 @@ void pushSelf(lua_State* L) {
 int call(lua_State* L) {
     std::string name = lower(lua_tostring(L, lua_upvalueindex(1)));
     Fighter* target = targetOf(L);
+    if (name == "setstateparams") return 0;
     if (lua_istable(L, 2)) {
         if (target && lua_isnil(L, lua_upvalueindex(2))) target->scriptController(name, fields(L, 2));
         return 0;
@@ -257,7 +259,10 @@ LuaScript::LuaScript(const std::filesystem::path& path) {
         exec(source, path.filename().string());
         lua_pushglobaltable(lua_);
         collect();
-        if (lua_getglobal(lua_, "om_class") == LUA_TTABLE) loadClass(path.parent_path());
+        if (lua_getglobal(lua_, "om_class") == LUA_TTABLE) {
+            sourcy_ = true;
+            loadClass(path.parent_path());
+        }
         lua_pop(lua_, 1);
     } catch (...) {
         lua_close(lua_);
@@ -266,7 +271,24 @@ LuaScript::LuaScript(const std::filesystem::path& path) {
     for (auto& [state, def] : states_) {
         if (lua_getglobal(lua_, functionName("statedef_", state).c_str()) == LUA_TTABLE) def = fields(lua_, -1);
         lua_pop(lua_, 1);
+        if (sourcy_ && def.empty()) def = stateParams(state);
     }
+}
+
+std::map<std::string, std::string> LuaScript::stateParams(int state) {
+    lua_sethook(lua_, stopRunaway, LUA_MASKCOUNT, instructionLimit);
+    lua_rawgeti(lua_, LUA_REGISTRYINDEX, functions_[state]);
+    lua_getglobal(lua_, "om_probe");
+    std::map<std::string, std::string> out;
+    if (lua_pcall(lua_, 1, 0, 0) != LUA_OK) {
+        if (lua_istable(lua_, -1)) out = fields(lua_, -1);
+        lua_pop(lua_, 1);
+    }
+    if (auto type = out.extract("statetype")) {
+        type.key() = "type";
+        out.insert(std::move(type));
+    }
+    return out;
 }
 
 LuaScript::~LuaScript() { lua_close(lua_); }
