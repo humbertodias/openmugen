@@ -4,6 +4,7 @@ A character can write states in Lua, next to or instead of CNS. It is a first ba
 
 - [Building with Lua](#building-with-lua)
 - [Writing a state](#writing-a-state)
+- [Commands, hit pause and more](#commands-hit-pause-and-more)
 - [Sourcy characters](#sourcy-characters)
 - [Limits](#limits)
 - [Credits](#credits)
@@ -50,6 +51,20 @@ end
 - `self:name(...)` is the trigger of that name: `self:time()`, `self:vel_x()`, `self:var(1)`. `self:command("x")` is `true` or `false`; the other triggers return numbers, so compare them (`0` is true in Lua). `statetype` and `movetype` return a letter.
 - The function runs after the state's CNS controllers, and not during a hit pause. Changing state ends it, as in CNS.
 
+## Commands, hit pause and more
+
+```lua
+local helper = require "helper"  -- helper.lua, in the character's folder
+
+commands = { { name = "warp", command = "x+y", time = 1 } }
+```
+
+- `commands` adds to the CMD's. Each takes `name`, `command`, `time` and `buffer_time`.
+- A controller takes `persistent` and `ignorehitpause`, as in CNS. A script that uses `ignorehitpause` also runs during a hit pause.
+- `self:getEnemy()`, `getTarget`, `getHelper(id)`, `getParent`, `getRoot` and `getPartner` give that fighter's triggers, variables and controllers.
+- `self.var[n]`, `self.fvar[n]` and `self.sysvar[n]` read and write variables. `self.data` is a table of each fighter, emptied when it is reset.
+- Errors are printed once, with their file and line.
+
 ## Sourcy characters
 
 [Sourcy](https://github.com/mikedottech/sourcy) translates a character's CNS to Lua. Copy its `.lua` files next to the DEF and name the master:
@@ -61,13 +76,12 @@ lua = Name_master.lua
 
 - The states in those files replace the CNS's. Keep the CNS and CMD entries: constants and commands are still read from them.
 - Its `== 0`, `== 1` and bare `time`, `animTime`, `num...` and `var` tests are rewritten on load to mean what they meant in CNS. Other numbers used as a test are still true when 0.
-- `persistent`, `ignorehitpause` and helpers' and targets' controllers are not run yet.
 
 ## Limits
 
-- Scripts only get Lua's base, math, string and table libraries, without `load` or `dofile`, and a call that runs too long is stopped.
+- Scripts only get Lua's base, math, string and table libraries, without `load` or `dofile`, `require` only reads the character's folder, and a call that runs too long is stopped.
 - Errors don't stop the match: they are counted with the character's unsupported features.
-- Fighters using the same character share the script's global variables; keep per fighter values in `var` and `fvar`.
+- Fighters using the same character share the script's global variables; keep per fighter values in `self.data`, `var` or `fvar`.
 - The web build and the release builds don't include Lua: there the option shows "Not built".
 
 ## Credits
