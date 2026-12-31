@@ -138,12 +138,9 @@ uint16_t CaseRun::keysFor(const Entry& e, int facing) {
 }
 
 CaseRun::CaseRun(Match& match, const TestCase& testCase)
-    : match_(match),
-      case_(testCase),
-      first_(parseInput(testCase.section.get("input"))),
+    : match_(match), case_(testCase), first_(parseInput(testCase.section.get("input"))),
       second_(parseInput(testCase.section.get("input2"))),
-      ticks_(std::atoi(testCase.section.get("ticks", "120").c_str())),
-      trace_(testCase.section.get("trace") == "1") {
+      ticks_(std::atoi(testCase.section.get("ticks", "120").c_str())), trace_(testCase.section.get("trace") == "1") {
     seedRandom(1);
     match_.reset();
 }
@@ -203,8 +200,7 @@ std::vector<std::string> CaseRun::failures() const {
     auto fail = [&](const std::string& what, const std::string& wanted, const std::string& got) {
         out.push_back(what + ": expected " + wanted + ", got " + got);
     };
-    auto states = [&](const std::vector<int>& list, const char* reachedKey, const char* missingKey,
-                      const char* what) {
+    auto states = [&](const std::vector<int>& list, const char* reachedKey, const char* missingKey, const char* what) {
         auto has = [&](int s) { return std::find(list.begin(), list.end(), s) != list.end(); };
         std::string reached;
         for (int s : list) reached += (reached.empty() ? "" : " ") + std::to_string(s);

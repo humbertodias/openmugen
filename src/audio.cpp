@@ -36,8 +36,8 @@ void Audio::mix(void* user, Uint8* stream, int length) {
         size_t end = std::min(m->loopEnd, m->frames());
         for (size_t i = 0; i + 1 < count && self->musicAt_ < end;) {
             for (int c = 0; c < 2; ++c, ++i)
-                out[i] = static_cast<int16_t>(std::clamp(static_cast<int>(m->samples[self->musicAt_ * 2 + c] * gain),
-                                                         -32768, 32767));
+                out[i] = static_cast<int16_t>(
+                    std::clamp(static_cast<int>(m->samples[self->musicAt_ * 2 + c] * gain), -32768, 32767));
             if (++self->musicAt_ >= end && self->musicLoop_) self->musicAt_ = m->loopStart;
         }
     }
@@ -110,9 +110,8 @@ void Audio::play(const Sound& sound) {
     const std::vector<int16_t>* samples = decode(sound);
     if (!samples || samples->empty()) return;
     SDL_LockAudioDevice(device_);
-    bool busy = sound.channel >= 0 && std::any_of(voices_.begin(), voices_.end(), [&](const Voice& v) {
-        return onChannel(v, false);
-    });
+    bool busy = sound.channel >= 0 &&
+                std::any_of(voices_.begin(), voices_.end(), [&](const Voice& v) { return onChannel(v, false); });
     if (busy && !sound.lowPriority) std::erase_if(voices_, [&](const Voice& v) { return onChannel(v, false); });
     if ((!busy || !sound.lowPriority) && voices_.size() < 16)
         voices_.push_back({samples, 0, sound.player, sound.channel, sound.pan, sound.volume});

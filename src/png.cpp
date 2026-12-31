@@ -75,7 +75,7 @@ const uint8_t lengthExtra[] = {0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 2, 2, 2, 2, 3
 const uint16_t distanceBase[] = {1,    2,    3,    4,    5,    7,    9,    13,    17,    25,
                                  33,   49,   65,   97,   129,  193,  257,  385,   513,   769,
                                  1025, 1537, 2049, 3073, 4097, 6145, 8193, 12289, 16385, 24577};
-const uint8_t distanceExtra[] = {0, 0, 0, 0, 1, 1, 2, 2, 3, 3, 4, 4, 5, 5, 6,
+const uint8_t distanceExtra[] = {0, 0, 0, 0, 1, 1, 2, 2,  3,  3,  4,  4,  5,  5,  6,
                                  6, 7, 7, 8, 8, 9, 9, 10, 10, 11, 11, 12, 12, 13, 13};
 
 void inflateBlock(Bits& in, std::vector<uint8_t>& out, const Huffman& literals, const Huffman& distances) {
@@ -255,7 +255,7 @@ PngImage decodePng(const uint8_t* data, size_t size) {
     static const int passes[7][4] = {{0, 0, 8, 8}, {4, 0, 8, 8}, {0, 4, 4, 8}, {2, 0, 4, 4},
                                      {0, 2, 2, 4}, {1, 0, 2, 2}, {0, 1, 1, 2}};
     static const int whole[1][4] = {{0, 0, 1, 1}};
-    const int(*plan)[4] = interlace ? passes : whole;
+    const int (*plan)[4] = interlace ? passes : whole;
     int planCount = interlace ? 7 : 1;
     size_t at = 0;
     for (int p = 0; p < planCount; ++p) {

@@ -19,15 +19,14 @@ struct Binding {
 };
 
 const std::vector<Binding> firstKeys = {
-    {SDL_SCANCODE_W, KeyUp},    {SDL_SCANCODE_S, KeyDown}, {SDL_SCANCODE_A, KeyLeft},
-    {SDL_SCANCODE_D, KeyRight}, {SDL_SCANCODE_U, KeyX},    {SDL_SCANCODE_I, KeyY},
-    {SDL_SCANCODE_O, KeyZ},     {SDL_SCANCODE_J, KeyA},    {SDL_SCANCODE_K, KeyB},
-    {SDL_SCANCODE_L, KeyC},     {SDL_SCANCODE_RETURN, KeyStart}};
+    {SDL_SCANCODE_W, KeyUp}, {SDL_SCANCODE_S, KeyDown}, {SDL_SCANCODE_A, KeyLeft},      {SDL_SCANCODE_D, KeyRight},
+    {SDL_SCANCODE_U, KeyX},  {SDL_SCANCODE_I, KeyY},    {SDL_SCANCODE_O, KeyZ},         {SDL_SCANCODE_J, KeyA},
+    {SDL_SCANCODE_K, KeyB},  {SDL_SCANCODE_L, KeyC},    {SDL_SCANCODE_RETURN, KeyStart}};
 
 const std::vector<Binding> secondKeys = {
-    {SDL_SCANCODE_UP, KeyUp},       {SDL_SCANCODE_DOWN, KeyDown}, {SDL_SCANCODE_LEFT, KeyLeft},
-    {SDL_SCANCODE_RIGHT, KeyRight}, {SDL_SCANCODE_KP_4, KeyX},    {SDL_SCANCODE_KP_5, KeyY},
-    {SDL_SCANCODE_KP_6, KeyZ},      {SDL_SCANCODE_KP_1, KeyA},    {SDL_SCANCODE_KP_2, KeyB},
+    {SDL_SCANCODE_UP, KeyUp},       {SDL_SCANCODE_DOWN, KeyDown},     {SDL_SCANCODE_LEFT, KeyLeft},
+    {SDL_SCANCODE_RIGHT, KeyRight}, {SDL_SCANCODE_KP_4, KeyX},        {SDL_SCANCODE_KP_5, KeyY},
+    {SDL_SCANCODE_KP_6, KeyZ},      {SDL_SCANCODE_KP_1, KeyA},        {SDL_SCANCODE_KP_2, KeyB},
     {SDL_SCANCODE_KP_3, KeyC},      {SDL_SCANCODE_KP_ENTER, KeyStart}};
 
 uint16_t keyboardFrom(const std::vector<Binding>& bindings) {

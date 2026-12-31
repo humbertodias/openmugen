@@ -20,8 +20,6 @@ inline std::mt19937& randomEngine() {
 inline void seedRandom(uint32_t seed) { randomEngine().seed(seed); }
 
 // A number from 0 to count - 1.
-inline int randomBelow(int count) {
-    return static_cast<int>(randomEngine()() % static_cast<uint32_t>(count));
-}
+inline int randomBelow(int count) { return static_cast<int>(randomEngine()() % static_cast<uint32_t>(count)); }
 
 }

@@ -15,3 +15,14 @@ To build the engine, see [Building and running](docs/building.md). To run and wr
 | `fonts` | Source fonts, see the [credits](fonts/CREDITS.md) |
 | `tools` | Builds the graphics and sound files (needs Python, FFmpeg and ImageMagick) |
 | `tests` | Automated tests |
+
+## Formatting
+
+Code follows `.clang-format`, checked in CI with clang-format 23.1.8. Other versions may format some lines differently. To format before a pull request:
+
+```bash
+pip install clang-format==23.1.8   # or brew install clang-format, if it is that version
+git ls-files 'src/*.cpp' 'src/*.hpp' 'tests/*.cpp' | grep -v '^src/decoders.cpp$' | xargs clang-format -i
+```
+
+Warnings fail the CI build (`-DCMAKE_COMPILE_WARNING_AS_ERROR=ON`); local builds only show them.

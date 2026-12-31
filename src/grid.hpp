@@ -17,7 +17,7 @@ struct SelectGrid {
     double cellW = 27;
     double cellH = 27;
     double gap = 2;
-    double scale = 1; 
+    double scale = 1;
 };
 
 // The motif's grid resized to columns x rows (0 keeps the motif's). It stays centred where the motif put it and

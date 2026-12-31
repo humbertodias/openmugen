@@ -68,9 +68,9 @@ ExprPtr literal(Value v) {
 }
 
 int precedence(const std::string& op) {
-    static const std::map<std::string, int> table = {
-        {"||", 1}, {"^^", 2}, {"&&", 3}, {"|", 4},  {"^", 5},  {"&", 6},  {"=", 7},  {"!=", 7}, {"<", 8},
-        {"<=", 8}, {">", 8},  {">=", 8}, {"+", 9},  {"-", 9},  {"*", 10}, {"/", 10}, {"%", 10}, {"**", 11}};
+    static const std::map<std::string, int> table = {{"||", 1}, {"^^", 2}, {"&&", 3}, {"|", 4},  {"^", 5},  {"&", 6},
+                                                     {"=", 7},  {"!=", 7}, {"<", 8},  {"<=", 8}, {">", 8},  {">=", 8},
+                                                     {"+", 9},  {"-", 9},  {"*", 10}, {"/", 10}, {"%", 10}, {"**", 11}};
     auto it = table.find(op);
     return it == table.end() ? 0 : it->second;
 }
@@ -270,7 +270,7 @@ struct Parser {
         }
         if (id.size() == 1 && std::string("scalnhiu").find(id) != std::string::npos)
             return literal(Value::of(std::toupper(id[0])));
-        static const std::vector<std::string> axes = {"vel", "pos",           "p2dist",     "p2bodydist",
+        static const std::vector<std::string> axes = {"vel",    "pos",        "p2dist",   "p2bodydist",
                                                       "p1dist", "parentdist", "rootdist", "screenpos"};
         if (std::find(axes.begin(), axes.end(), id) != axes.end() && peek().kind == Token::Kind::Name &&
             (peek().text == "x" || peek().text == "y"))
@@ -313,10 +313,8 @@ Value arithmetic(const std::string& op, Value a, Value b) {
 
 Value Expr::eval(Context& context) const {
     switch (kind) {
-        case Kind::Number:
-            return number;
-        case Kind::Text:
-            return Value::of(0);
+        case Kind::Number: return number;
+        case Kind::Text: return Value::of(0);
         case Kind::Unary: {
             Value a = args[0]->eval(context);
             if (op == "-") return {-a.v, a.integer};
@@ -368,8 +366,7 @@ Value Expr::eval(Context& context) const {
             Context* other = context.redirect(op, args.size() > 1 ? &argument : nullptr);
             return other ? args[0]->eval(*other) : Value::of(0);
         }
-        case Kind::Call:
-            break;
+        case Kind::Call: break;
     }
     if (op == "const") return context.constant(args[0]->op);
     if (op == "hitdefattr") return Value::of(context.hitAttr(args[1]->op) == (args[0]->op == "="));

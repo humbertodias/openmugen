@@ -49,8 +49,7 @@ void drawFighter(Video& video, const Fighter& f, double originX, double originY)
 }
 
 void drawExplod(Video& video, const Fighter& owner, const Explod& e, double originX, double originY,
-                const Screenpack* effects, double zoom,
-                int screenWidth) {
+                const Screenpack* effects, double zoom, int screenWidth) {
     const Animation* animation = owner.explodAnimation(e);
     if (!animation || animation->frames.empty()) return;
     Frame frame = animation->sample(e.age);
@@ -137,8 +136,7 @@ void drawCast(Video& video, const Fighter& f, double originX, double originY, do
     look.scaleY = std::fabs(scale) * f.unit();
     look.alpha = alpha;
     if (dark) look.tint = {0, 0, 0, 255};
-    video.draw(*s, originX + f.x + frame->x * f.facing * f.unit(), originY - (f.y + frame->y * f.unit()) * scale,
-               look);
+    video.draw(*s, originX + f.x + frame->x * f.facing * f.unit(), originY - (f.y + frame->y * f.unit()) * scale, look);
 }
 
 void drawBoxes(Video& video, const Fighter& f, double originX, double originY) {
@@ -253,9 +251,8 @@ void drawScene(Video& video, Match& match, const Stage& stage, const Screenpack*
         for (int i = 0; i < 8; ++i) {
             double angle = i * 0.785398;
             video.line(x + static_cast<int>(std::cos(angle) * reach / 2),
-                       y + static_cast<int>(std::sin(angle) * reach / 2),
-                       x + static_cast<int>(std::cos(angle) * reach), y + static_cast<int>(std::sin(angle) * reach),
-                       color, true);
+                       y + static_cast<int>(std::sin(angle) * reach / 2), x + static_cast<int>(std::cos(angle) * reach),
+                       y + static_cast<int>(std::sin(angle) * reach), color, true);
         }
     }
     video.effects = stageFx;
@@ -272,7 +269,8 @@ void drawScene(Video& video, Match& match, const Stage& stage, const Screenpack*
         for (int i = 0; i < 2; ++i) {
             const Fighter& f = match.fighter(i);
             video.text(nullptr, "S " + std::to_string(f.stateNo) + " A " + std::to_string(f.anim),
-                       i == 0 ? widen + 6 : video.width - widen - 6, static_cast<int>(46 / zoom), i == 0 ? 1 : -1, 0, {180, 255, 180, 255});
+                       i == 0 ? widen + 6 : video.width - widen - 6, static_cast<int>(46 / zoom), i == 0 ? 1 : -1, 0,
+                       {180, 255, 180, 255});
         }
     }
 }
