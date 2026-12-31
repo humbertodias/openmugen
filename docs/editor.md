@@ -34,6 +34,8 @@ Open a character's `.def` (`File > Open character`, or on the command line). Its
 | Insert element, Remove element | Add a copy of the element shown after it, or remove it with its own boxes |
 | Add body box, Add attack box | Add a box to the element shown: to the default boxes when it uses them, so to every element sharing them, otherwise to its own, which it gets if it has none |
 | Remove box | Remove the box chosen |
+| Own boxes | Copy the default boxes the element shows into a block of its own, written just before it, to edit them for it alone; the game reads the same boxes until one is changed |
+| Palette | Show the character in another palette: the DEF's `pal1` to `pal12` ACT files, or those an SFF v2 brings, as the game chooses them |
 | Add action, Remove action | Add an action with one element (a number already used is refused), or remove the one shown |
 | Mouse wheel | Zoom |
 | The system's undo and redo keys | Undo, redo (Edit menu) |
@@ -41,11 +43,11 @@ Open a character's `.def` (`File > Open character`, or on the command line). Its
 
 A value that would break the line, such as one with a comma, is refused and the cell goes back. On macOS, `Ctrl` is `Cmd`.
 
-`--action n`, `--tick t` and `--screenshot file.png` open an action at a tick and draw the window to a PNG, then quit, for documentation: `QT_QPA_PLATFORM=offscreen ./build/editor/openmugen-editor data/kfm/kfm.def --action 200 --tick 3 --screenshot shot.png`.
+`--action n`, `--tick t`, `--palette n` and `--screenshot file.png` open an action at a tick in a palette and draw the window to a PNG, then quit, for documentation: `QT_QPA_PLATFORM=offscreen ./build/editor/openmugen-editor data/kfm/kfm.def --action 200 --tick 3 --screenshot shot.png`.
 
 ## What it doesn't do yet
 
-- Giving an element boxes of its own from default ones it shares (a copy to edit apart), and choosing where a new element or action goes.
-- Other palettes than the character's first one, and subtractive blending in the preview (drawn as normal).
+- Choosing where a new element or action goes.
+- Subtractive blending in the preview (drawn as normal).
 - The character's other files: DEF, CNS, CMD, SFF and SND.
 - Linux, Windows and web builds are not tested yet: only macOS with Homebrew's Qt.

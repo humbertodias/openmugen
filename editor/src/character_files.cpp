@@ -26,8 +26,11 @@ CharacterFiles findCharacterFiles(const std::filesystem::path& def) {
         throw std::runtime_error(def.string() + " names no sprite or anim file in [Files]");
     // As Character::load picks palette 1.
     files.palette = toInt(numberAt(splitList(doc.get("info", "pal.defaults").value_or("")), 0, 1));
-    std::filesystem::path act = file("pal" + std::to_string(files.palette));
-    if (!act.empty() && std::filesystem::exists(act)) files.act = act;
+    for (int number = 1; number <= 12; ++number) {
+        std::filesystem::path act = file("pal" + std::to_string(number));
+        if (!act.empty() && std::filesystem::exists(act)) files.acts[number] = act;
+    }
+    if (files.acts.count(files.palette)) files.act = files.acts[files.palette];
     return files;
 }
 

@@ -263,6 +263,24 @@ OM_TEST(air_documents) {
           "air documents remove boxes, renumbering the rest and dropping an emptied block");
     check(blocksAgree(punch) && throws([&] { punch.removeBox(0); }) && throws([&] { punch.setBox(4, {}); }),
           "air documents' box edits keep the engine's reading, and refuse lines that aren't boxes");
+    {
+        om::AirDocument shared = om::AirDocument::parse(
+            "[Begin Action 1]\nClsn2Default: 2\n  Clsn2[0] = -10, 0, 10,-80\n  Clsn2[1] = 0,-90,5,-80 ; head\n"
+            "1,0, 0,0, 2\n1,1, 0,0, 2\n");
+        auto before = shared.action(1)->animation;
+        size_t header = shared.ownBoxes(5, false);
+        auto after = shared.action(1)->animation;
+        check(header == 5 && shared.ini().lines()[5].text == "Clsn2: 2" &&
+                  shared.ini().lines()[6].text == "  Clsn2[0] = -10, 0, 10,-80" &&
+                  shared.ini().lines()[7].text == "  Clsn2[1] = 0,-90,5,-80" && after == before && blocksAgree(shared),
+              "air documents copy the default boxes an element shares into a block of its own, unchanged");
+        auto own = shared.boxBlocks(8);
+        if (!own.empty() && !own[0].boxes.empty()) shared.setBox(own[0].boxes[0], {-20, 0, 20, -80});
+        check(own.size() == 1 && !own[0].isDefault && shared.action(1)->animation.frames[1].body[0].x1 == -20 &&
+                  shared.action(1)->animation.frames[0].body[0].x1 == -10 &&
+                  throws([&] { shared.ownBoxes(8, false); }) && throws([&] { shared.ownBoxes(8, true); }),
+              "air documents edit an element's own copy apart, and refuse one without default boxes to copy");
+    }
     size_t inserted = punch.insertElement(punch.action(200)->elementLines[0], "200,9, 1,2, 3");
     check(punch.action(200)->elementLines[1] == inserted && punch.action(200)->animation.frames[1].number == 9 &&
               punch.action(200)->animation.frames[1].body.size() == 2,
