@@ -1,6 +1,4 @@
 #!/usr/bin/env bash
-# OpenMugen: created in 2004 by Sahin Vardar, revived in 2025 by Humberto Dias.
-# C++20 engine, 2026, by TheVixcho.
 # SPDX-License-Identifier: MIT
 
 # Packages the Windows build, made in an MSYS2 UCRT64 shell, as openmugen-<version>-windows-x86_64.zip, then

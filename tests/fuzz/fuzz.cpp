@@ -1,5 +1,3 @@
-// OpenMugen: created in 2004 by Sahin Vardar, revived in 2025 by Humberto Dias.
-// C++20 engine, 2026, by TheVixcho.
 // SPDX-License-Identifier: MIT
 
 // libFuzzer targets for the readers of files made by others. Built once per target, with OM_FUZZ_<NAME>

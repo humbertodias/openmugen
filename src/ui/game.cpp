@@ -1,5 +1,3 @@
-// OpenMugen: created in 2004 by Sahin Vardar, revived in 2025 by Humberto Dias.
-// C++20 engine, 2026, by TheVixcho.
 // SPDX-License-Identifier: MIT
 
 // The game flow: from screen to screen, into fights and storyboards and back, and the CPU players.
