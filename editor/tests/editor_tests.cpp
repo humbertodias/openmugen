@@ -5,6 +5,7 @@
 
 #include <QAction>
 #include <QApplication>
+#include <QComboBox>
 #include <QListWidget>
 #include <QPushButton>
 #include <QTableWidget>
@@ -163,6 +164,42 @@ private slots:
         QCOMPARE(differentLines(original, om::readFile(folder / "kfm.air")), 1);
         QCOMPARE(last.frames[2].attack.size(), size_t(1));
         QVERIFY(last.frames[2].attack[0] == (om::Box{20, -85, 70, -70}));
+        std::filesystem::remove_all(folder);
+    }
+
+    void choosesPalettesAndOwnBoxes() {
+        std::filesystem::path folder = std::filesystem::temp_directory_path() / "om_editor_kfm_palettes";
+        std::filesystem::remove_all(folder);
+        std::filesystem::copy("data/kfm", folder, std::filesystem::copy_options::recursive);
+        om::editor::MainWindow window;
+        QVERIFY(window.openCharacter(QString::fromStdString((folder / "kfm.def").string())));
+        window.selectAction(0);
+        auto* preview = window.findChild<om::editor::Preview*>();
+        auto* palettes = window.findChild<QComboBox*>("palette");
+        QCOMPARE(palettes->count(), 6);  // pal1 to pal6 of kfm.def
+        QCOMPARE(palettes->currentData().toInt(), 6);  // pal.defaults' first
+
+        // Another palette draws the sprite in other colors.
+        QImage before = preview->grab().toImage();
+        window.choosePalette(3);
+        QCOMPARE(palettes->currentData().toInt(), 3);
+        QVERIFY(preview->grab().toImage() != before);
+
+        // Own boxes: the first element of action 200 gets a copy of the default boxes, which the game reads the same.
+        const std::string original = om::readFile(folder / "kfm.air");
+        const om::AirDocument::Action punch = *om::AirDocument::parse(original).action(200);
+        window.selectAction(200);
+        window.setTick(0);
+        window.findChild<QPushButton*>("ownBoxes")->click();
+        actionWith(window, QKeySequence::Save)->trigger();
+        om::AirDocument saved = om::AirDocument::parse(om::readFile(folder / "kfm.air"));
+        std::optional<om::AirDocument::Action> after = saved.action(200);
+        QVERIFY(after->animation == punch.animation);
+        QVERIFY(!saved.boxBlocks(after->elementLines[0])[0].isDefault);
+        QVERIFY(saved.boxBlocks(after->elementLines[1])[0].isDefault);
+        actionWith(window, QKeySequence::Undo)->trigger();
+        actionWith(window, QKeySequence::Save)->trigger();
+        QCOMPARE(om::readFile(folder / "kfm.air"), original);
         std::filesystem::remove_all(folder);
     }
 

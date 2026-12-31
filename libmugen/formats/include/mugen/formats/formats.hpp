@@ -43,6 +43,8 @@ public:
     const Sprite* find(int group, int number) const;
     size_t size() const { return sprites_.size(); }
     std::shared_ptr<Palette> palette(int index) const;
+    // The palette numbers selectPalette takes: those an SFF v2 brings (group 1), in order.
+    std::vector<int> paletteChoices() const;
 
 private:
     void loadSecond(const std::string& data);

@@ -79,6 +79,10 @@ public:
     // Adds a box to the block the element takes that kind from (so to every element sharing a default one), or
     // to a new block of its own written just before it, keeping the block's count right. Returns its line.
     size_t addBox(size_t elementLine, bool attack, const Box& box);
+    // Copies the default boxes an element takes of that kind into a block of its own, written just before it, so
+    // that they can be edited for it alone; the element's boxes stay the same. Returns the new block's header line.
+    // Throws std::invalid_argument when the element takes no default block of that kind.
+    size_t ownBoxes(size_t elementLine, bool attack);
     // Removes a box, renumbering the block's other boxes and keeping its count right; a block left empty goes.
     // Throws std::invalid_argument for a line that is no element's box.
     void removeBox(size_t boxLine);

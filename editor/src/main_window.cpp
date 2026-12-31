@@ -6,6 +6,7 @@
 #include <QApplication>
 #include <QCheckBox>
 #include <QCloseEvent>
+#include <QComboBox>
 #include <QFileDialog>
 #include <QHBoxLayout>
 #include <QHeaderView>
@@ -92,6 +93,11 @@ void MainWindow::buildUi() {
     boxes_->setChecked(true);
     connect(boxes_, &QCheckBox::toggled, preview_, &Preview::setShowBoxes);
     position_ = new QLabel;
+    palette_ = new QComboBox;
+    palette_->setObjectName("palette");
+    connect(palette_, &QComboBox::activated, this, [this](int index) {
+        if (index >= 0) choosePalette(palette_->itemData(index).toInt());
+    });
     auto button = [this](const QString& text, const char* name, auto slot) {
         auto* made = new QPushButton(text);
         made->setObjectName(name);
@@ -105,6 +111,7 @@ void MainWindow::buildUi() {
     editing->addWidget(button(tr("Add body box"), "addBodyBox", [this] { addBox(false); }));
     editing->addWidget(button(tr("Add attack box"), "addAttackBox", [this] { addBox(true); }));
     editing->addWidget(button(tr("Remove box"), "removeBox", &MainWindow::removeBox));
+    editing->addWidget(button(tr("Own boxes"), "ownBoxes", &MainWindow::ownBoxes));
     editing->addSpacing(12);
     editing->addWidget(button(tr("Add action"), "addAction", &MainWindow::askNewAction));
     editing->addWidget(button(tr("Remove action"), "removeAction", &MainWindow::removeAction));
@@ -115,6 +122,8 @@ void MainWindow::buildUi() {
     controls->addWidget(previous);
     controls->addWidget(next);
     controls->addWidget(boxes_);
+    controls->addWidget(new QLabel(tr("Palette")));
+    controls->addWidget(palette_);
     controls->addStretch();
     controls->addWidget(position_);
 
@@ -176,6 +185,7 @@ bool MainWindow::openCharacter(const QString& def) {
     undo_.clear();
     current_ = -1;
     box_.reset();
+    fillPalettes();
     refresh();
     if (!actions_.empty()) actionList_->setCurrentRow(0);
     statusBar()->showMessage(QString::fromStdString(files_.anim.string()));
@@ -325,7 +335,8 @@ void MainWindow::updatePreview() {
     boxInfo_->setText(
         !box_ ? tr("Click a box to choose it; drag it to move it, or its corner to resize it.")
         : std::any_of(boxes.begin(), boxes.end(), [&](const PreviewBox& b) { return b.line == *box_ && b.isDefault; })
-            ? tr("Default box (dashed): shared by every element without boxes of its own.")
+            ? tr("Default box (dashed): shared by every element without boxes of its own. Own boxes copies them "
+                 "to this element, to edit them for it alone.")
             : tr("This element's own box."));
     position_->setText(tr("Element %1 of %2, tick %3%4")
                            .arg(element)
@@ -445,6 +456,73 @@ void MainWindow::removeBox() {
     box_.reset();
     edit(tr("Remove box"), [&](AirDocument& doc) { doc.removeBox(line); });
     if (element >= 0) setTick(actions_[current_].animation.startOf(element));
+}
+
+void MainWindow::ownBoxes() {
+    int element = currentElement();
+    if (element < 0) return;
+    size_t line = actions_[current_].elementLines[element];
+    // The box chosen, if it is a default one: its kind and place, to choose its copy afterwards.
+    std::optional<std::pair<bool, size_t>> chosen;
+    bool shared = false;
+    for (const auto& block : air_.boxBlocks(line)) {
+        if (!block.isDefault) continue;
+        shared = true;
+        for (size_t i = 0; i < block.boxes.size(); ++i)
+            if (box_ && *box_ == block.boxes[i]) chosen = std::make_pair(block.attack, i);
+    }
+    if (!shared) {
+        statusBar()->showMessage(tr("This element's boxes are its own already"), 6000);
+        return;
+    }
+    size_t moved = line;  // the element's line once the copies are written before it
+    edit(tr("Own boxes"), [&](AirDocument& doc) {
+        for (bool attack : {false, true}) {
+            auto blocks = doc.boxBlocks(moved);
+            if (std::none_of(blocks.begin(), blocks.end(),
+                             [&](const auto& b) { return b.attack == attack && b.isDefault; }))
+                continue;
+            size_t before = doc.ini().lines().size();
+            doc.ownBoxes(moved, attack);
+            moved += doc.ini().lines().size() - before;
+        }
+    });
+    box_.reset();
+    if (chosen)
+        for (const auto& block : air_.boxBlocks(moved))
+            if (block.attack == chosen->first && chosen->second < block.boxes.size())
+                box_ = block.boxes[chosen->second];
+    setTick(actions_[current_].animation.startOf(element));
+}
+
+void MainWindow::fillPalettes() {
+    QSignalBlocker block(palette_);
+    palette_->clear();
+    std::vector<int> numbers;
+    for (const auto& act : files_.acts) numbers.push_back(act.first);
+    for (int choice : sprites_.paletteChoices()) numbers.push_back(choice);
+    std::sort(numbers.begin(), numbers.end());
+    numbers.erase(std::unique(numbers.begin(), numbers.end()), numbers.end());
+    for (int number : numbers) {
+        auto act = files_.acts.find(number);
+        QString name =
+            act != files_.acts.end() ? QString::fromStdString(act->second.filename().string()) : tr("in the SFF");
+        palette_->addItem(tr("%1: %2").arg(number).arg(name), number);
+    }
+    palette_->setCurrentIndex(palette_->findData(files_.palette));
+    palette_->setEnabled(palette_->count() > 1);
+}
+
+void MainWindow::choosePalette(int number) {
+    auto act = files_.acts.find(number);
+    if (act != files_.acts.end()) sprites_.applyPalette(act->second);
+    else sprites_.selectPalette(number);
+    {
+        QSignalBlocker block(palette_);
+        palette_->setCurrentIndex(palette_->findData(number));
+    }
+    images_.clear();
+    updatePreview();
 }
 
 void MainWindow::askNewAction() {

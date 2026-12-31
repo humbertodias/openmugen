@@ -3,6 +3,7 @@
 #pragma once
 
 #include <filesystem>
+#include <map>
 
 namespace om::editor {
 
@@ -13,6 +14,7 @@ struct CharacterFiles {
     std::filesystem::path anim;    // [Files] anim
     std::filesystem::path act;     // the ACT of the first palette, empty when there is none
     int palette = 1;               // the first palette: [Info] pal.defaults' first, or 1
+    std::map<int, std::filesystem::path> acts;  // [Files] pal1 to pal12 that exist
 };
 
 // Throws when the DEF can't be read or names no sprite or anim file.

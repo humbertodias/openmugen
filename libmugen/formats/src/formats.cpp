@@ -288,6 +288,12 @@ std::vector<uint32_t> spriteColors(const Sprite& sprite, const Palette* palette)
     return out;
 }
 
+std::vector<int> SpriteFile::paletteChoices() const {
+    std::vector<int> out;
+    for (const auto& choice : choices_) out.push_back(choice.first);
+    return out;
+}
+
 void SpriteFile::selectPalette(int number) {
     auto it = choices_.find(number);
     if (it == choices_.end()) return;

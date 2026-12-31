@@ -155,6 +155,10 @@ OM_TEST(sprite_colors) {
     check(stand && colors.size() == static_cast<size_t>(stand->width) * stand->height &&
               std::any_of(colors.begin(), colors.end(), [](uint32_t c) { return c >> 24 == 255; }),
           "sprite colors of Kung Fu Man standing");
+    om::SpriteFile v2;
+    v2.load("tests/png/png_sprites.sff");
+    check(kfm.paletteChoices().empty() && !v2.paletteChoices().empty(),
+          "sprite files list the palettes an SFF v2 brings, none for an SFF v1");
 }
 
 // select.def: characters by folder or by DEF path, their stages and the extra stages, in the file's order.

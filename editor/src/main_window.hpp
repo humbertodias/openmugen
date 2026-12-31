@@ -19,6 +19,7 @@
 #include "character_files.hpp"
 
 class QCheckBox;
+class QComboBox;
 class QLabel;
 class QListWidget;
 class QPushButton;
@@ -41,6 +42,7 @@ public:
     bool openCharacter(const QString& def);
     void selectAction(int number);  // the first action of that number, if any
     void addAction(int number);     // a new, empty action, chosen
+    void choosePalette(int number);  // as the game: the DEF's palN ACT, otherwise the SFF's palette number
     void setTick(int tick);
     bool saveScreenshot(const QString& file);
 
@@ -67,6 +69,7 @@ private:
     Preview* preview_ = nullptr;
     QPushButton* play_ = nullptr;
     QCheckBox* boxes_ = nullptr;
+    QComboBox* palette_ = nullptr;
     QLabel* position_ = nullptr;
     QLabel* boxInfo_ = nullptr;
 
@@ -95,6 +98,8 @@ private:
     void removeElement();
     void addBox(bool attack);
     void removeBox();
+    void ownBoxes();
+    void fillPalettes();
     void askNewAction();
     void removeAction();
     int currentElement() const;  // -1 without one

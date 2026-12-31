@@ -329,6 +329,24 @@ size_t AirDocument::addBox(size_t elementLine, bool attack, const Box& box) {
     return added;
 }
 
+size_t AirDocument::ownBoxes(size_t elementLine, bool attack) {
+    for (const BoxBlock& block : boxBlocks(elementLine)) {
+        if (block.attack != attack || !block.isDefault) continue;
+        char kind = attack ? '1' : '2';
+        // Each box as written, with its indent and value, under a key of the new block.
+        std::vector<std::string> boxes;
+        for (size_t i = 0; i < block.boxes.size(); ++i) {
+            const IniDocument::Line& line = ini_.lines()[block.boxes[i]];
+            boxes.push_back(line.text.substr(0, line.contentAt) + "Clsn" + kind + "[" + std::to_string(i) +
+                            "] = " + std::string(line.value()));
+        }
+        size_t header = ini_.insert(elementLine, std::string("Clsn") + kind + ": " + std::to_string(boxes.size()));
+        for (size_t i = 0; i < boxes.size(); ++i) ini_.insert(header + 1 + i, boxes[i]);
+        return header;
+    }
+    throw std::invalid_argument("no default boxes of that kind for the element on line " + std::to_string(elementLine));
+}
+
 void AirDocument::removeBox(size_t boxLine) {
     std::vector<Action> all = actions();
     const Action* action = actionOf(boxLine, all);
