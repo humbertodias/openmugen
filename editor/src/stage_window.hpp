@@ -7,6 +7,7 @@
 #include <QSet>
 #include <QTimer>
 #include <QUndoStack>
+#include <functional>
 #include <string>
 
 #include <mugen/document/stage.hpp>
@@ -60,7 +61,9 @@ private:
 
     void open();
     void askNewLayer();
-    bool maybeSave();
+    // Calls then once the changes, if any, are saved or dropped, as the user chooses; not when they cancel.
+    void whenSaved(std::function<void()> then);
+    bool closing_ = false;  // the user chose to close without saving, or saved
     bool reload(int layer);
     void fillLayerFields();
     void fillStageFields();

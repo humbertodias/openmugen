@@ -111,6 +111,34 @@ private slots:
         std::filesystem::remove_all(folder);
     }
 
+    void asksBeforeDroppingStageChanges() {
+        const std::filesystem::path folder = std::filesystem::temp_directory_path() / "om_editor_stage_close";
+        std::filesystem::remove_all(folder);
+        std::filesystem::copy("data/stages", folder, std::filesystem::copy_options::recursive);
+        const std::string original = om::readFile(folder / "dojo.def");
+        om::editor::StageWindow window;
+        window.show();
+        QVERIFY(window.openStage(QString::fromStdString((folder / "dojo.def").string())));
+        window.addLayer("Fog");
+        // The question doesn't block: Cancel keeps the window, Discard closes it and leaves the file as it was.
+        auto answer = [&](QMessageBox::StandardButton button) {
+            QMessageBox* box = nullptr;
+            for (QWidget* w : QApplication::topLevelWidgets())
+                if (auto* found = qobject_cast<QMessageBox*>(w); found && found->isVisible()) box = found;
+            QVERIFY(box);
+            QVERIFY(box->text().contains("stage"));
+            box->button(button)->click();
+        };
+        QVERIFY(!window.close());
+        answer(QMessageBox::Cancel);
+        QVERIFY(window.isVisible());
+        QVERIFY(!window.close());
+        answer(QMessageBox::Discard);
+        QVERIFY(!window.isVisible());
+        QCOMPARE(om::readFile(folder / "dojo.def"), original);
+        std::filesystem::remove_all(folder);
+    }
+
     void viewsAStage() {
         om::editor::StageWindow window;
         QVERIFY(window.openStage("data/stages/dojo.def"));

@@ -51,6 +51,7 @@ In the browser the page has no access to the user's files:
 - **Open character** asks for a folder: it is copied into the page, and its character's DEF is opened (the one named as its folder, such as `kfm/kfm.def`, otherwise the first DEF with `[Files]` naming an anim).
 - **Save** downloads the files that changed, to put back in the character's folder. Browsers may ask before allowing several downloads at once.
 - Dialogs don't block the page (Qt for WebAssembly can't wait for a dialog there), on the desktop alike.
+- Stages aren't in the browser yet: Open stage is left out there, as a stage would need its folder and sprites uploaded.
 
 Checked in Firefox only, on macOS: opening, editing, the unsaved changes question, saving (the downloaded file has the edit, and only it) and opening an uploaded folder. Not checked in Chrome or Safari; folder upload relies on `webkitdirectory`.
 

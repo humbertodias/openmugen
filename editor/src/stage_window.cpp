@@ -8,12 +8,10 @@
 #include <QFileDialog>
 #include <QFormLayout>
 #include <QHBoxLayout>
-#include <QInputDialog>
 #include <QLabel>
 #include <QLineEdit>
 #include <QListWidget>
 #include <QMenuBar>
-#include <QMessageBox>
 #include <QPushButton>
 #include <QScrollArea>
 #include <QSlider>
@@ -24,6 +22,7 @@
 
 #include <mugen/formats/text.hpp>
 
+#include "dialogs.hpp"
 #include "paths.hpp"
 #include "stage_view.hpp"
 
@@ -219,7 +218,7 @@ bool StageWindow::openStage(const QString& def) {
         updateTitle();
         return true;
     } catch (const std::exception& e) {
-        QMessageBox::warning(this, tr("Open stage"), tr("Can't open %1:\n%2").arg(def, e.what()));
+        warn(this, tr("Open stage"), tr("Can't open %1:\n%2").arg(def, e.what()));
         return false;
     }
 }
@@ -229,7 +228,7 @@ bool StageWindow::reload(int layer) {
     try {
         stage->load(pathOf(def_), document_.text());
     } catch (const std::exception& e) {
-        QMessageBox::warning(this, tr("Stage"), tr("Can't read the stage:\n%1").arg(e.what()));
+        warn(this, tr("Stage"), tr("Can't read the stage:\n%1").arg(e.what()));
         return false;
     }
     const int tick = view_->tick();
@@ -350,8 +349,9 @@ void StageWindow::setText(const std::string& text, int layer) {
 }
 
 void StageWindow::askNewLayer() {
-    const QString name = QInputDialog::getText(this, tr("Add layer"), tr("Name of the new layer:"));
-    if (!name.isEmpty()) addLayer(name);
+    askText(this, tr("Add layer"), tr("Name of the new layer:"), {}, [this](const QString& name) {
+        if (!name.isEmpty()) addLayer(name);
+    });
 }
 
 void StageWindow::addLayer(const QString& name) {
@@ -409,7 +409,7 @@ bool StageWindow::save() {
     try {
         document_.save(pathOf(def_));
     } catch (const std::exception& e) {
-        QMessageBox::warning(this, tr("Save"), e.what());
+        warn(this, tr("Save"), e.what());
         return false;
     }
     saved_ = document_.text();
@@ -419,23 +419,27 @@ bool StageWindow::save() {
     return true;
 }
 
-bool StageWindow::maybeSave() {
-    if (document_.text() == saved_) return true;
-    const auto answer = QMessageBox::question(this, tr("Unsaved changes"), tr("Save the changes to the stage?"),
-                                              QMessageBox::Save | QMessageBox::Discard | QMessageBox::Cancel);
-    if (answer == QMessageBox::Save) return save();
-    return answer == QMessageBox::Discard;
+void StageWindow::whenSaved(std::function<void()> then) {
+    if (document_.text() == saved_) return then();
+    askToSave(this, tr("Save the changes to the stage?"), [this, then = std::move(then)](bool keep) {
+        if (!keep || save()) then();
+    });
 }
 
 void StageWindow::closeEvent(QCloseEvent* event) {
-    if (maybeSave()) event->accept();
-    else event->ignore();
+    if (closing_ || document_.text() == saved_) return event->accept();
+    event->ignore();
+    whenSaved([this] {
+        closing_ = true;
+        close();
+    });
 }
 
 void StageWindow::open() {
-    if (!maybeSave()) return;
-    const QString def = QFileDialog::getOpenFileName(this, tr("Open stage"), {}, tr("Stage (*.def)"));
-    if (!def.isEmpty()) openStage(def);
+    whenSaved([this] {
+        const QString def = QFileDialog::getOpenFileName(this, tr("Open stage"), {}, tr("Stage (*.def)"));
+        if (!def.isEmpty()) openStage(def);
+    });
 }
 
 void StageWindow::moveCamera() { view_->setCamera(cameraX_->value(), cameraY_->value()); }
