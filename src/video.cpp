@@ -22,10 +22,10 @@ const std::map<char, const char*> glyphs = {
     {'O', "010101101101010"}, {'P', "110101110100100"}, {'Q', "010101101110011"}, {'R', "110101110101101"},
     {'S', "011100010001110"}, {'T', "111010010010010"}, {'U', "101101101101111"}, {'V', "101101101101010"},
     {'W', "101101111111101"}, {'X', "101101010101101"}, {'Y', "101101010010010"}, {'Z', "111001010100111"},
-    {'!', "010010010000010"}, {'.', "000000000000010"}, {'-', "000000111000000"},
-    {':', "000010000010000"}, {'/', "001001010100100"}, {'=', "000111000111000"}, {'_', "000000000000111"},
-    {',', "000000000010100"}, {'(', "010100100100010"}, {')', "010001001001010"}, {'%', "101001010100101"},
-    {'+', "000010111010000"}, {'?', "110001010000010"}, {'\'', "010010000000000"}};
+    {'!', "010010010000010"}, {'.', "000000000000010"}, {'-', "000000111000000"}, {':', "000010000010000"},
+    {'/', "001001010100100"}, {'=', "000111000111000"}, {'_', "000000000000111"}, {',', "000000000010100"},
+    {'(', "010100100100010"}, {')', "010001001001010"}, {'%', "101001010100101"}, {'+', "000010111010000"},
+    {'?', "110001010000010"}, {'\'', "010010000000000"}};
 
 }
 
@@ -291,8 +291,7 @@ void Video::layers(const SpriteFile& sprites, const std::vector<Layer>& list, do
         double py = firstY;
         for (int row = 0; row < copiesY && py < height + axisY; ++row, py += stepY) {
             double px = firstX;
-            for (int column = 0; column < copiesX && px < width + axisX; ++column, px += stepX)
-                draw(*s, px, py, look);
+            for (int column = 0; column < copiesX && px < width + axisX; ++column, px += stepX) draw(*s, px, py, look);
         }
         clip(nullptr);
     }
@@ -333,8 +332,8 @@ void Video::fade(double amount) {
     fill(-shift_, 0, width, height, {0, 0, 0, static_cast<Uint8>(std::min(1.0, amount) * 255)});
 }
 
-void Video::text(const Font* font, const std::string& s, int x, int y, int align, int bank, SDL_Color color,
-                 int scale, SDL_Color tint) {
+void Video::text(const Font* font, const std::string& s, int x, int y, int align, int bank, SDL_Color color, int scale,
+                 SDL_Color tint) {
     if (font && font->pages) {
         int total = font->measure(s);
         int at = align > 0 ? x : align < 0 ? x - total : x - total / 2;
@@ -366,8 +365,7 @@ void Video::text(const Font* font, const std::string& s, int x, int y, int align
             }
             SDL_Rect area{at + font->offsetX, y - font->height + 1 + font->offsetY, it->second.width, font->height};
             clip(&area);
-            sprite(font->sheet, area.x - it->second.x, area.y, false, false, Blend::Normal, false, bank,
-                   font->colors);
+            sprite(font->sheet, area.x - it->second.x, area.y, false, false, Blend::Normal, false, bank, font->colors);
             at += it->second.width + font->spacing;
         }
         clip(nullptr);
@@ -449,8 +447,7 @@ void Video::present() {
 
 void Video::screenshot(const std::string& path) {
     SDL_Surface* surface = SDL_CreateRGBSurfaceWithFormatFrom(pixels_.data(), width * detail_, height * detail_, 32,
-                                                             width * detail_ * 4,
-                                                             SDL_PIXELFORMAT_ARGB8888);
+                                                              width * detail_ * 4, SDL_PIXELFORMAT_ARGB8888);
     if (!surface) return;
     SDL_SaveBMP(surface, path.c_str());
     SDL_FreeSurface(surface);

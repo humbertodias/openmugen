@@ -55,7 +55,10 @@ public:
     // The players first (leaders, then partners), then everything else that fights (helpers).
     const std::vector<std::unique_ptr<Fighter>>& entities() const { return entities_; }
     Events events;
-    void useCommonSounds(const SoundFile* sounds) { events.common = sounds; common_ = sounds; }
+    void useCommonSounds(const SoundFile* sounds) {
+        events.common = sounds;
+        common_ = sounds;
+    }
     void useCommonAnimations(const std::map<int, Animation>* animations) {
         events.commonAnimations = animations;
         commonAnimations_ = animations;

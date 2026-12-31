@@ -188,10 +188,8 @@ void SpriteFile::load(const std::filesystem::path& path) {
             size_t at = offset + 32;
             length = std::min(length, data.size() - at);
             decodePcx(in, at, length, sprite);
-            if (!samePalette && length > 896)
-                sprite.palette = trailingPalette(in, at, length);
-            else
-                sprite.palette = previous;
+            if (!samePalette && length > 896) sprite.palette = trailingPalette(in, at, length);
+            else sprite.palette = previous;
             if (sprite.group != 9000 || sprite.number == 0) previous = sprite.palette;
         }
         if (!main) main = sprite.palette;

@@ -255,8 +255,7 @@ void Rounds::draw(Video& video) {
         element(video, "face." + side + ".bg", x, y, tick_);
         element(video, "face." + side + ".bg0", x, y, tick_);
         element(video, "face." + side + ".bg1", x, y, tick_);
-        if (const Sprite* portrait = f.character.sprites.find(9000, 0))
-        {
+        if (const Sprite* portrait = f.character.sprites.find(9000, 0)) {
             Look look;
             look.flipH = fight_.number("face." + side + ".face.facing", 0, 1) < 0;
             double local = video.height / 240.0;
@@ -276,7 +275,8 @@ void Rounds::draw(Video& video) {
         std::string icons = "winicon." + side;
         for (int w = 0; w < wins_[i]; ++w) {
             if (fight_.has(icons + ".pos")) {
-                element(video, icons + ".n", fight_.number(icons + ".pos", 0) + w * fight_.number(icons + ".iconoffset", 0),
+                element(video, icons + ".n",
+                        fight_.number(icons + ".pos", 0) + w * fight_.number(icons + ".iconoffset", 0),
                         fight_.number(icons + ".pos", 1) + w * fight_.number(icons + ".iconoffset", 1), tick_);
                 continue;
             }
@@ -323,15 +323,21 @@ void Rounds::draw(Video& video) {
         int fight = announce + value("round.round.default.displaytime", 60);
         if (tick_ >= announce && tick_ < fight)
             message(video, "round.round.default", tick_ - announce, "Round " + std::to_string(round_), 1);
-        else if (tick_ >= fight && tick_ < fight + 60)
-            message(video, "round.fight", tick_ - fight, "FIGHT!", 1);
+        else if (tick_ >= fight && tick_ < fight + 60) message(video, "round.fight", tick_ - fight, "FIGHT!", 1);
         return;
     }
     bool both = match_.teamDown(0) && match_.teamDown(1);
     bool timeOver = match_.timeLimit > 0 && match_.timer == 0;
     if (overTick_ < value("round.slow.time", 60) + value("round.over.waittime", 45) + value("round.win.time", 60)) {
-        message(video, both ? "round.dko" : timeOver ? "round.to" : "round.ko", overTick_,
-                both ? "DOUBLE K.O." : timeOver ? "TIME OVER" : "K.O.", 1);
+        message(video,
+                both       ? "round.dko"
+                : timeOver ? "round.to"
+                           : "round.ko",
+                overTick_,
+                both       ? "DOUBLE K.O."
+                : timeOver ? "TIME OVER"
+                           : "K.O.",
+                1);
     } else {
         std::string text = "Draw Game";
         if (match_.winner < 2) {

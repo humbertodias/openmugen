@@ -129,7 +129,8 @@ void Screenpack::load(const std::filesystem::path& file) {
     def = file;
     std::filesystem::path base = file.parent_path();
     auto locate = [&](const std::string& name) {
-        for (const auto& folder : {base, base.parent_path() / "font", base.parent_path(), base.parent_path().parent_path() / "font"}) {
+        for (const auto& folder :
+             {base, base.parent_path() / "font", base.parent_path(), base.parent_path().parent_path() / "font"}) {
             std::filesystem::path found = resolveFile(folder, name);
             if (std::filesystem::exists(found)) return found;
         }

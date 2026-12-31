@@ -237,8 +237,7 @@ void Game::beginFight(bool intro, bool nextTurn) {
     static const Stage plain;
     stage_ = &plain;
     if (!stages_.empty()) {
-        if (!nextTurn)
-            arena_ = stageIndex_ > 0 ? stageIndex_ - 1 : randomBelow(static_cast<int>(stages_.size()));
+        if (!nextTurn) arena_ = stageIndex_ > 0 ? stageIndex_ - 1 : randomBelow(static_cast<int>(stages_.size()));
         stage_ = &arena(stages_[arena_]);
     }
     rounds_.reset();
@@ -287,7 +286,8 @@ void Game::drawMatch(Video& video, Match& match, const std::string& stage, int t
     const Stage* where = &plain;
     for (const std::filesystem::path& def : stages_)
         if (def.stem() == stage || def == stage) where = &arena(def);
-    video.resize(canvasHeight() * where->screenWidth / 240, canvasHeight(), settings.hdMod ? detailFor(match, *where) : 1);
+    video.resize(canvasHeight() * where->screenWidth / 240, canvasHeight(),
+                 settings.hdMod ? detailFor(match, *where) : 1);
     video.beginScene(match.zoom, where->screenWidth);
     drawScene(video, match, *where, &fight_, ticks, boxes);
     video.endScene();
@@ -342,8 +342,7 @@ void Game::nextOpponent() {
     cpu.members.clear();
     cpu.turn = 0;
     cpu.life[0] = cpu.life[1] = 0;
-    for (int k = 0; k < cpu.size; ++k)
-        cpu.members.push_back(order_[(rosterAt_ + k) % static_cast<int>(order_.size())]);
+    for (int k = 0; k < cpu.size; ++k) cpu.members.push_back(order_[(rosterAt_ + k) % static_cast<int>(order_.size())]);
     rosterAt_ += cpu.size;
     pick_[1] = cpu.members[0];
     stageIndex_ = 0;
@@ -502,15 +501,9 @@ void Game::step(Keys keys) {
         return;
     }
     switch (screen_) {
-        case Screen::Title:
-            stepTitle(pressed[0] | pressed[1]);
-            break;
-        case Screen::Options:
-            stepOptions(pressed[0] | pressed[1]);
-            break;
-        case Screen::Select:
-            stepSelect(pressed[0], pressed[1]);
-            break;
+        case Screen::Title: stepTitle(pressed[0] | pressed[1]); break;
+        case Screen::Options: stepOptions(pressed[0] | pressed[1]); break;
+        case Screen::Select: stepSelect(pressed[0], pressed[1]); break;
         case Screen::Versus:
             if (ticks_ >= system_.number("vs screen.time", 0, 150) ||
                 (ticks_ > 10 && ((pressed[0] | pressed[1]) & confirm)))
@@ -564,10 +557,10 @@ void Game::stepTitle(uint16_t pressed) {
         });
     } else {
         Mode mode = key == "arcade" || key == "teamarcade" || key == "teamcoop" ? Mode::Arcade
-                    : key == "versus" || key == "teamversus"                ? Mode::Versus
-                    : key == "survival" ? Mode::Survival
-                    : key == "training" ? Mode::Training
-                                        : Mode::Watch;
+                    : key == "versus" || key == "teamversus"                    ? Mode::Versus
+                    : key == "survival"                                         ? Mode::Survival
+                    : key == "training"                                         ? Mode::Training
+                                                                                : Mode::Watch;
         bool team = key.rfind("team", 0) == 0;
         bool coop = key == "teamcoop";
         go([this, mode, team, coop] {
@@ -790,21 +783,11 @@ void Game::draw(Video& video, bool boxes) {
     int wide = fighting ? canvasHeight() * stage_->screenWidth / 240 : canvasWidth();
     video.resize(wide, canvasHeight(), fighting && settings.hdMod ? detailFor(*match_, *stage_) : 1);
     switch (screen_) {
-        case Screen::Title:
-            drawTitle(video);
-            break;
-        case Screen::Story:
-            drawStory(video);
-            break;
-        case Screen::Options:
-            drawOptions(video);
-            break;
-        case Screen::Select:
-            drawSelect(video);
-            break;
-        case Screen::Versus:
-            drawVersus(video);
-            break;
+        case Screen::Title: drawTitle(video); break;
+        case Screen::Story: drawStory(video); break;
+        case Screen::Options: drawOptions(video); break;
+        case Screen::Select: drawSelect(video); break;
+        case Screen::Versus: drawVersus(video); break;
         case Screen::Fight:
             video.beginScene(match_->zoom, stage_->screenWidth);
             drawScene(video, *match_, *stage_, &fight_, ticks_, boxes);
@@ -945,8 +928,7 @@ void Game::drawSelect(Video& video) {
         bool filled = index < static_cast<int>(roster_.size());
         if (!filled && !empties) continue;
         SDL_FPoint at = cell(slot);
-        if (const Sprite* background = sprite("select info.cell.bg.spr", 150, 0))
-            inCell(*background, at);
+        if (const Sprite* background = sprite("select info.cell.bg.spr", 150, 0)) inCell(*background, at);
         if (!filled) continue;
         const Character* c = character(index, 1);
         if (!c) continue;
@@ -965,15 +947,15 @@ void Game::drawSelect(Video& video) {
                          "select info." + who + ".face.scale", p == 1);
             label(video, "select info." + who + ".name.font", c->name,
                   static_cast<int>(system_.number("select info." + who + ".name.offset", 0, p ? 309 : 10)),
-                  static_cast<int>(system_.number("select info." + who + ".name.offset", 1, 162)),
-                  {255, 255, 255, 255}, scale);
+                  static_cast<int>(system_.number("select info." + who + ".name.offset", 1, 162)), {255, 255, 255, 255},
+                  scale);
         }
         if (pick_[p] < first || pick_[p] >= first + page) continue;
         SDL_FPoint at = cell(pick_[p] - first);
         std::string state = chosen_[p] ? ".cursor.done" : ".cursor.active";
         const Sprite* mark = nullptr;
-        auto moving = system_.animations.find(
-            static_cast<int>(system_.number("select info." + who + state + ".anim", 0, -1)));
+        auto moving =
+            system_.animations.find(static_cast<int>(system_.number("select info." + who + state + ".anim", 0, -1)));
         if (moving != system_.animations.end()) {
             Frame frame = moving->second.sample(ticks_);
             mark = system_.sprites.find(frame.group, frame.number);
@@ -981,8 +963,8 @@ void Game::drawSelect(Video& video) {
             mark = sprite("select info." + who + state + ".spr",
                           p ? (chosen_[p] ? 171 : 170) : (chosen_[p] ? 161 : 160), 0);
         }
-        bool blink = p == 1 && !chosen_[1] && system_.number("select info.p2.cursor.blink", 0, 0) != 0 &&
-                     pick_[0] == pick_[1];
+        bool blink =
+            p == 1 && !chosen_[1] && system_.number("select info.p2.cursor.blink", 0, 0) != 0 && pick_[0] == pick_[1];
         if (mark && !(blink && (ticks_ / 6) % 2)) inCell(*mark, at);
     }
     static const int itemOf[] = {0, 1, 7, 8, 5};  // the title menu item of each Mode
@@ -995,8 +977,8 @@ void Game::drawSelect(Video& video) {
           static_cast<int>(system_.number("select info.title.offset", 0, 159)),
           static_cast<int>(system_.number("select info.title.offset", 1, 13)), {255, 255, 255, 255}, 2 * scale);
     if (chosen_[0] && chosen_[1] && !solo()) {
-        std::string value = stageIndex_ == 0 ? "Stage: Random"
-                                             : "Stage " + std::to_string(stageIndex_) + ": " + stageName(stageIndex_);
+        std::string value =
+            stageIndex_ == 0 ? "Stage: Random" : "Stage " + std::to_string(stageIndex_) + ": " + stageName(stageIndex_);
         std::string key = "select info.stage.active.font";
         if (stageDone_) key = "select info.stage.done.font";
         else if ((ticks_ / 2) % 2 && system_.has("select info.stage.active2.font"))
@@ -1072,8 +1054,7 @@ void Game::drawVersus(Video& video) {
         std::string match = system_.text("vs screen.match.text", "Match %i");
         size_t mark = match.find("%i");
         if (mark != std::string::npos) match.replace(mark, 2, std::to_string(opponent_ + 1));
-        label(video, "vs screen.match.font", match,
-              static_cast<int>(system_.number("vs screen.match.offset", 0, 159)),
+        label(video, "vs screen.match.font", match, static_cast<int>(system_.number("vs screen.match.offset", 0, 159)),
               static_cast<int>(system_.number("vs screen.match.offset", 1, 12)), {255, 255, 255, 255}, 2 * scale);
     }
 }

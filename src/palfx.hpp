@@ -11,7 +11,8 @@
 namespace om {
 
 // Per channel of a 0xAARRGGBB colour; the alpha byte is kept.
-template <typename F> uint32_t mapChannels(uint32_t c, F f) {
+template <typename F>
+uint32_t mapChannels(uint32_t c, F f) {
     uint32_t out = c & 0xFF000000u;
     for (int i = 0; i < 3; ++i) {
         int shift = 16 - i * 8;

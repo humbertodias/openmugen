@@ -11,13 +11,13 @@
 #include "fighter_test.hpp"
 #include "grid.hpp"
 #include "match.hpp"
+#include "music.hpp"
 #include "png.hpp"
 #include "random.hpp"
 #include "screenpack.hpp"
 #include "settings.hpp"
 #include "stage.hpp"
 #include "storyboard.hpp"
-#include "music.hpp"
 
 namespace {
 
@@ -72,8 +72,8 @@ std::filesystem::path testerDef(const char* name, const char* cns, const char* a
     std::ifstream original(kfm / "kfm.air");
     std::string animations((std::istreambuf_iterator<char>(original)), std::istreambuf_iterator<char>());
     def += "anim = " + sample((std::string(name) + ".air").c_str(), (animations + "\n" + air).c_str()).string() + "\n";
-    for (const char* entry : {"cmd = kfm.cmd", "cns = kfm.cns", "st = kfm.cns", "sprite = kfm.sff",
-                              "sound = kfm.snd"}) {
+    for (const char* entry :
+         {"cmd = kfm.cmd", "cns = kfm.cns", "st = kfm.cns", "sprite = kfm.sff", "sound = kfm.snd"}) {
         std::string line = entry;
         size_t at = line.find("= ") + 2;
         def += line.substr(0, at) + (kfm / line.substr(at)).string() + "\n";
@@ -230,9 +230,8 @@ int main() {
     for (const std::string& p : kfm.problems) std::printf("problem %s\n", p.c_str());
     // Kung Fu Knee's second hit (state 1056) catches the opponent while it falls from the first, and only
     // while it has juggle points left.
-    om::TestFile juggle = om::loadTestFile(
-        sample("juggle.test",
-               "[setup]\np1 = kfm\np2 = kfm\n[case knee twice]\ninput = 2, 3, 6+a, 5 x25, a\nticks = 120\n"));
+    om::TestFile juggle = om::loadTestFile(sample(
+        "juggle.test", "[setup]\np1 = kfm\np2 = kfm\n[case knee twice]\ninput = 2, 3, 6+a, 5 x25, a\nticks = 120\n"));
     auto knee = [&](bool spent) {
         om::Match fight(kfm, kfm);
         om::CaseRun run(fight, juggle.cases.at(0));
@@ -277,30 +276,31 @@ int main() {
 
     // The simple controllers, from a state added to Kung Fu Man.
     {
-        std::filesystem::path def = testerDef("controllers",
-                                       "[Statedef 9000]\ntype = S\nphysics = S\nctrl = 0\n"
-                                       "[State 9000, 1]\ntype = LifeSet\ntrigger1 = Time = 0\nvalue = 500\n"
-                                       "[State 9000, 2]\ntype = PowerSet\ntrigger1 = Time = 0\nvalue = 1234\n"
-                                       "[State 9000, 3]\ntype = VarRandom\ntrigger1 = Time = 0\nv = 5\nrange = 10,12\n"
-                                       "[State 9000, 4]\ntype = VarRangeSet\ntrigger1 = Time = 0\nfirst = 10\n"
-                                       "last = 12\n"
-                                       "value = 7\n"
-                                       "[State 9000, 5]\ntype = AttackMulSet\ntrigger1 = Time = 0\nvalue = 2\n"
-                                       "[State 9000, 6]\ntype = AngleSet\ntrigger1 = Time = 0\nvalue = 30\n"
-                                       "[State 9000, 7]\ntype = AngleAdd\ntrigger1 = Time = 0\nvalue = 15\n"
-                                       "[State 9000, 8]\ntype = AngleMul\ntrigger1 = Time = 0\nvalue = 2\n"
-                                       "[State 9000, 9]\ntype = AngleDraw\ntrigger1 = 1\nscale = 2,1\n"
-                                       "[State 9000, 10]\ntype = Trans\ntrigger1 = 1\ntrans = add\nalpha = 128,128\n"
-                                       "[State 9000, 11]\ntype = Offset\ntrigger1 = 1\nx = 5\ny = -3\n"
-                                       "[State 9000, 12]\ntype = EnvColor\ntrigger1 = Time = 0\nvalue = 255,0,0\n"
-                                       "time = 10\nunder = 1\n"
-                                       "[State 9000, 13]\ntype = VictoryQuote\ntrigger1 = Time = 0\nvalue = 3\n"
-                                       "[State 9000, 14]\ntype = PlaySnd\ntrigger1 = Time = 0\nvalue = 0,0\n"
-                                       "channel = 1\n"
-                                       "abspan = 160\nvolumescale = 50\n"
-                                       "[State 9000, 15]\ntype = StopSnd\ntrigger1 = Time = 0\nchannel = 1\n"
-                                       "[State 9000, 16]\ntype = MakeDust\ntrigger1 = 1\npos = 10,0\npos2 = -10,0\n"
-                                       "spacing = 3\n");
+        std::filesystem::path def =
+            testerDef("controllers",
+                      "[Statedef 9000]\ntype = S\nphysics = S\nctrl = 0\n"
+                      "[State 9000, 1]\ntype = LifeSet\ntrigger1 = Time = 0\nvalue = 500\n"
+                      "[State 9000, 2]\ntype = PowerSet\ntrigger1 = Time = 0\nvalue = 1234\n"
+                      "[State 9000, 3]\ntype = VarRandom\ntrigger1 = Time = 0\nv = 5\nrange = 10,12\n"
+                      "[State 9000, 4]\ntype = VarRangeSet\ntrigger1 = Time = 0\nfirst = 10\n"
+                      "last = 12\n"
+                      "value = 7\n"
+                      "[State 9000, 5]\ntype = AttackMulSet\ntrigger1 = Time = 0\nvalue = 2\n"
+                      "[State 9000, 6]\ntype = AngleSet\ntrigger1 = Time = 0\nvalue = 30\n"
+                      "[State 9000, 7]\ntype = AngleAdd\ntrigger1 = Time = 0\nvalue = 15\n"
+                      "[State 9000, 8]\ntype = AngleMul\ntrigger1 = Time = 0\nvalue = 2\n"
+                      "[State 9000, 9]\ntype = AngleDraw\ntrigger1 = 1\nscale = 2,1\n"
+                      "[State 9000, 10]\ntype = Trans\ntrigger1 = 1\ntrans = add\nalpha = 128,128\n"
+                      "[State 9000, 11]\ntype = Offset\ntrigger1 = 1\nx = 5\ny = -3\n"
+                      "[State 9000, 12]\ntype = EnvColor\ntrigger1 = Time = 0\nvalue = 255,0,0\n"
+                      "time = 10\nunder = 1\n"
+                      "[State 9000, 13]\ntype = VictoryQuote\ntrigger1 = Time = 0\nvalue = 3\n"
+                      "[State 9000, 14]\ntype = PlaySnd\ntrigger1 = Time = 0\nvalue = 0,0\n"
+                      "channel = 1\n"
+                      "abspan = 160\nvolumescale = 50\n"
+                      "[State 9000, 15]\ntype = StopSnd\ntrigger1 = Time = 0\nchannel = 1\n"
+                      "[State 9000, 16]\ntype = MakeDust\ntrigger1 = 1\npos = 10,0\npos2 = -10,0\n"
+                      "spacing = 3\n");
         om::Character tester;
         tester.load(def, {"data"}, 1);
         om::Match fight(tester, kfm);
@@ -315,8 +315,7 @@ int main() {
                   f.vars[13].toInt() == 0 && f.attackMul == 2 && f.victoryQuote == 3,
               "life, power, variables, attack and victory quote controllers");
         check(f.angle == 90 && f.angleDraw && f.drawScaleX == 2 && f.trans == 'A' && f.transAlpha == 128 &&
-                  f.offsetX == 5 && f.offsetY == -3 && fight.events.envColor.time == 10 &&
-                  fight.events.envColor.under,
+                  f.offsetX == 5 && f.offsetY == -3 && fight.events.envColor.time == 10 && fight.events.envColor.under,
               "drawing controllers");
         check(played, "playsnd channel, abspan and volumescale, then stopsnd");
         bool puffs = fight.sparks.size() == 2 && fight.sparks[0].dust && fight.sparks[0].x == f.x + 10 &&
@@ -332,18 +331,19 @@ int main() {
     // Explods: placed by player 1 or 2, moving, bound, modified, counted and removed.
     {
         om::Character tester;
-        tester.load(testerDef("explods", "[Statedef 9100]\ntype = S\nphysics = S\nctrl = 0\n"
-                                         "[State 9100, moving]\ntype = Explod\ntrigger1 = Time = 0\nanim = 0\n"
-                                         "id = 7\npos = 10,-20\nvel = 1,0\nremovetime = 5\n"
-                                         "[State 9100, bound]\ntype = Explod\ntrigger1 = Time = 0\nanim = 0\n"
-                                         "id = 8\npostype = p2\npos = 0,-50\nbindtime = -1\n"
-                                         "[State 9100, until the end]\ntype = Explod\ntrigger1 = Time = 0\n"
-                                         "anim = 0\nid = 9\n"
-                                         "[State 9100, bigger]\ntype = ModifyExplod\ntrigger1 = Time = 1\nid = 8\n"
-                                         "scale = 2,2\n"
-                                         "[State 9100, count]\ntype = VarSet\ntrigger1 = 1\nv = 1\n"
-                                         "value = NumExplod(7) * 10 + NumExplod\n"
-                                         "[State 9100, remove]\ntype = RemoveExplod\ntrigger1 = Time = 3\nid = 8\n"),
+        tester.load(testerDef("explods",
+                              "[Statedef 9100]\ntype = S\nphysics = S\nctrl = 0\n"
+                              "[State 9100, moving]\ntype = Explod\ntrigger1 = Time = 0\nanim = 0\n"
+                              "id = 7\npos = 10,-20\nvel = 1,0\nremovetime = 5\n"
+                              "[State 9100, bound]\ntype = Explod\ntrigger1 = Time = 0\nanim = 0\n"
+                              "id = 8\npostype = p2\npos = 0,-50\nbindtime = -1\n"
+                              "[State 9100, until the end]\ntype = Explod\ntrigger1 = Time = 0\n"
+                              "anim = 0\nid = 9\n"
+                              "[State 9100, bigger]\ntype = ModifyExplod\ntrigger1 = Time = 1\nid = 8\n"
+                              "scale = 2,2\n"
+                              "[State 9100, count]\ntype = VarSet\ntrigger1 = 1\nv = 1\n"
+                              "value = NumExplod(7) * 10 + NumExplod\n"
+                              "[State 9100, remove]\ntype = RemoveExplod\ntrigger1 = Time = 3\nid = 8\n"),
                     {"data"}, 1);
         om::Match fight(tester, kfm);
         om::Fighter& f = fight.fighter(0);
@@ -381,34 +381,34 @@ int main() {
     // Helpers: made by the player, reached through redirects, bound to their parent, destroyed.
     {
         om::Character tester;
-        tester.load(testerDef("helpers", "[Statedef 9200]\ntype = S\nphysics = S\nctrl = 0\n"
-                                         "[State 9200, make]\ntype = Helper\ntrigger1 = Time = 0\nid = 5\n"
-                                         "stateno = 9201\npos = 30,0\n"
-                                         "[State 9200, count]\ntype = VarSet\ntrigger1 = 1\nv = 1\n"
-                                         "value = NumHelper(5)\n"
-                                         "[State 9200, read]\ntype = VarSet\ntrigger1 = 1\nv = 2\n"
-                                         "value = helper(5), var(7)\n"
-                                         "[State 9200, enemy]\ntype = VarSet\ntrigger1 = 1\nv = 3\n"
-                                         "value = enemy, life\n"
-                                         "[Statedef 9201]\ntype = S\nphysics = N\nctrl = 0\n"
-                                         "[State 9201, own]\ntype = VarSet\ntrigger1 = 1\nv = 7\nvalue = 42\n"
-                                         "[State 9201, parent]\ntype = ParentVarSet\ntrigger1 = Time = 0\nv = 9\n"
-                                         "value = 77\n"
-                                         "[State 9201, root]\ntype = VarSet\ntrigger1 = 1\nv = 8\n"
-                                         "value = (root, ID) * 10 + IsHelper(5)\n"
-                                         "[State 9201, bind]\ntype = BindToParent\ntrigger1 = 1\npos = 0,-40\n"
-                                         "[State 9201, done]\ntype = DestroySelf\ntrigger1 = Time = 5\n"
-                                         "[Statedef 9300]\ntype = S\nphysics = S\nctrl = 0\n"
-                                         "[State 9300, make]\ntype = Helper\ntrigger1 = Time = 0\nid = 6\n"
-                                         "stateno = 200\npostype = p2\npos = 40,0\nfacing = -1\n"),
+        tester.load(testerDef("helpers",
+                              "[Statedef 9200]\ntype = S\nphysics = S\nctrl = 0\n"
+                              "[State 9200, make]\ntype = Helper\ntrigger1 = Time = 0\nid = 5\n"
+                              "stateno = 9201\npos = 30,0\n"
+                              "[State 9200, count]\ntype = VarSet\ntrigger1 = 1\nv = 1\n"
+                              "value = NumHelper(5)\n"
+                              "[State 9200, read]\ntype = VarSet\ntrigger1 = 1\nv = 2\n"
+                              "value = helper(5), var(7)\n"
+                              "[State 9200, enemy]\ntype = VarSet\ntrigger1 = 1\nv = 3\n"
+                              "value = enemy, life\n"
+                              "[Statedef 9201]\ntype = S\nphysics = N\nctrl = 0\n"
+                              "[State 9201, own]\ntype = VarSet\ntrigger1 = 1\nv = 7\nvalue = 42\n"
+                              "[State 9201, parent]\ntype = ParentVarSet\ntrigger1 = Time = 0\nv = 9\n"
+                              "value = 77\n"
+                              "[State 9201, root]\ntype = VarSet\ntrigger1 = 1\nv = 8\n"
+                              "value = (root, ID) * 10 + IsHelper(5)\n"
+                              "[State 9201, bind]\ntype = BindToParent\ntrigger1 = 1\npos = 0,-40\n"
+                              "[State 9201, done]\ntype = DestroySelf\ntrigger1 = Time = 5\n"
+                              "[Statedef 9300]\ntype = S\nphysics = S\nctrl = 0\n"
+                              "[State 9300, make]\ntype = Helper\ntrigger1 = Time = 0\nid = 6\n"
+                              "stateno = 200\npostype = p2\npos = 40,0\nfacing = -1\n"),
                     {"data"}, 1);
         om::Match fight(tester, kfm);
         om::Fighter& f = fight.fighter(0);
         f.changeState(9200, 0);
         fight.step(0, 0);
-        bool made = fight.entities().size() == 3 && fight.entities()[2]->helper &&
-                    fight.entities()[2]->helperId == 5 && fight.entities()[2]->parent == &f &&
-                    fight.entities()[2]->x == f.x + 30;
+        bool made = fight.entities().size() == 3 && fight.entities()[2]->helper && fight.entities()[2]->helperId == 5 &&
+                    fight.entities()[2]->parent == &f && fight.entities()[2]->x == f.x + 30;
         check(made, "helper made at pos from its parent");
         fight.step(0, 0);
         fight.step(0, 0);
@@ -431,21 +431,24 @@ int main() {
 
     // Projectiles: hitting player 2, cancelling each other by projpriority, leaving the screen.
     {
-        const char* fireball = "[Begin Action 9900]\nClsn2Default: 1\n Clsn2[0] = -10,-20, 10, 0\n"
-                               "Clsn1Default: 1\n Clsn1[0] = -10,-20, 10, 0\n0,0, 0,0, 5\n0,0, 0,0, 5\n"
-                               "[Begin Action 9901]\n0,0, 0,0, 3\n";
-        std::string shot = "type = Projectile\ntrigger1 = Time = 0\nprojid = 3\nprojanim = 9900\nprojhitanim = 9901\n"
-                           "offset = 20,-50\nattr = S, SP\ndamage = 40\nhitflag = MAF\n";
+        const char* fireball =
+            "[Begin Action 9900]\nClsn2Default: 1\n Clsn2[0] = -10,-20, 10, 0\n"
+            "Clsn1Default: 1\n Clsn1[0] = -10,-20, 10, 0\n0,0, 0,0, 5\n0,0, 0,0, 5\n"
+            "[Begin Action 9901]\n0,0, 0,0, 3\n";
+        std::string shot =
+            "type = Projectile\ntrigger1 = Time = 0\nprojid = 3\nprojanim = 9900\nprojhitanim = 9901\n"
+            "offset = 20,-50\nattr = S, SP\ndamage = 40\nhitflag = MAF\n";
         std::string states = "[Statedef 9400]\ntype = S\nphysics = S\nctrl = 0\n[State 9400, shot]\n" + shot +
                              "velocity = 6,0\n"
                              "[State 9400, hit]\ntype = VarSet\ntrigger1 = 1\nv = 1\nvalue = ProjHit3 = 1\n"
                              "[State 9400, other id]\ntype = VarSet\ntrigger1 = 1\nv = 2\nvalue = ProjHit4 = 1\n"
                              "[State 9400, time]\ntype = VarSet\ntrigger1 = 1\nv = 3\n"
                              "value = ProjContact = 1, < 100\n"
-                             "[Statedef 9401]\ntype = S\nphysics = S\nctrl = 0\n[State 9401, shot]\n" + shot +
+                             "[Statedef 9401]\ntype = S\nphysics = S\nctrl = 0\n[State 9401, shot]\n" +
+                             shot +
                              "velocity = 6,0\nprojpriority = 2\n"
-                             "[Statedef 9402]\ntype = S\nphysics = S\nctrl = 0\n[State 9402, shot]\n" + shot +
-                             "velocity = -10,0\n";
+                             "[Statedef 9402]\ntype = S\nphysics = S\nctrl = 0\n[State 9402, shot]\n" +
+                             shot + "velocity = -10,0\n";
         om::Character shooter;
         shooter.load(testerDef("projectiles", states.c_str(), fireball), {"data"}, 1);
         om::Match fight(shooter, shooter);
@@ -474,8 +477,9 @@ int main() {
 
     // Target controllers, ReversalDef and HitOverride, with a reach of 50 pixels in front.
     {
-        const char* reach = "[Begin Action 9902]\nClsn2Default: 1\n Clsn2[0] = -10,-60, 10, 0\n"
-                            "Clsn1Default: 1\n Clsn1[0] = 0,-60, 50, 0\n0,0, 0,0, 5\n0,0, 0,0, 5\n";
+        const char* reach =
+            "[Begin Action 9902]\nClsn2Default: 1\n Clsn2[0] = -10,-60, 10, 0\n"
+            "Clsn1Default: 1\n Clsn1[0] = 0,-60, 50, 0\n0,0, 0,0, 5\n0,0, 0,0, 5\n";
         const char* states =
             "[Statedef 9500]\ntype = S\nphysics = N\nctrl = 0\nanim = 9902\n"
             "[State 9500, hit]\ntype = HitDef\ntrigger1 = Time = 0\nattr = S, NA\ndamage = 10\npausetime = 0,30\n"
@@ -512,9 +516,9 @@ int main() {
         check(!f.target, "targetdrop");
         start(9600);
         fight.step(0, 0);
-        check(other.stateNo == 9601 && other.life == 1000 && f.moveReversed && other.target == &f &&
-                  other.hitPause == 4,
-              "reversaldef turns the attack back");
+        check(
+            other.stateNo == 9601 && other.life == 1000 && f.moveReversed && other.target == &f && other.hitPause == 4,
+            "reversaldef turns the attack back");
         start(9700);
         fight.step(0, 0);
         fight.step(0, 0);
@@ -524,12 +528,13 @@ int main() {
 
     // AILevel: a character reading it has its own AI; a CPU player's level reaches its helpers.
     {
-        const char* states = "[Statedef -1]\n[State -1, ai]\ntype = ChangeState\ntrigger1 = AILevel >= 3\n"
-                             "trigger1 = StateNo = 0\nvalue = 9800\n"
-                             "[Statedef 9800]\ntype = S\nphysics = S\nctrl = 0\n"
-                             "[State 9800, helper]\ntype = Helper\ntrigger1 = Time = 0\nstateno = 9801\n"
-                             "[Statedef 9801]\ntype = S\nphysics = N\nctrl = 0\n"
-                             "[State 9801, level]\ntype = ParentVarSet\ntrigger1 = 1\nv = 4\nvalue = AILevel\n";
+        const char* states =
+            "[Statedef -1]\n[State -1, ai]\ntype = ChangeState\ntrigger1 = AILevel >= 3\n"
+            "trigger1 = StateNo = 0\nvalue = 9800\n"
+            "[Statedef 9800]\ntype = S\nphysics = S\nctrl = 0\n"
+            "[State 9800, helper]\ntype = Helper\ntrigger1 = Time = 0\nstateno = 9801\n"
+            "[Statedef 9801]\ntype = S\nphysics = N\nctrl = 0\n"
+            "[State 9801, level]\ntype = ParentVarSet\ntrigger1 = 1\nv = 4\nvalue = AILevel\n";
         om::Character smart;
         smart.load(testerDef("ai", states), {"data"}, 1);
         om::Character kfm;
@@ -566,8 +571,7 @@ int main() {
               "options and keys saved and loaded");
         bool kept = text.find("; my install\nmugen = \"/games/mugen\"\n") == 0 &&
                     text.find("[Other]\nkeep = 1") != std::string::npos;
-        check(kept && text.find("[Options]") == text.rfind("[Options]"),
-              "saving keeps the rest of the file");
+        check(kept && text.find("[Options]") == text.rfind("[Options]"), "saving keeps the rest of the file");
         std::filesystem::path sized = sample("roster.cfg", "");
         saved.selectColumns = 8;
         saved.selectRows = 4;
@@ -590,11 +594,12 @@ int main() {
 
     // Simul: a partner per team, opponents by distance, a team loses when all its players are down.
     {
-        const char* states = "[Statedef 9900]\ntype = S\nphysics = S\nctrl = 0\n"
-                             "[State 9900, count]\ntype = VarSet\ntrigger1 = 1\nv = 1\n"
-                             "value = NumPartner * 10 + NumEnemy\n"
-                             "[State 9900, partner]\ntype = VarSet\ntrigger1 = 1\nv = 2\nvalue = partner, ID\n"
-                             "[State 9900, second enemy]\ntype = VarSet\ntrigger1 = 1\nv = 3\nvalue = enemy(1), ID\n";
+        const char* states =
+            "[Statedef 9900]\ntype = S\nphysics = S\nctrl = 0\n"
+            "[State 9900, count]\ntype = VarSet\ntrigger1 = 1\nv = 1\n"
+            "value = NumPartner * 10 + NumEnemy\n"
+            "[State 9900, partner]\ntype = VarSet\ntrigger1 = 1\nv = 2\nvalue = partner, ID\n"
+            "[State 9900, second enemy]\ntype = VarSet\ntrigger1 = 1\nv = 3\nvalue = enemy(1), ID\n";
         om::Character team;
         team.load(testerDef("simul", states), {"data"}, 1);
         om::Match fight(team, team);
@@ -653,25 +658,30 @@ int main() {
         check(i4.indexed && every(13, 9, [&](int x, int y) { return i4.indices[y * 13 + x] == (x + y) % 16; }),
               "PNG: 4-bit palette, stored blocks");
         om::PngImage g16 = png("gray16.png");
-        check(!g16.indexed && every(11, 7, [&](int x, int y) {
-                  int v = ((x * 5000 + y * 300) % 65536) >> 8;
-                  return g16.rgba[y * 11 + x] == argb(255, v, v, v);
-              }),
+        check(!g16.indexed && every(11, 7,
+                                    [&](int x, int y) {
+                                        int v = ((x * 5000 + y * 300) % 65536) >> 8;
+                                        return g16.rgba[y * 11 + x] == argb(255, v, v, v);
+                                    }),
               "PNG: 16-bit gray, fixed Huffman");
         om::PngImage rgb = png("rgb.png");
-        check(every(19, 17, [&](int x, int y) {
-                  return rgb.rgba[y * 19 + x] == argb(255, x * 13 % 256, y * 15 % 256, (x * y) % 256);
-              }),
+        check(every(19, 17,
+                    [&](int x, int y) {
+                        return rgb.rgba[y * 19 + x] == argb(255, x * 13 % 256, y * 15 % 256, (x * y) % 256);
+                    }),
               "PNG: RGB with every filter");
         om::PngImage rgba = png("rgba.png");
-        check(every(33, 21, [&](int x, int y) {
-                  return rgba.rgba[y * 33 + x] == argb(x * 40 % 256, x * 7 % 256, y * 11 % 256, (x + y) % 256);
-              }),
+        check(every(33, 21,
+                    [&](int x, int y) {
+                        return rgba.rgba[y * 33 + x] == argb(x * 40 % 256, x * 7 % 256, y * 11 % 256, (x + y) % 256);
+                    }),
               "PNG: RGBA");
         om::PngImage laced = png("interlaced.png");
-        check(laced.width == 21 && every(21, 19, [&](int x, int y) {
-                  return laced.rgba[y * 21 + x] == argb(255, x * 7 % 256, y * 11 % 256, (x + y) % 256);
-              }),
+        check(laced.width == 21 && every(21, 19,
+                                         [&](int x, int y) {
+                                             return laced.rgba[y * 21 + x] ==
+                                                    argb(255, x * 7 % 256, y * 11 % 256, (x + y) % 256);
+                                         }),
               "PNG: Adam7 interlacing");
         std::string broken = om::readFile("tests/png/rgba.png");
         broken.resize(broken.size() - 40);
@@ -753,8 +763,8 @@ int main() {
             const om::Fighter& a = big.fighter(0);
             const om::Fighter& b = half.fighter(0);
             highest = std::min(highest, b.y);
-            same = same && a.stateNo == b.stateNo && std::fabs((a.x - big.bounds.startLeft) * 0.5 -
-                                                               (b.x - half.bounds.startLeft)) < 1e-6 &&
+            same = same && a.stateNo == b.stateNo &&
+                   std::fabs((a.x - big.bounds.startLeft) * 0.5 - (b.x - half.bounds.startLeft)) < 1e-6 &&
                    std::fabs(a.y * 0.5 - b.y) < 1e-6;
         }
         check(same && highest < -20, "a 640x480 character walks and jumps at half the size");
@@ -800,8 +810,8 @@ int main() {
         intro.load(kfm.intro);
         const auto& scenes = intro.scenes;
         check(scenes.size() == 5 && scenes[1].clearColor == std::array<int, 3>{255, 255, 255} &&
-                  scenes[4].layers.size() == 3 && scenes[4].layers[1].x == 160 + 53 &&
-                  scenes[4].layers[1].y == 85 && scenes[4].endTime == 600 && intro.sprites.find(40, 0),
+                  scenes[4].layers.size() == 3 && scenes[4].layers[1].x == 160 + 53 && scenes[4].layers[1].y == 85 &&
+                  scenes[4].endTime == 600 && intro.sprites.find(40, 0),
               "storyboard scenes, layers and sprites load, clearcolor and layerall.pos carry over");
         om::StoryPlayer player(intro);
         std::array<int, 3> color{};
@@ -865,8 +875,8 @@ int main() {
         stage.load(dir / "stages" / "s.def");
         std::filesystem::path theme = dir / "sound" / "Theme.ogg";
         bool found = !stage.music.file.empty() && std::filesystem::equivalent(stage.music.file, theme);
-        check(found && std::fabs(stage.music.volume - 0.8) < 1e-9 &&
-                  stage.music.loopStart == 100 && stage.music.loopEnd == -1 && stage.music.loop,
+        check(found && std::fabs(stage.music.volume - 0.8) < 1e-9 && stage.music.loopStart == 100 &&
+                  stage.music.loopEnd == -1 && stage.music.loop,
               "stage music is found in the MUGEN folder, case aside");
         std::ofstream(dir / "story.def", std::ios::binary)
             << "[SceneDef]\n[Scene 0]\nbgm = sound/theme.ogg\nbgm.loop = 1\nend.time = 5\n[Scene 1]\nend.time = 5\n"
@@ -905,7 +915,8 @@ int main() {
                 if dofile or load or io or os then self:varSet{ v = 4, value = 1 } end
                 while true do end
             end
-        )lua").generic_string());
+        )lua")
+                                                             .generic_string());
         om::Character scripted;
         scripted.load(sample("lua.def", def.c_str()), {"data"}, 1);
         om::Match fight(scripted, scripted);
@@ -914,8 +925,7 @@ int main() {
         fight.step(0, 0);
         check(p1.stateNo == 9500 && p1.vars[1].toInt() == 7 && p1.x > start && p1.vx == 8, "a Lua state runs");
         for (int i = 0; i < 4; ++i) fight.step(0, 0);
-        check(p1.stateNo == 9501 && p1.vars[2].toInt() == 1 && p1.vars[3].toInt() == 0,
-              "leaving a Lua state ends it");
+        check(p1.stateNo == 9501 && p1.vars[2].toInt() == 1 && p1.vars[3].toInt() == 0, "leaving a Lua state ends it");
         check(p1.vars[4].toInt() == 0 && !p1.unsupported.empty(), "scripts are sandboxed and cannot hang");
     }
 #endif

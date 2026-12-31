@@ -24,8 +24,7 @@ std::string upper(std::string s) {
 
 }
 
-TestPlayer::TestPlayer(const std::filesystem::path& file, const Settings& settings, const std::string& stage,
-                       bool fast)
+TestPlayer::TestPlayer(const std::filesystem::path& file, const Settings& settings, const std::string& stage, bool fast)
     : file_(loadTestFile(file)), stage_(stage), fast_(fast) {
     first_.load(testCharacter(settings.engineData, file_.p1), {settings.engineData}, 1);
     second_.load(testCharacter(settings.engineData, file_.p2), {settings.engineData}, 2);

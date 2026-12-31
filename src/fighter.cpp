@@ -780,8 +780,7 @@ void Fighter::execute(const Controller& c) {
                 store(map, std::atoi(key.c_str() + open + 1), p.second.values[0]->eval(*this));
             } else if (key == "v" || key == "fv" || key == "sysvar") {
                 auto& map = key == "fv" ? fvars : key == "sysvar" ? sysvars : vars;
-                store(map, p.second.values[0]->eval(*this).toInt(),
-                      {number(c, "value", 0, 0), key != "fv"});
+                store(map, p.second.values[0]->eval(*this).toInt(), {number(c, "value", 0, 0), key != "fv"});
             }
         }
     } else if (type == "nothitby" || type == "hitby") {
@@ -902,8 +901,8 @@ void Fighter::execute(const Controller& c) {
                 } else {
                     // Screen pixels: x from the named edge, toward the fighter's facing for front and back.
                     double width = boundRight - boundLeft;
-                    bool rightEdge = where == "right" || (where == "front" && facing > 0) ||
-                                     (where == "back" && facing < 0);
+                    bool rightEdge =
+                        where == "right" || (where == "front" && facing > 0) || (where == "back" && facing < 0);
                     e.screen = true;
                     bool relative = where == "front" || where == "back";
                     e.facing = relative ? facing * side : side;
@@ -1088,7 +1087,7 @@ void Fighter::execute(const Controller& c) {
     } else if (type == "varrandom") {
         size_t given = has("range") ? splitList(text(c, "range")).size() : 0;
         int low = given >= 2 ? static_cast<int>(number(c, "range", 0, 0)) : 0;
-        int high = given >= 2 ? static_cast<int>(number(c, "range", 1, 1000))
+        int high = given >= 2   ? static_cast<int>(number(c, "range", 1, 1000))
                    : given == 1 ? static_cast<int>(number(c, "range", 0, 1000))
                                 : 1000;
         if (high < low) std::swap(low, high);

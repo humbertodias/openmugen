@@ -11,7 +11,7 @@
 namespace om {
 
 // The keys a player binds, in the order the key configuration screen lists them.
-constexpr std::array<const char*, 11> keyActions = {"Up", "Down", "Left", "Right", "A", "B",
+constexpr std::array<const char*, 11> keyActions = {"Up", "Down", "Left", "Right", "A",    "B",
                                                     "C",  "X",    "Y",    "Z",     "Start"};
 using KeyNames = std::array<std::string, keyActions.size()>;  // SDL scancode names; empty: the default
 
