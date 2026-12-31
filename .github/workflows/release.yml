@@ -93,16 +93,9 @@ jobs:
           ctest --test-dir build --output-on-failure
 
       - name: Package
-        run: |
-          package=openmugen-$TAG-windows-x86_64
-          mkdir -p $package
-          cp build/openmugen.exe LICENSE README.md CREDITS.md $package/
-          cp -r data $package/
-          # The executable needs the MinGW and SDL2 DLLs next to it.
-          for dll in $(ldd build/openmugen.exe | sed -n 's/.*=> \(\/ucrt64\/bin\/[^ ]*\.dll\).*/\1/p'); do
-            cp "$dll" $package/
-          done
-          zip -r $package.zip $package
+        # Also starts the packaged game: a hung start (an error dialog) fails the job instead of blocking it.
+        timeout-minutes: 10
+        run: tools/package_windows.sh $TAG
 
       - uses: actions/upload-artifact@v7
         with:
