@@ -45,3 +45,11 @@ A value that would break the line, such as one with a comma, is refused and the 
 - Other palettes than the character's first one, and subtractive blending in the preview (drawn as normal).
 - The character's other files: DEF, CNS, CMD, SFF and SND.
 - Linux, Windows and web builds are not tested yet: only macOS with Homebrew's Qt.
+
+## In the game
+
+The title menu's **Editor** lists the roster. Choose a character to change its name, author, description, life, power, attack, defence, width and height (percent), then **Save**. The first save keeps the original `.def` and `.cns` as `.bak`.
+
+**Open full editor** starts `openmugen-editor` on that character, when it was built with `-DOM_EDITOR=ON`.
+
+The language of the menus is in **Options > Language** (English or Spanish).
