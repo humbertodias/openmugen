@@ -3,6 +3,7 @@
 # libmugen: everything MUGEN without SDL, in layers that each depend only on the ones before:
 #   formats  the files: DEF/INI text, SFF, PCX, PNG, ACT, AIR, SND, FNT, and which music to play (MusicCue)
 #   music    decoding WAV, MP3 and Ogg music, with the decoders in third_party
+#   document DEF, CNS, CMD and AIR text kept as written, to edit and save (for editors)
 #   game     the fight: expressions, commands, characters, fighters, match, stages
 #   screens  screenpack (system.def, fight.def), storyboards and select.def
 #   testing  the scripted fighter tests (.test files)
@@ -29,6 +30,11 @@ mugen_layer(music
 target_link_libraries(mugen_music PUBLIC mugen::formats)
 # The third-party decoders are kept as they come: their warnings are not ours.
 set_source_files_properties(music/src/decoders.cpp PROPERTIES COMPILE_OPTIONS -w)
+
+# For tools that edit files: the game reads them through formats.
+mugen_layer(document
+    document/src/ini.cpp)
+target_link_libraries(mugen_document PUBLIC mugen::formats)
 
 mugen_layer(game
     game/src/expr.cpp
@@ -60,4 +66,4 @@ target_link_libraries(mugen_testing PUBLIC mugen::game)
 
 add_library(mugen INTERFACE)
 add_library(mugen::mugen ALIAS mugen)
-target_link_libraries(mugen INTERFACE mugen::formats mugen::music mugen::game mugen::screens)
+target_link_libraries(mugen INTERFACE mugen::formats mugen::music mugen::document mugen::game mugen::screens)

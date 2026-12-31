@@ -35,6 +35,7 @@
 - CI runs the tests with sanitizers, fails on warnings and checks the formatting; the unit tests run as one ctest per area.
 - Sources grouped in `src/formats`, `src/game`, `src/ui` and `src/platform`, with an [architecture](docs/architecture.md) page and contribution guidelines.
 - The engine without SDL is libmugen (`libmugen/`), in layers (formats, game, screens, testing) that each build as a library and include as `<mugen/<layer>/<name>.hpp>`, for tools such as editors to reuse. The game's screens and SDL code stay in `src/app` and `src/platform`. Music decoding is a layer of its own, so the game and the screens build without the decoders, and the FNT and `select.def` readers are in the library.
+- libmugen's `IniDocument` (`mugen::document`) keeps a DEF, CNS, CMD or AIR file as written, for editors: saving gives it back byte for byte, comments, case, spacing and line ends included, and setting a value changes only that value.
 - [Discord server](https://discord.gg/tBuKzrvBux) for the community.
 
 ## 2025, revival (Humberto Dias)
