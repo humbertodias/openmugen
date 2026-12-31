@@ -1,0 +1,242 @@
+// OpenMugen: created in 2004 by Sahin Vardar, revived in 2025 by Humberto Dias.
+// C++20 engine, 2026, by TheVixcho.
+// SPDX-License-Identifier: MIT
+
+#include <stdexcept>
+
+#include "command.hpp"
+#include "expr.hpp"
+#include "formats.hpp"
+#include "grid.hpp"
+#include "harness.hpp"
+#include "palfx.hpp"
+#include "png.hpp"
+#include "random.hpp"
+#include "screenpack.hpp"
+#include "settings.hpp"
+#include "text.hpp"
+
+namespace {
+
+struct Fake : om::Context {
+    int time = 7;
+    Fake* other = nullptr;  // where "parent," and "helper(n)," lead; "root," leads nowhere
+    double argument = -1;
+    om::Context* redirect(const std::string& name, const om::Value* arg) override {
+        argument = arg ? arg->v : -1;
+        return name == "parent" || name == "helper" ? other : nullptr;
+    }
+    om::Value trigger(const std::string& name, const std::vector<om::Value>& args) override {
+        if (name == "time") return om::Value::of(time);
+        if (name == "statetype") return om::Value::of(static_cast<int>('S'));
+        if (name == "animelemtime") return om::Value::of(args[0].toInt() == 3 ? 0 : -5);
+        if (name == "vel.x") return om::Value::real(2.5);
+        return om::Value::of(0);
+    }
+    bool command(const std::string& name) override { return name == "holdfwd"; }
+    om::Value constant(const std::string&) override { return om::Value::real(1.5); }
+};
+
+Fake* lastFake = nullptr;
+
+double eval(const char* source) {
+    static Fake other;
+    other.time = 99;
+    static Fake fake;
+    fake = Fake{};
+    fake.other = &other;
+    lastFake = &fake;
+    return om::compile(source)->eval(fake).v;
+}
+
+}
+
+// The seeded random numbers behind VarRandom, the CPU and --seed.
+OM_TEST(random) {
+    om::seedRandom(42);
+    int first[3] = {om::randomBelow(1000), om::randomBelow(1000), om::randomBelow(1000)};
+    om::seedRandom(42);
+    bool same = true;
+    for (int n : first) same = same && om::randomBelow(1000) == n;
+    check(same, "same seed repeats the random sequence");
+    bool inRange = true;
+    for (int i = 0; i < 1000; ++i) inRange = inRange && om::randomBelow(4) >= 0 && om::randomBelow(4) < 4;
+    check(inRange, "random numbers stay in range");
+}
+
+// CNS expressions, evaluated against a fake fighter.
+OM_TEST(expressions) {
+    check(eval("1 + 2 * 3") == 7, "operator precedence");
+    check(eval("7 / 2") == 3, "integer division");
+    check(eval("7 / 2.0") == 3.5, "float division");
+    check(eval("time = [5,9]") == 1, "inclusive range");
+    check(eval("time = (7,9]") == 0, "exclusive range");
+    check(eval("(time = 7) && statetype = S") == 1, "state letters");
+    check(eval("statetype != A") == 1, "state letter inequality");
+    check(eval("command = \"holdfwd\" && command != \"holdback\"") == 1, "command triggers");
+    check(eval("animelem = 3") == 1, "animelem");
+    check(eval("animelem = 4, >= 0") == 0, "animelem with operator");
+    check(eval("vel x > 2 && const(velocity.walk.fwd.x) = 1.5") == 1, "axis selector and const");
+    check(eval("ifelse(time < 0, 1, -2)") == -2, "ifelse");
+    check(eval("parent, time") == 99, "redirect");
+    check(eval("parent, time = 99 && time = 7") == 1, "a redirect covers only the trigger after it");
+    check(eval("helper(1200), time + 1") == 100 && lastFake->argument == 1200, "redirect with an argument");
+    check(eval("root, time") == 0, "a redirect that leads nowhere gives 0");
+    check(eval("ifelse(parent, time = 99, 1, 2)") == 1, "redirect inside a function call");
+}
+
+// CMD motions read from the input history.
+OM_TEST(commands) {
+    om::Command motion = om::parseCommand("qcf", "~D, DF, F, x", 15, 1);
+    om::InputHistory history;
+    for (uint16_t keys : {om::KeyDown, om::KeyDown, static_cast<om::Key>(om::KeyDown | om::KeyRight), om::KeyRight})
+        history.push(keys, 1);
+    history.push(om::KeyRight | om::KeyX, 1);
+    check(history.matches(motion), "quarter circle forward");
+    history.clear();
+    for (uint16_t keys : {om::KeyDown, om::KeyRight}) history.push(keys, 1);
+    check(!history.matches(motion), "incomplete motion is rejected");
+}
+
+// PalFX color arithmetic.
+OM_TEST(palfx) {
+    om::PalFx tint;
+    tint.time = 5;
+    tint.add[0] = 32;
+    tint.mul[2] = 128;
+    check(tint.apply(0xFF102030u) == 0xFF302018u, "palfx adds, then multiplies by mul / 256");
+    tint = {};
+    tint.color = 0;
+    check(tint.apply(0xFFFF0000u) == 0xFF4C4C4Cu, "palfx color 0 grays");
+    tint = {};
+    tint.invert = true;
+    check(tint.apply(0xFF0000FFu) == 0xFFFFFF00u && !tint.active(), "palfx invertall, inactive without time");
+}
+
+// Screenpack values read from a DEF.
+OM_TEST(screenpack) {
+    om::Screenpack pack;
+    pack.load(sample("om_fight.def", "[Lifebar]\np1.range.x = 0,-127\n"));
+    check(pack.number("lifebar.p1.range.x", 1) == -127, "screenpack values");
+}
+
+// Saved options: read back as written, the rest of openmugen.cfg kept, bad values clamped.
+OM_TEST(options) {
+    // Written with \r\n line ends, as on Windows, which saving turns into \n.
+    std::filesystem::path config = std::filesystem::temp_directory_path() / "options.cfg";
+    std::ofstream(config, std::ios::binary) << "; my install\r\nmugen = \"/games/mugen\"\r\n"
+                                               "[Options]\r\nvolume = 10\r\n[Other]\r\nkeep = 1\r\n";
+    om::Settings saved;
+    om::loadOptions(saved, config);
+    check(saved.volume == 10 && saved.rounds == 2, "options load, missing ones keep their default");
+    saved.difficulty = 7;
+    saved.roundSeconds = 0;
+    saved.keys[1][4] = "Keypad 7";
+    saved.keys[0][10] = ";";
+    om::saveOptions(saved, config);
+    om::Settings loaded;
+    loaded.volume = 55;
+    om::loadOptions(loaded, config);
+    std::string text = om::readFile(config);
+    check(loaded.difficulty == 7 && loaded.roundSeconds == 0 && loaded.volume == 10 &&
+              loaded.keys[1][4] == "Keypad 7" && loaded.keys[0][10] == ";" && loaded.keys[0][0].empty(),
+          "options and keys saved and loaded");
+    bool kept = text.find("; my install\nmugen = \"/games/mugen\"\n") == 0 &&
+                text.find("[Other]\nkeep = 1") != std::string::npos;
+    check(kept && text.find("[Options]") == text.rfind("[Options]"), "saving keeps the rest of the file");
+    std::filesystem::path sized = sample("roster.cfg", "");
+    saved.selectColumns = 8;
+    saved.selectRows = 4;
+    om::saveOptions(saved, sized);
+    om::Settings grid;
+    om::loadOptions(grid, sized);
+    check(grid.selectColumns == 8 && grid.selectRows == 4, "the roster size is saved and loaded");
+    om::SelectGrid motif;
+    om::SelectGrid same = om::resizeGrid(motif, 0, 0, 320);
+    om::SelectGrid big = om::resizeGrid(motif, 12, 6, 320);
+    check(same.columns == 5 && same.rows == 2 && same.x == 90 && same.scale == 1, "the motif's roster grid by default");
+    check(big.columns == 12 && big.rows == 6 && big.x >= 0 && big.x + 12 * big.cellW + 11 * big.gap <= 320 &&
+              big.y + 6 * big.cellH + 5 * big.gap <= 170 + 56 + 0.001,
+          "a bigger roster grid shrinks to fit");
+    om::Settings wild;
+    om::loadOptions(wild, sample("wild.cfg", "[options]\ndifficulty = 40\nrounds = -2\n"));
+    check(wild.difficulty == 8 && wild.rounds == 1, "options out of range are clamped");
+}
+
+// PNG: every color type and depth MUGEN content uses, all filters, stored, fixed and dynamic Huffman
+// blocks and Adam7 interlacing; tests/png holds the files, made with Python's zlib.
+OM_TEST(png) {
+    auto png = [](const char* name) { return om::decodePng(om::readFile(std::string("tests/png/") + name)); };
+    auto every = [](int w, int h, auto test) {
+        for (int y = 0; y < h; ++y)
+            for (int x = 0; x < w; ++x)
+                if (!test(x, y)) return false;
+        return true;
+    };
+    auto argb = [](int a, int r, int g, int b) {
+        return static_cast<uint32_t>(a) << 24 | static_cast<uint32_t>(r) << 16 | g << 8 | b;
+    };
+    om::PngImage i8 = png("indexed8.png");
+    check(i8.indexed && i8.width == 37 && i8.height == 23 && i8.palette.size() == 16 &&
+              i8.palette[0] == argb(0, 0, 255, 0) && i8.palette[1] == argb(128, 16, 239, 1) &&
+              every(37, 23, [&](int x, int y) { return i8.indices[y * 37 + x] == (x * 3 + y * 5) % 16; }),
+          "PNG: 8-bit palette with tRNS");
+    om::PngImage i4 = png("indexed4.png");
+    check(i4.indexed && every(13, 9, [&](int x, int y) { return i4.indices[y * 13 + x] == (x + y) % 16; }),
+          "PNG: 4-bit palette, stored blocks");
+    om::PngImage g16 = png("gray16.png");
+    check(!g16.indexed && every(11, 7,
+                                [&](int x, int y) {
+                                    int v = ((x * 5000 + y * 300) % 65536) >> 8;
+                                    return g16.rgba[y * 11 + x] == argb(255, v, v, v);
+                                }),
+          "PNG: 16-bit gray, fixed Huffman");
+    om::PngImage rgb = png("rgb.png");
+    check(every(19, 17,
+                [&](int x, int y) {
+                    return rgb.rgba[y * 19 + x] == argb(255, x * 13 % 256, y * 15 % 256, (x * y) % 256);
+                }),
+          "PNG: RGB with every filter");
+    om::PngImage rgba = png("rgba.png");
+    check(every(33, 21,
+                [&](int x, int y) {
+                    return rgba.rgba[y * 33 + x] == argb(x * 40 % 256, x * 7 % 256, y * 11 % 256, (x + y) % 256);
+                }),
+          "PNG: RGBA");
+    om::PngImage laced = png("interlaced.png");
+    check(laced.width == 21 && every(21, 19,
+                                     [&](int x, int y) {
+                                         return laced.rgba[y * 21 + x] ==
+                                                argb(255, x * 7 % 256, y * 11 % 256, (x + y) % 256);
+                                     }),
+          "PNG: Adam7 interlacing");
+    std::string broken = om::readFile("tests/png/rgba.png");
+    broken.resize(broken.size() - 40);
+    bool threw = false;
+    try {
+        om::decodePng(broken);
+    } catch (const std::runtime_error&) {
+        threw = true;
+    }
+    check(threw, "PNG: a cut file is an error, not a crash");
+    std::string zeroDepth = om::readFile("tests/png/indexed8.png");
+    zeroDepth[24] = 0;  // IHDR bit depth
+    threw = false;
+    try {
+        om::decodePng(zeroDepth);
+    } catch (const std::runtime_error&) {
+        threw = true;
+    }
+    check(threw, "PNG: a bit depth of 0 is an error");
+
+    om::SpriteFile sff;
+    sff.load("tests/png/png_sprites.sff");
+    const om::Sprite* s8 = sff.find(0, 0);
+    const om::Sprite* s32 = sff.find(0, 1);
+    check(s8 && !s8->truecolor() && s8->width == 6 && s8->palette && s8->pixels[1 * 6 + 2] == 3 &&
+              (*s8->palette)[3] == argb(255, 48, 207, 3) && s8->axisX == 1 && s8->axisY == 2,
+          "SFF v2: a PNG8 sprite keeps its indices and uses the SFF palette");
+    check(s32 && s32->truecolor() && s32->width == 5 && s32->height == 3 &&
+              s32->rgba[2 * 5 + 4] == argb(200, 200, 200, 7),
+          "SFF v2: a PNG32 sprite has its own colors");
+}

@@ -83,11 +83,33 @@ if(EMSCRIPTEN)
     return()
 endif()
 
-add_executable(om_tests tests/tests.cpp)
+# Unit tests, one ctest per area (engine_<area>, see tests/harness.hpp). A new OM_TEST area goes in this list:
+# engine_areas fails when the list and the code disagree.
+add_executable(om_tests
+    tests/harness.cpp
+    tests/test_core.cpp
+    tests/test_kfm.cpp
+    tests/test_controllers.cpp
+    tests/test_stage.cpp
+    tests/test_media.cpp
+    tests/test_lua.cpp)
+target_include_directories(om_tests PRIVATE tests)
 target_link_libraries(om_tests PRIVATE om_core)
+set(OM_TEST_AREAS
+    random expressions commands palfx screenpack options png
+    kfm_files kfm_moves juggle palm hd_characters
+    controllers explods helpers projectiles targets ai simul
+    stage_layers zoom hd_stages
+    storyboards music)
+if(OM_LUA)
+    list(APPEND OM_TEST_AREAS lua)
+endif()
 
 enable_testing()
-add_test(NAME engine COMMAND om_tests WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR})
+foreach(area ${OM_TEST_AREAS})
+    add_test(NAME engine_${area} COMMAND om_tests ${area} WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR})
+endforeach()
+add_test(NAME engine_areas COMMAND om_tests --expect ${OM_TEST_AREAS} WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR})
 
 # Scripted move tests, one ctest per tests/fighters/*.test file (see docs/testing.md).
 # A new .test file needs CMake to run again (cmake -S . -B build) to be picked up.
