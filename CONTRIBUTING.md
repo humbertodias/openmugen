@@ -13,6 +13,7 @@ To build the engine, see [Building and running](docs/building.md). To run and wr
 - Run `ctest --test-dir build` before pushing. A new controller, trigger or file format gets a unit test area (see [Testing](docs/testing.md)); a new move or behavior of a character, a case in its `tests/fighters/*.test`.
 - CI builds and tests on Linux, macOS and Windows, with sanitizers, warnings as errors and a format check, and builds the web version. It must pass before merging.
 - Commit messages: a short summary in the imperative ("Add", "Fix", "Move"), then what changed and why.
+- A new source file starts with `// SPDX-License-Identifier: MIT` (`#` in CMake, YAML, shell and Python). Authors and history go in [`CREDITS.md`](CREDITS.md), not in the files.
 - The graphics and sounds in `data` that the engine ships (interface, fonts, stage, sparks, common sounds) are made by [`tools/make_assets.py`](tools/make_assets.py): change the script and run it, rather than editing the files.
 - Only add content you may share: your own, or under a license that allows it, with its credits in [`CREDITS.md`](CREDITS.md).
 

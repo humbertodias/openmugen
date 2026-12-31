@@ -1,5 +1,3 @@
-// OpenMugen: created in 2004 by Sahin Vardar, revived in 2025 by Humberto Dias.
-// C++20 engine, 2026, by TheVixcho.
 // SPDX-License-Identifier: MIT
 
 // Headless runner for the scripted move tests (format: docs/testing.md), used by ctest.

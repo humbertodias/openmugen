@@ -1,6 +1,4 @@
 #!/usr/bin/env bash
-# OpenMugen: created in 2004 by Sahin Vardar, revived in 2025 by Humberto Dias.
-# C++20 engine, 2026, by TheVixcho.
 # SPDX-License-Identifier: MIT
 
 # Fuzzes the readers of files made by others (tests/fuzz/fuzz.cpp) with libFuzzer, on Linux with clang.

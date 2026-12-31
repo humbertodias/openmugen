@@ -1,5 +1,3 @@
-// OpenMugen: created in 2004 by Sahin Vardar, revived in 2025 by Humberto Dias.
-// C++20 engine, 2026, by TheVixcho.
 // SPDX-License-Identifier: MIT
 
 // The unit tests are grouped in areas. Each area is a function written with OM_TEST(name) and a ctest of its

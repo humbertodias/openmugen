@@ -1,5 +1,3 @@
-// OpenMugen: created in 2004 by Sahin Vardar, revived in 2025 by Humberto Dias.
-// C++20 engine, 2026, by TheVixcho.
 // SPDX-License-Identifier: MIT
 
 // Desktop entry point: runs the frames in a loop, paced at 60 Hz.
