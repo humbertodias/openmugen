@@ -395,6 +395,7 @@ private:
     std::set<const Controller*> fired_;
     bool stateChanged_ = false;
     std::set<std::string> scriptFired_;
+    bool scriptFrozen_ = false;
     int scriptState_ = 0;  // the state whose Lua function is running
     int changes_ = 0;
 };

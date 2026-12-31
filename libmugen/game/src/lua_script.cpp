@@ -326,7 +326,7 @@ LuaScript::LuaScript(const std::filesystem::path& path) {
     lua_sethook(lua_, stopRunaway, LUA_MASKCOUNT, instructionLimit);
     try {
         exec(sourcyRuntime, "sourcy");
-        exec(truthTests(source), path.filename().string());
+        load(source, path.filename().string());
         lua_pushglobaltable(lua_);
         collect();
         if (lua_getglobal(lua_, "om_class") == LUA_TTABLE) {
@@ -362,6 +362,11 @@ std::map<std::string, std::string> LuaScript::stateParams(int state) {
 }
 
 LuaScript::~LuaScript() { lua_close(lua_); }
+
+void LuaScript::load(const std::string& source, const std::string& name) {
+    hitPause_ = hitPause_ || lower(source).find("ignorehitpause") != std::string::npos;
+    exec(truthTests(source), name);
+}
 
 void LuaScript::exec(const std::string& source, const std::string& name) {
     lua_sethook(lua_, stopRunaway, LUA_MASKCOUNT, instructionLimit);
@@ -406,7 +411,7 @@ void LuaScript::loadClass(const std::filesystem::path& folder) {
     for (const std::string& file : files) {
         if (std::filesystem::path(file).filename() != file || file == "..")
             throw std::runtime_error("script outside the character's folder: " + file);
-        exec(truthTests(readFile(resolveFile(folder, file))), file);
+        load(readFile(resolveFile(folder, file)), file);
     }
     lua_pushvalue(lua_, -1);
     collect();

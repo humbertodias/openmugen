@@ -252,8 +252,9 @@ void Fighter::runState(int number, bool frozen) {
         if (stateChanged_ && number >= 0) return;
     }
 #ifdef OM_LUA
-    // The Lua function runs after the CNS controllers, and not during a hit pause.
-    if (character.script && !frozen) {
+    // The Lua function runs after the CNS controllers. In a hit pause only for scripts that use ignorehitpause.
+    if (character.script && (!frozen || character.script->runsInHitPause())) {
+        scriptFrozen_ = frozen;
         scriptState_ = number;
         stateChanged_ = false;
         std::string error = character.script->run(number, *this);
@@ -269,6 +270,7 @@ void Fighter::scriptController(const std::string& type, const std::map<std::stri
     c.name = type;
     c.type = controllerType(type);
     for (const auto& [key, raw] : params) c.params.emplace(key, makeParam(raw));
+    if (scriptFrozen_ && !(has(c, "ignorehitpause") && integer(c, "ignorehitpause", 0))) return;
     int persistent = has(c, "persistent") ? integer(c, "persistent", 1) : 1;
     if (persistent > 1 && time % persistent != 0) return;
     if (persistent == 0 && !scriptFired_.insert(site).second) return;

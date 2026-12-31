@@ -23,11 +23,13 @@ public:
 
     // The states it has a function for, each with its statedef_N table as CNS text (empty without one).
     const std::map<int, std::map<std::string, std::string>>& states() const { return states_; }
+    bool runsInHitPause() const { return hitPause_; }
     bool replacesCns() const { return sourcy_; }
     // Calls the state's function for fighter. Returns the Lua error, or an empty string.
     std::string run(int state, Fighter& fighter);
 
 private:
+    void load(const std::string& source, const std::string& name);
     void exec(const std::string& source, const std::string& name);
     void collect();
     std::map<std::string, std::string> stateParams(int state);
@@ -36,6 +38,7 @@ private:
     lua_State* lua_ = nullptr;
     std::map<int, int> functions_;
     bool sourcy_ = false;
+    bool hitPause_ = false;
     std::map<int, std::map<std::string, std::string>> states_;
 };
 
