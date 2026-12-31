@@ -38,6 +38,33 @@ end
 function Utils.logXOR(a, b) return (a and a ~= 0 or false) ~= (b and b ~= 0 or false) end
 )lua";
 
+template <int operation>
+int booleanArithmetic(lua_State* L) {
+    for (int i = 1; i <= 2; ++i) {
+        if (!lua_isboolean(L, i)) continue;
+        lua_pushinteger(L, lua_toboolean(L, i));
+        lua_replace(L, i);
+    }
+    lua_settop(L, 2);
+    lua_arith(L, operation);
+    return 1;
+}
+
+void countBooleans(lua_State* L) {
+    const std::pair<const char*, lua_CFunction> events[] = {{"__add", booleanArithmetic<LUA_OPADD>},
+                                                            {"__sub", booleanArithmetic<LUA_OPSUB>},
+                                                            {"__mul", booleanArithmetic<LUA_OPMUL>},
+                                                            {"__div", booleanArithmetic<LUA_OPDIV>}};
+    lua_pushboolean(L, 0);
+    lua_createtable(L, 0, 4);
+    for (const auto& [event, function] : events) {
+        lua_pushcfunction(L, function);
+        lua_setfield(L, -2, event);
+    }
+    lua_setmetatable(L, -2);
+    lua_pop(L, 1);
+}
+
 std::string truthTests(std::string source) {
     static const std::regex equals(
         R"re((self:(?:command|alive|ctrl|hitFall|hitOver|hitShakeOver|inGuardDist|isHelper|matchOver|moveHit|moveContact|moveGuarded|selfAnimExist|canRecover|playerIdExist)\([^()]*\)\)?) == ([01])(?![0-9.]))re");
@@ -287,6 +314,7 @@ LuaScript::LuaScript(const std::filesystem::path& path) {
     lua_pushnil(lua_);
     pushSelf(lua_);
     lua_setfield(lua_, LUA_REGISTRYINDEX, "om.self");
+    countBooleans(lua_);
 
     lua_sethook(lua_, stopRunaway, LUA_MASKCOUNT, instructionLimit);
     try {
