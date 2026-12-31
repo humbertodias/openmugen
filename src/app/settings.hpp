@@ -34,6 +34,7 @@ struct Settings {
     bool lua = false;    // characters run their Lua states, in builds with OM_LUA
     bool gpu = false;
     std::set<std::string> disabledMods;
+    std::string language = "en";
     std::array<KeyNames, 2> keys;
 };
 

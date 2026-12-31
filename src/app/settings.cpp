@@ -42,6 +42,7 @@ void loadOptions(Settings& settings, const std::filesystem::path& config) {
             int gpu = settings.gpu;
             number("gpu", gpu, 0, 1);
             settings.gpu = gpu != 0;
+            if (s.get("language") == "es") settings.language = "es";
             for (const std::string& mod : splitList(s.get("disabledmods")))
                 if (!mod.empty()) settings.disabledMods.insert(mod);
         } else if (s.title == "keys") {
@@ -81,7 +82,8 @@ void saveOptions(const Settings& settings, const std::filesystem::path& config) 
         << "rows = " << settings.selectRows << "\n"
         << "hdmod = " << settings.hdMod << "\n"
         << "lua = " << settings.lua << "\n"
-        << "gpu = " << settings.gpu << "\n";
+        << "gpu = " << settings.gpu << "\n"
+        << "language = " << settings.language << "\n";
     std::string disabled;
     for (const std::string& mod : settings.disabledMods) disabled += (disabled.empty() ? "" : ", ") + mod;
     if (!disabled.empty()) out << "disabledmods = " << disabled << "\n";

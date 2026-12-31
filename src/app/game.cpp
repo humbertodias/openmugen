@@ -10,6 +10,7 @@
 
 #include <mugen/formats/text.hpp>
 #include <mugen/game/random.hpp>
+#include "i18n.hpp"
 #include "render.hpp"
 
 namespace om {
@@ -344,7 +345,7 @@ void Game::back() {
         if (binding_) {
             binding_ = false;
         } else {
-            option_ = 5 + keysPlayer_;
+            option_ = 6 + keysPlayer_;
             keysPlayer_ = -1;
         }
         return;
@@ -352,13 +353,13 @@ void Game::back() {
     if (screen_ == Screen::Options && modsPage_) {
         sound("title info.cancel.snd");
         modsPage_ = false;
-        option_ = 7;
+        option_ = 8;
         return;
     }
     if (screen_ == Screen::Options && experimental_) {
         sound("title info.cancel.snd");
         experimental_ = false;
-        option_ = 8;
+        option_ = 9;
         return;
     }
     if (screen_ == Screen::Options && !settings.config.empty()) {
@@ -417,6 +418,7 @@ uint16_t Game::think(int slot) {
 }
 
 void Game::step(Keys keys) {
+    setLanguage(settings.language);
     uint16_t pressed[2] = {static_cast<uint16_t>(keys.first & ~previous_[0]),
                            static_cast<uint16_t>(keys.second & ~previous_[1])};
     previous_[0] = keys.first;

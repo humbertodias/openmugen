@@ -2,6 +2,8 @@
 
 #include "round.hpp"
 
+#include "i18n.hpp"
+
 #include <algorithm>
 #include <cmath>
 
@@ -181,7 +183,7 @@ void Rounds::message(Video& video, const std::string& prefix, int animTicks, con
         animation(video, static_cast<int>(fight_.number(prefix + ".anim")), x, y, animTicks, false);
         return;
     }
-    std::string text = fight_.text(prefix + ".text", fallback);
+    std::string text = tr(fight_.text(prefix + ".text", fallback));
     size_t mark = text.find("%i");
     if (mark != std::string::npos) text.replace(mark, 2, std::to_string(round_));
     int slot = static_cast<int>(fight_.number(prefix + ".font", 0, fontSlot));
@@ -337,9 +339,9 @@ void Rounds::draw(Video& video) {
                            : "K.O.",
                 1);
     } else {
-        std::string text = "Draw Game";
+        std::string text = tr("Draw Game");
         if (match_.winner < 2) {
-            text = fight_.text("round.win.text", "%s Wins");
+            text = tr(fight_.text("round.win.text", "%s Wins"));
             size_t mark = text.find("%s");
             if (mark != std::string::npos) text.replace(mark, 2, match_.fighter(match_.winner).character.name);
         }

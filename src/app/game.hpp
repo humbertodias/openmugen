@@ -101,6 +101,7 @@ private:
     void stepModsPage(uint16_t pressed);
     void drawModsPage(Video& video);
     bool gpuActive() const;
+    std::string itemName(const std::string& key, const std::string& fallback) const;
     void drawTitle(Video& video);
     void drawSelect(Video& video);
     void drawVersus(Video& video);

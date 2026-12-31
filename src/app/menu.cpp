@@ -10,6 +10,7 @@
 
 #include <mugen/formats/text.hpp>
 #include <mugen/game/random.hpp>
+#include "i18n.hpp"
 #include "render.hpp"
 
 namespace om {
@@ -33,6 +34,11 @@ const std::vector<Item> items = {{"arcade", "ARCADE"},
                                  {"options", "OPTIONS"},
                                  {"exit", "EXIT"}};
 
+}
+
+std::string Game::itemName(const std::string& key, const std::string& fallback) const {
+    if (settings.language != "en") return tr(fallback);
+    return system_.text("title info.menu.itemname." + key, fallback);
 }
 
 void Game::openSelect() {
@@ -113,11 +119,16 @@ void Game::stepOptions(uint16_t pressed) {
     if (keysPlayer_ >= 0) return stepKeys(pressed);
     if (experimental_) return stepExperimental(pressed);
     if (modsPage_) return stepModsPage(pressed);
-    constexpr int count = 10;
+    constexpr int count = 11;
     if (pressed & KeyUp) option_ = (option_ + count - 1) % count;
     if (pressed & KeyDown) option_ = (option_ + 1) % count;
     if (pressed & (KeyUp | KeyDown)) sound("option info.cursor.move.snd");
     int change = pressed & KeyRight ? 1 : pressed & KeyLeft ? -1 : 0;
+    if (option_ == 5 && (change || (pressed & confirm))) {
+        sound("option info.cursor.move.snd");
+        settings.language = settings.language == "es" ? "en" : "es";
+        setLanguage(settings.language);
+    }
     if (change && option_ < 5) {
         sound("option info.cursor.move.snd");
         if (option_ == 0) settings.difficulty = std::clamp(settings.difficulty + change, 1, 8);
@@ -127,18 +138,18 @@ void Game::stepOptions(uint16_t pressed) {
         if (option_ == 4) settings.musicVolume = std::clamp(settings.musicVolume + change * 10, 0, 100);
     }
     if (!(pressed & confirm)) return;
-    if (option_ == 7) {
+    if (option_ == 8) {
         sound("title info.cursor.done.snd");
         modList_ = findMods(settings.engineData / "mods");
         modsPage_ = true;
         option_ = 0;
-    } else if (option_ == 8) {
+    } else if (option_ == 9) {
         sound("title info.cursor.done.snd");
         experimental_ = true;
         option_ = 0;
-    } else if (option_ == 5 || option_ == 6) {
+    } else if (option_ == 6 || option_ == 7) {
         sound("title info.cursor.done.snd");
-        keysPlayer_ = option_ - 5;
+        keysPlayer_ = option_ - 6;
         option_ = 0;
     } else if (option_ == count - 1) {
         back();
@@ -224,7 +235,7 @@ void Game::drawModsPage(Video& video) {
     const std::string active = "title info.menu.item.active.font";
 
     video.fill(x(30), y(8), x(260), y(16), {0, 0, 0, 160});
-    write(normal, "MODS", 160, 20, 0);
+    write(normal, tr("MODS"), 160, 20, 0);
     video.fill(x(30), y(28), x(260), y(visible * 13 + 8), {0, 0, 0, 160});
     video.fill(x(32), y(32 + (option_ - first) * 13), x(256), y(12),
                {255, 255, 255, static_cast<Uint8>(48 + 32 * std::sin(ticks_ * 0.105))}, Blend::Add);
@@ -232,14 +243,14 @@ void Game::drawModsPage(Video& video) {
         const std::string& key = i == option_ ? active : normal;
         int row = 42 + (i - first) * 13;
         if (i == count - 1) {
-            write(key, "Back", 38, row, 1);
+            write(key, tr("Back"), 38, row, 1);
             continue;
         }
         const ModInfo& mod = modList_[i];
         bool off = settings.disabledMods.count(mod.folder);
         bool blocked = !missingNeeds(mod, modList_, settings.disabledMods, gpuActive()).empty();
         write(key, mod.name, 38, row, 1);
-        write(key, off ? "Off" : blocked ? "Blocked" : "On", 282, row, -1);
+        write(key, tr(off ? "Off" : blocked ? "Blocked" : "On"), 282, row, -1);
     }
 
     const Font* body = font(normal);
@@ -266,24 +277,24 @@ void Game::drawModsPage(Video& video) {
     };
     if (option_ < count - 1) {
         const ModInfo& mod = modList_[option_];
-        std::string by = mod.author.empty() ? "Unknown" : mod.author;
-        wrap("By: " + by + (mod.version.empty() ? "" : "   v" + mod.version), 1);
+        std::string by = mod.author.empty() ? tr("Unknown") : mod.author;
+        wrap(tr("By: ") + by + (mod.version.empty() ? "" : "   v" + mod.version), 1);
         wrap(mod.description, 3);
         std::string needs;
         for (const std::string& need : mod.needs) needs += (needs.empty() ? "" : ", ") + need;
-        if (!needs.empty()) wrap("Requires: " + needs, 1);
+        if (!needs.empty()) wrap(tr("Requires: ") + needs, 1);
         std::string missing;
         for (const std::string& need : missingNeeds(mod, modList_, settings.disabledMods, gpuActive()))
             missing += (missing.empty() ? "" : ", ") + need;
-        if (!missing.empty()) wrap("Missing: " + missing, 1);
-        if (!mod.notes.empty()) wrap("Notes: " + mod.notes, 2);
+        if (!missing.empty()) wrap(tr("Missing: ") + missing, 1);
+        if (!mod.notes.empty()) wrap(tr("Notes: ") + mod.notes, 2);
     } else if (count == 1) {
-        wrap("No mods in data/mods", 1);
+        wrap(tr("No mods in data/mods"), 1);
     }
 #ifdef OM_LUA
-    if (!settings.lua) lines.push_back("Turn on Activate Lua to run mods");
+    if (!settings.lua) lines.push_back(tr("Turn on Activate Lua to run mods"));
 #else
-    lines.push_back("This build has no Lua");
+    lines.push_back(tr("This build has no Lua"));
 #endif
     video.fill(x(30), y(118), x(260), y(116), {0, 0, 0, 160});
     for (size_t i = 0; i < lines.size() && i < 10; ++i) write(normal, lines[i], 38, 130 + static_cast<int>(i) * 11, 1);
@@ -307,7 +318,7 @@ void Game::stepKeys(uint16_t pressed) {
     } else if (option_ == count - 2) {
         settings.keys[keysPlayer_] = {};
     } else {
-        option_ = 5 + keysPlayer_;
+        option_ = 6 + keysPlayer_;
         keysPlayer_ = -1;
     }
 }
@@ -448,9 +459,8 @@ void Game::drawTitle(Video& video) {
     }
     for (int index = top_; index < std::min(count, top_ + visible); ++index) {
         std::string key = index == cursor_ ? "title info.menu.item.active.font" : "title info.menu.item.font";
-        label(video, key,
-              system_.text(std::string("title info.menu.itemname.") + items[index].key, items[index].fallback), x,
-              y + (index - top_) * spacing, {255, 255, 255, 255}, video.height / 240 * 2);
+        label(video, key, itemName(items[index].key, items[index].fallback), x, y + (index - top_) * spacing,
+              {255, 255, 255, 255}, video.height / 240 * 2);
     }
     video.clip(nullptr);
 }
@@ -484,6 +494,7 @@ void Game::drawOptions(Video& video) {
                 {"Rounds", std::to_string(settings.rounds)},
                 {"Master Volume", std::to_string(settings.volume)},
                 {"Music Volume", std::to_string(settings.musicVolume)},
+                {"Language", settings.language == "es" ? "Espanol" : "English"},
                 {"Key Config P1", ""},
                 {"Key Config P2", ""},
                 {"Mods", ""},
@@ -517,11 +528,11 @@ void Game::drawMenuBox(Video& video, const std::string& title, const std::vector
         video.text(font(key), value, x(px), y(py), align, static_cast<int>(system_.number(key, 1, 0)),
                    {255, 255, 255, 255}, scale, tintOf(system_, key));
     };
-    write("title info.menu.item.font", title, 160, 32, 0);
+    write("title info.menu.item.font", tr(title), 160, 32, 0);
     for (int i = 0; i < count; ++i) {
         std::string key = i == option_ ? "title info.menu.item.active.font" : "title info.menu.item.font";
-        write(key, rows[i][0], 68, 59 + i * step, 1);
-        write(key, rows[i][1], 252, 59 + i * step, -1);
+        write(key, tr(rows[i][0]), 68, 59 + i * step, 1);
+        write(key, tr(rows[i][1]), 252, 59 + i * step, -1);
     }
 }
 
@@ -596,13 +607,13 @@ void Game::drawSelect(Video& video) {
     const Item& title = items[item];
     for (int p = 0; p < 2; ++p)
         if (sides[p]) drawTeam(video, p, scale);
-    label(video, "select info.title.font",
-          system_.text(std::string("title info.menu.itemname.") + title.key, title.fallback),
+    label(video, "select info.title.font", itemName(title.key, title.fallback),
           static_cast<int>(system_.number("select info.title.offset", 0, 159)),
           static_cast<int>(system_.number("select info.title.offset", 1, 13)), {255, 255, 255, 255}, 2 * scale);
     if (chosen_[0] && chosen_[1] && !solo()) {
-        std::string value =
-            stageIndex_ == 0 ? "Stage: Random" : "Stage " + std::to_string(stageIndex_) + ": " + stageName(stageIndex_);
+        std::string value = stageIndex_ == 0
+                                ? tr("Stage: Random")
+                                : tr("Stage ") + std::to_string(stageIndex_) + ": " + stageName(stageIndex_);
         std::string key = "select info.stage.active.font";
         if (stageDone_) key = "select info.stage.done.font";
         else if ((ticks_ / 2) % 2 && system_.has("select info.stage.active2.font"))
@@ -611,7 +622,8 @@ void Game::drawSelect(Video& video) {
               static_cast<int>(system_.number("select info.stage.pos", 1, 237)), {255, 255, 255, 255}, scale);
     }
     if (!error_.empty())
-        video.text(nullptr, "COULD NOT LOAD", video.width / 2, video.height / 2, 0, 0, {255, 90, 90, 255}, 2 * scale);
+        video.text(nullptr, tr("COULD NOT LOAD"), video.width / 2, video.height / 2, 0, 0, {255, 90, 90, 255},
+                   2 * scale);
 }
 
 // The team menu while a side settles its team, then the members picked so far above the name.
@@ -629,9 +641,9 @@ void Game::drawTeam(Video& video, int side, int scale) {
         };
         int left = side ? x - 90 : x;
         video.fill(left, 30, 90, 50, {0, 0, 0, 160});
-        write("TEAM MODE", left + 45, 40, 0, {255, 255, 255, 255});
+        write(tr("TEAM MODE"), left + 45, 40, 0, {255, 255, 255, 255});
         for (int m = 0; m < 3; ++m) {
-            std::string text = names[m];
+            std::string text = tr(names[m]);
             if (m == 2) text += " " + std::to_string(team.mode == TeamMode::Turns ? team.size : 2);
             if (static_cast<int>(team.mode) == m)
                 video.fill(left + 4, 50 + m * 10, 82, 10,
