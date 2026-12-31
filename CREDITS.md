@@ -35,7 +35,7 @@ TheVixcho leads the C++20 engine, written from scratch to stay close to the clas
 
 | Content | Authors | License |
 |---|---|---|
-| Kung Fu Man, in `data/kfm` | Elecbyte | Creative Commons Noncommercial, see its [readme](data/kfm/readme.txt) |
+| Kung Fu Man, in `data/chars/kfm` | Elecbyte | Creative Commons Noncommercial, see its [readme](data/chars/kfm/readme.txt) |
 | Audio clips | Kenney, independent.nu | CC0, see [audio credits](audio/CREDITS.md) |
 | Music, in `data/sound` | tomcat, wipics and CaliDerium on OpenGameArt | CC0, see [music credits](data/sound/CREDITS.md) |
 | Fonts | Press Start 2P, Anton and Kaushan Script authors | SIL OFL 1.1, see [font credits](fonts/CREDITS.md) |

@@ -25,7 +25,7 @@ OM_TEST(zoom) {
     om::Stage stage;
     stage.load(sample("zoom.def", "[Camera]\nboundleft = -160\nboundright = 160\nzoomin = 1.5\nzoomout = 0.5\n"));
     om::Character kfm;
-    kfm.load("data/kfm/kfm.def", {"data"}, 1);
+    kfm.load("data/chars/kfm/kfm.def", {"data"}, 1);
     om::Match fight(kfm, kfm, stage.bounds);
     auto place = [&](double left, double right, int ticks) {
         for (int i = 0; i < ticks; ++i) {

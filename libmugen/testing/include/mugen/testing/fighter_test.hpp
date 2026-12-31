@@ -29,7 +29,7 @@ struct TestFile {
 
 TestFile loadTestFile(const std::filesystem::path& path);
 
-// data/<name>/<name>.def, or the name itself when it is a path to a .def.
+// data/chars/<name>/<name>.def or data/<name>/<name>.def, or the name itself when it is a path to a .def.
 std::filesystem::path testCharacter(const std::filesystem::path& data, const std::string& name);
 
 struct Measured {

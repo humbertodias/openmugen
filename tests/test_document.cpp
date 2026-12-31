@@ -109,7 +109,7 @@ OM_TEST(documents) {
 
     // What a tool saves, the engine reads.
     std::filesystem::path file = std::filesystem::temp_directory_path() / "om_document.def";
-    doc = om::IniDocument::load("data/kfm/kfm.def");
+    doc = om::IniDocument::load("data/chars/kfm/kfm.def");
     doc.set("Info", "displayname", "\"Kung Fu Woman\"");
     doc.save(file);
     bool read = false;

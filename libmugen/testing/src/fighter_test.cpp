@@ -71,7 +71,8 @@ TestFile loadTestFile(const std::filesystem::path& path) {
 
 std::filesystem::path testCharacter(const std::filesystem::path& data, const std::string& name) {
     if (name.ends_with(".def")) return name;
-    return data / name / (name + ".def");
+    std::filesystem::path added = data / "chars" / name / (name + ".def");
+    return std::filesystem::exists(added) ? added : data / name / (name + ".def");
 }
 
 // One entry per tick. Directions are numpad digits (6 = forward, 2 = down, 5 = neutral) or
