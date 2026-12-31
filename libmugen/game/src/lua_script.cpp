@@ -70,6 +70,17 @@ std::map<std::string, std::string> fields(lua_State* L, int index) {
     return out;
 }
 
+void pushValue(lua_State* L, const std::string& name, const Value& value) {
+    if (name == "statetype" || name == "movetype" || name == "p2statetype" || name == "p2movetype") {
+        char letter = static_cast<char>(value.v);
+        lua_pushlstring(L, &letter, 1);
+    } else if (value.integer) {
+        lua_pushinteger(L, static_cast<lua_Integer>(value.v));
+    } else {
+        lua_pushnumber(L, value.v);
+    }
+}
+
 // self:name{...} is the controller of that name, self:name(...) the trigger. The name is the upvalue.
 int call(lua_State* L) {
     Fighter& fighter = **static_cast<Fighter**>(lua_getextraspace(L));
@@ -104,15 +115,17 @@ int call(lua_State* L) {
     if (name == "gethitvar" && lua_type(L, 2) == LUA_TSTRING) name += "." + lower(lua_tostring(L, 2));
     std::vector<Value> args;
     for (int i = 2; i <= lua_gettop(L); ++i) args.push_back(Value::real(lua_tonumber(L, i)));
-    Value value = fighter.trigger(name, args);
-    if (name == "statetype" || name == "movetype" || name == "p2statetype" || name == "p2movetype") {
-        char letter = static_cast<char>(value.v);
-        lua_pushlstring(L, &letter, 1);
-    } else if (value.integer) {
-        lua_pushinteger(L, static_cast<lua_Integer>(value.v));
-    } else {
-        lua_pushnumber(L, value.v);
+    bool vector = name == "pos" || name == "vel" || name == "p2dist" || name == "p2bodydist" || name == "parentdist" ||
+                  name == "rootdist";
+    if (vector && args.empty()) {
+        lua_createtable(L, 0, 2);
+        for (const char* axis : {"x", "y"}) {
+            pushValue(L, name, fighter.trigger(name + "." + axis, args));
+            lua_setfield(L, -2, axis);
+        }
+        return 1;
     }
+    pushValue(L, name, fighter.trigger(name, args));
     return 1;
 }
 
