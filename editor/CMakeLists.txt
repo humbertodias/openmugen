@@ -1,7 +1,8 @@
 # SPDX-License-Identifier: MIT
 
 # openmugen-editor: a character editor in Qt Widgets, on top of libmugen. Built with -DOM_EDITOR=ON (needs Qt 6).
-find_package(Qt6 6.5 REQUIRED COMPONENTS Widgets Test)
+# 6.4 is Ubuntu 24.04's, which CI builds with.
+find_package(Qt6 6.4 REQUIRED COMPONENTS Widgets Test)
 qt_standard_project_setup()
 
 # The editor's windows, in a library of their own so the tests can drive them.
