@@ -138,14 +138,19 @@ void Game::stepOptions(uint16_t pressed) {
     }
 }
 
-// Rows: the HD mod, Lua states, the roster grid, Back.
+// Rows: the HD mod, Lua states, the renderer, the roster grid, Back.
 void Game::stepExperimental(uint16_t pressed) {
 #ifdef OM_LUA
     constexpr bool hasLua = true;
 #else
     constexpr bool hasLua = false;
 #endif
-    constexpr int count = 5;
+#ifdef OM_GPU
+    constexpr bool hasGpu = true;
+#else
+    constexpr bool hasGpu = false;
+#endif
+    constexpr int count = 6;
     if (pressed & KeyUp) option_ = (option_ + count - 1) % count;
     if (pressed & KeyDown) option_ = (option_ + 1) % count;
     if (pressed & (KeyUp | KeyDown)) sound("option info.cursor.move.snd");
@@ -161,10 +166,14 @@ void Game::stepExperimental(uint16_t pressed) {
         characters_.clear();
         arenas_.clear();
     }
-    if (change && (option_ == 2 || option_ == 3)) {
+    if (option_ == 2 && hasGpu && (change || (pressed & confirm))) {
         sound("option info.cursor.move.snd");
-        if (option_ == 2) settings.selectColumns = std::clamp(settings.selectColumns + change, 0, maxSelectColumns);
-        if (option_ == 3) settings.selectRows = std::clamp(settings.selectRows + change, 0, maxSelectRows);
+        settings.gpu = !settings.gpu;
+    }
+    if (change && (option_ == 3 || option_ == 4)) {
+        sound("option info.cursor.move.snd");
+        if (option_ == 3) settings.selectColumns = std::clamp(settings.selectColumns + change, 0, maxSelectColumns);
+        if (option_ == 4) settings.selectRows = std::clamp(settings.selectRows + change, 0, maxSelectRows);
     }
     if (option_ == count - 1 && (pressed & confirm)) back();
 }
@@ -344,8 +353,14 @@ void Game::drawOptions(Video& video) {
 #else
         std::string lua = "Not built";
 #endif
+#ifdef OM_GPU
+        std::string renderer = settings.gpu ? "GPU" : "Classic";
+#else
+        std::string renderer = "Not built";
+#endif
         rows = {{"Activate HD Mod", settings.hdMod ? "On" : "Off"},
                 {"Activate Lua", lua},
+                {"Renderer", renderer},
                 {"Roster Columns", settings.selectColumns ? std::to_string(settings.selectColumns) : "Theme"},
                 {"Roster Rows", settings.selectRows ? std::to_string(settings.selectRows) : "Theme"},
                 {"Back", ""}};

@@ -39,6 +39,9 @@ void loadOptions(Settings& settings, const std::filesystem::path& config) {
             int lua = settings.lua;
             number("lua", lua, 0, 1);
             settings.lua = lua != 0;
+            int gpu = settings.gpu;
+            number("gpu", gpu, 0, 1);
+            settings.gpu = gpu != 0;
         } else if (s.title == "keys") {
             for (int player = 0; player < 2; ++player)
                 for (size_t action = 0; action < keyActions.size(); ++action)
@@ -75,7 +78,8 @@ void saveOptions(const Settings& settings, const std::filesystem::path& config) 
         << "columns = " << settings.selectColumns << "\n"
         << "rows = " << settings.selectRows << "\n"
         << "hdmod = " << settings.hdMod << "\n"
-        << "lua = " << settings.lua << "\n";
+        << "lua = " << settings.lua << "\n"
+        << "gpu = " << settings.gpu << "\n";
     bool anyKey = false;
     for (const KeyNames& names : settings.keys)
         for (const std::string& name : names) anyKey = anyKey || !name.empty();
