@@ -11,13 +11,32 @@
 
 namespace om::editor {
 
+namespace {
+
+std::filesystem::path fileOf(const std::filesystem::path& def, const IniDocument& doc, const std::string& key) {
+    auto value = doc.get("files", key);
+    return value && !value->empty() ? resolveFile(def.parent_path(), *value) : std::filesystem::path();
+}
+
+}
+
 CharacterFiles findCharacterFiles(const std::filesystem::path& def) {
-    IniDocument doc = IniDocument::load(def);
-    std::filesystem::path base = def.parent_path();
-    auto file = [&](const std::string& key) {
-        auto value = doc.get("files", key);
-        return value && !value->empty() ? resolveFile(base, *value) : std::filesystem::path();
-    };
+    return characterFiles(def, IniDocument::load(def));
+}
+
+void readPalettes(CharacterFiles& files, const IniDocument& doc) {
+    // As Character::load picks palette 1.
+    files.palette = toInt(numberAt(splitList(doc.get("info", "pal.defaults").value_or("")), 0, 1));
+    files.acts.clear();
+    for (int number = 1; number <= 12; ++number) {
+        std::filesystem::path act = fileOf(files.def, doc, "pal" + std::to_string(number));
+        if (!act.empty() && std::filesystem::exists(act)) files.acts[number] = act;
+    }
+    files.act = files.acts.count(files.palette) ? files.acts[files.palette] : std::filesystem::path();
+}
+
+CharacterFiles characterFiles(const std::filesystem::path& def, const IniDocument& doc) {
+    auto file = [&](const std::string& key) { return fileOf(def, doc, key); };
     CharacterFiles files;
     files.def = def;
     files.sprite = file("sprite");
@@ -27,13 +46,7 @@ CharacterFiles findCharacterFiles(const std::filesystem::path& def) {
         std::u8string name = def.u8string();
         throw std::runtime_error(std::string(name.begin(), name.end()) + " names no sprite or anim file in [Files]");
     }
-    // As Character::load picks palette 1.
-    files.palette = toInt(numberAt(splitList(doc.get("info", "pal.defaults").value_or("")), 0, 1));
-    for (int number = 1; number <= 12; ++number) {
-        std::filesystem::path act = file("pal" + std::to_string(number));
-        if (!act.empty() && std::filesystem::exists(act)) files.acts[number] = act;
-    }
-    if (files.acts.count(files.palette)) files.act = files.acts[files.palette];
+    readPalettes(files, doc);
     return files;
 }
 

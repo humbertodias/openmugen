@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 
-// openmugen-editor [character.def] [--action n] [--tick t] [--palette n] [--screenshot file.png]
+// openmugen-editor [character.def] [--action n] [--tick t] [--palette n] [--tab character] [--screenshot file.png]
 // With --screenshot, the window is drawn to the file and the editor quits (QT_QPA_PLATFORM=offscreen needs no
 // display), for documentation and checks.
 
@@ -20,8 +20,9 @@ int main(int argc, char** argv) {
     QCommandLineOption action("action", "The action to show.", "n");
     QCommandLineOption tick("tick", "The tick of the action to show, paused.", "t");
     QCommandLineOption palette("palette", "The palette to show the character in.", "n");
+    QCommandLineOption tab("tab", "The tab to show: animations or character.", "name");
     QCommandLineOption screenshot("screenshot", "Draw the window to this PNG and quit.", "file");
-    parser.addOptions({action, tick, palette, screenshot});
+    parser.addOptions({action, tick, palette, tab, screenshot});
     parser.process(app);
 
     om::editor::MainWindow window;
@@ -29,6 +30,7 @@ int main(int argc, char** argv) {
         parser.isSet(screenshot))
         return 1;
     if (parser.isSet(palette)) window.choosePalette(parser.value(palette).toInt());
+    if (parser.isSet(tab)) window.showCharacterTab(parser.value(tab) == "character");
     if (parser.isSet(action)) window.selectAction(parser.value(action).toInt());
     if (parser.isSet(tick)) window.setTick(parser.value(tick).toInt());
     window.show();

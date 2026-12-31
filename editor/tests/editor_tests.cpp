@@ -6,6 +6,8 @@
 #include <QAction>
 #include <QApplication>
 #include <QComboBox>
+#include <QLabel>
+#include <QLineEdit>
 #include <QListWidget>
 #include <QMouseEvent>
 #include <QPushButton>
@@ -397,6 +399,71 @@ private slots:
         QVERIFY(window.statusBar()->currentMessage().contains(QString::fromUtf8("ελληνικά_テスト")));
         actionWith(window, QKeySequence::Save)->trigger();
         QCOMPARE(om::readFile(folder / "kfm.air"), om::readFile("data/kfm/kfm.air"));
+        std::filesystem::remove_all(folder);
+    }
+
+    void editsTheDef() {
+        std::filesystem::path folder = std::filesystem::temp_directory_path() / "om_editor_kfm_def";
+        std::filesystem::remove_all(folder);
+        std::filesystem::copy("data/kfm", folder, std::filesystem::copy_options::recursive);
+        om::editor::MainWindow window;
+        QVERIFY(window.openCharacter(om::editor::textOf(folder / "kfm.def")));
+        const std::string def = om::readFile(folder / "kfm.def");
+        const std::string air = om::readFile(folder / "kfm.air");
+        auto field = [&](const QString& name) { return window.findChild<QLineEdit*>("def/" + name); };
+        auto status = [&](const QString& key) { return window.findChild<QLabel*>("def/files/" + key + "/status"); };
+        auto type = [&](const QString& name, const QString& text) {
+            QLineEdit* line = field(name);
+            line->setText(text);
+            emit line->editingFinished();
+        };
+        auto save = [&] { actionWith(window, QKeySequence::Save)->trigger(); };
+        auto undo = [&] { actionWith(window, QKeySequence::Undo)->trigger(); };
+        auto* palettes = window.findChild<QComboBox*>("palette");
+
+        // The fields as written, quotes and all, and the files found as the game finds them.
+        QCOMPARE(field("info/name")->text(), QString("\"Kung Fu Man\""));
+        QCOMPARE(field("files/pal7")->text(), QString());
+        QCOMPARE(status("sprite")->text(), QString("found"));
+        QVERIFY(status("stcommon")->text().startsWith("not in the character's folder"));
+
+        // A value changes its line only, comment kept; the AIR isn't touched.
+        type("info/name", "\"Kung Fu Woman\"");
+        save();
+        std::string saved = om::readFile(folder / "kfm.def");
+        QCOMPARE(differentLines(def, saved), 1);
+        QVERIFY(saved.find("name = \"Kung Fu Woman\"        ;Name of character") != std::string::npos);
+        QCOMPARE(om::readFile(folder / "kfm.air"), air);
+
+        // Palettes follow the DEF at once: one that exists joins the list, one that doesn't is marked.
+        QCOMPARE(palettes->count(), 6);
+        type("files/pal7", "kfm3.act");
+        QCOMPARE(status("pal7")->text(), QString("found"));
+        QCOMPARE(palettes->count(), 7);
+        type("files/pal8", "nowhere.act");
+        QCOMPARE(status("pal8")->text(), QString("not found"));
+        QCOMPARE(palettes->count(), 7);
+        type("files/cmd", "");
+        QCOMPARE(status("cmd")->text(), QString("required"));
+
+        // A ';' would cut the value when the game reads it: refused, the field back as it was.
+        type("info/author", "\"Elec;byte\"");
+        QCOMPARE(field("info/author")->text(), QString("\"Elecbyte\""));
+
+        // One undo stack for both files, in the order the edits were made.
+        emit window.findChild<om::editor::Preview*>()->offsetDragged(3, 0);
+        undo();  // the drag, the last edit: the DEF's are still there
+        QCOMPARE(field("files/cmd")->text(), QString());
+        QCOMPARE(palettes->count(), 7);
+        undo();  // cmd
+        undo();  // pal8
+        undo();  // pal7
+        QCOMPARE(palettes->count(), 6);
+        undo();  // name
+        QCOMPARE(field("info/name")->text(), QString("\"Kung Fu Man\""));
+        save();
+        QCOMPARE(om::readFile(folder / "kfm.def"), def);
+        QCOMPARE(om::readFile(folder / "kfm.air"), air);
         std::filesystem::remove_all(folder);
     }
 
