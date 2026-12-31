@@ -4,6 +4,7 @@
 
 #include <cstdio>
 #include <cstdlib>
+#include <iostream>
 #include <stdexcept>
 
 #include "debug.hpp"
@@ -66,6 +67,7 @@ Options parseOptions(int argc, char** argv) {
         else if (a == "--debug") o.debug = true;
         else if (a == "--test") o.test = value();
         else if (a == "--fast") o.fast = true;
+        else if (a == "--check") o.check.push_back(value());
         else throw std::runtime_error("unknown option " + a);
     }
     if (!o.settings.mugen.empty() && !std::filesystem::exists(o.settings.mugen / "data"))
@@ -188,6 +190,11 @@ void App::finish() {
             for (const std::string& u : f.unsupported) std::printf("p%d unsupported %s\n", i + 1, u.c_str());
         }
     }
+}
+
+int runCheck(const Options& options) {
+    Game game(options.settings);
+    return game.check(options.check, std::cout) == 0 ? 0 : 1;
 }
 
 std::unique_ptr<App> startApp(const Options& options) {

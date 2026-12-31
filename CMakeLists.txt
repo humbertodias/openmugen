@@ -135,6 +135,11 @@ foreach(test_file ${OM_FIGHTER_TESTS})
              WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR})
 endforeach()
 
+# openmugen --check, on the characters in tests/check.
+add_test(NAME check_command
+         COMMAND ${CMAKE_COMMAND} -DOPENMUGEN=$<TARGET_FILE:openmugen> -P ${CMAKE_CURRENT_SOURCE_DIR}/tests/check.cmake
+         WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR})
+
 if(OM_FUZZ)
     foreach(target png music expr command sff air snd fnt)
         string(TOUPPER ${target} upper)

@@ -8,7 +8,9 @@
 
 int main(int argc, char** argv) {
     try {
-        std::unique_ptr<om::App> app = om::startApp(om::parseOptions(argc, argv));
+        om::Options options = om::parseOptions(argc, argv);
+        if (!options.check.empty()) return om::runCheck(options);
+        std::unique_ptr<om::App> app = om::startApp(options);
         while (app->frame()) app->wait();
         app->finish();
         int status = app->exitCode();

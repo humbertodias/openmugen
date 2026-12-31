@@ -31,6 +31,8 @@ Expressions, commands, file loading, controllers and match situations, in `om_te
 
 A new area is a function written with `OM_TEST(name)` (see [`harness.hpp`](../tests/harness.hpp)) and its name added to `OM_TEST_AREAS` in `CMakeLists.txt`; the `engine_areas` test fails when the two disagree. Each area starts from the same random seed, whatever ran before it.
 
+`check_command` runs `openmugen --check` on the characters in [`tests/check/`](../tests/check/) and checks its output and exit status ([`check.cmake`](../tests/check.cmake)).
+
 ## Fighter tests
 
 Scripted move tests, one file per character in [`tests/fighters/`](../tests/fighters/), each one a ctest (`fighter_<name>`). Every case resets the match, lets both fighters stand for 20 ticks, feeds player 1 its input and checks what happened. Player 2 stands still unless the case gives it an input.
