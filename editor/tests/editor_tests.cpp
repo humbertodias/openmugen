@@ -73,6 +73,41 @@ class EditorTests : public QObject {
     std::filesystem::path folder_ = std::filesystem::temp_directory_path() / "om_editor_kfm";
 
 private slots:
+    void editsAStage() {
+        const std::filesystem::path folder = std::filesystem::temp_directory_path() / "om_editor_stage";
+        std::filesystem::remove_all(folder);
+        std::filesystem::copy("data/stages", folder, std::filesystem::copy_options::recursive);
+        om::editor::StageWindow window;
+        QVERIFY(window.openStage(QString::fromStdString((folder / "dojo.def").string())));
+        const std::string original = om::readFile(folder / "dojo.def");
+        window.selectLayer(2);
+        auto* start = window.findChild<QLineEdit*>("layer/start");
+        QCOMPARE(start->text(), QString("0, 196"));
+        start->setText("10, 190");
+        emit start->editingFinished();
+        QCOMPARE(differentLines(original, window.document().text()), 1);
+        window.undoStack().undo();
+        QCOMPARE(window.document().text(), original);
+        window.moveOffset(5, -6);
+        QCOMPARE(window.findChild<QLineEdit*>("layer/start")->text(), QString("5, 190"));
+        window.undoStack().undo();
+        window.moveLayer(false);
+        QCOMPARE(window.document().layers()[1].name, std::string("Wall"));
+        window.addLayer("Fog");
+        QCOMPARE(window.document().layers().size(), size_t(5));
+        window.removeLayer();
+        QCOMPARE(window.document().layers().size(), size_t(4));
+        auto* ground = window.findChild<QLineEdit*>("stageinfo/zoffset");
+        ground->setText("200");
+        emit ground->editingFinished();
+        QVERIFY(window.save());
+        QCOMPARE(om::readFile(folder / "dojo.def"), window.document().text());
+        while (window.undoStack().canUndo()) window.undoStack().undo();
+        QCOMPARE(window.document().text(), original);
+        QVERIFY(window.save());
+        std::filesystem::remove_all(folder);
+    }
+
     void viewsAStage() {
         om::editor::StageWindow window;
         QVERIFY(window.openStage("data/stages/dojo.def"));

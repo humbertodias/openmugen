@@ -2,9 +2,16 @@
 
 #pragma once
 
+#include <QList>
 #include <QMainWindow>
+#include <QSet>
 #include <QTimer>
+#include <QUndoStack>
+#include <string>
 
+#include <mugen/document/stage.hpp>
+
+class QLineEdit;
 class QListWidget;
 class QPushButton;
 class QSlider;
@@ -14,23 +21,58 @@ namespace om::editor {
 class StageView;
 
 class StageWindow : public QMainWindow {
+    Q_OBJECT
+
 public:
     explicit StageWindow(QWidget* parent = nullptr);
 
     bool openStage(const QString& def);
+    void selectLayer(int index);
     void setTick(int tick);
     bool saveScreenshot(const QString& file);
+    bool save();
+    void addLayer(const QString& name);
+    void removeLayer();
+    void moveLayer(bool down);
+    void moveOffset(int dx, int dy);
+    const StageDocument& document() const { return document_; }
+    QUndoStack& undoStack() { return undo_; }
+
+protected:
+    void closeEvent(QCloseEvent* event) override;
 
 private:
+    StageDocument document_;
+    QString def_;
+    std::string saved_;
+    QUndoStack undo_;
+    QSet<size_t> hidden_;
+    QTimer timer_;
+    bool filling_ = false;
+
     StageView* view_ = nullptr;
     QListWidget* layers_ = nullptr;
     QSlider* cameraX_ = nullptr;
     QSlider* cameraY_ = nullptr;
     QPushButton* play_ = nullptr;
-    QTimer timer_;
+    QList<QLineEdit*> layerFields_;
+    QList<QLineEdit*> stageFields_;
 
     void open();
+    void askNewLayer();
+    bool maybeSave();
+    bool reload(int layer);
+    void fillLayerFields();
+    void fillStageFields();
+    void editLayerField(int field);
+    void editStageField(int field);
+    bool edit(const QString& label, const StageDocument& changed, int layer);
     void moveCamera();
+    void updateTitle();
+    int currentLayer() const;
+
+    friend class StageEdit;
+    void setText(const std::string& text, int layer);
 };
 
 }

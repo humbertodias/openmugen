@@ -3,35 +3,157 @@
 #include "stage_window.hpp"
 
 #include <QCheckBox>
+#include <QCloseEvent>
 #include <QDockWidget>
 #include <QFileDialog>
 #include <QFormLayout>
+#include <QHBoxLayout>
+#include <QInputDialog>
+#include <QLabel>
+#include <QLineEdit>
 #include <QListWidget>
 #include <QMenuBar>
 #include <QMessageBox>
 #include <QPushButton>
+#include <QScrollArea>
 #include <QSlider>
+#include <QStatusBar>
+#include <QUndoCommand>
 #include <QVBoxLayout>
 #include <cmath>
 
-#include <mugen/document/stage.hpp>
+#include <mugen/formats/text.hpp>
 
 #include "paths.hpp"
 #include "stage_view.hpp"
 
 namespace om::editor {
 
+namespace {
+
+struct Field {
+    const char* section;
+    const char* key;
+    const char* label;
+};
+
+const Field layerKeys[] = {
+    {"", "type", "Type"},
+    {"", "spriteno", "Sprite (group, number)"},
+    {"", "actionno", "Action"},
+    {"", "start", "Start (x, y)"},
+    {"", "delta", "Delta (x, y)"},
+    {"", "tile", "Tile (x, y)"},
+    {"", "tilespacing", "Tile spacing"},
+    {"", "velocity", "Velocity"},
+    {"", "layerno", "Layer (0 back, 1 front)"},
+    {"", "mask", "Mask"},
+    {"", "trans", "Transparency"},
+    {"", "alpha", "Alpha"},
+    {"", "window", "Window"},
+    {"", "width", "Width (parallax)"},
+    {"", "xscale", "X scale (parallax)"},
+    {"", "yscalestart", "Y scale start"},
+    {"", "yscaledelta", "Y scale delta"},
+};
+
+const Field stageKeys[] = {
+    {"info", "name", "Name"},
+    {"camera", "boundleft", "Camera left"},
+    {"camera", "boundright", "Camera right"},
+    {"camera", "boundhigh", "Camera high"},
+    {"camera", "verticalfollow", "Vertical follow"},
+    {"camera", "floortension", "Floor tension"},
+    {"camera", "startzoom", "Start zoom"},
+    {"camera", "zoomin", "Zoom in"},
+    {"camera", "zoomout", "Zoom out"},
+    {"playerinfo", "p1startx", "Player 1 start"},
+    {"playerinfo", "p2startx", "Player 2 start"},
+    {"stageinfo", "zoffset", "Ground"},
+    {"shadow", "intensity", "Shadow intensity"},
+    {"shadow", "yscale", "Shadow Y scale"},
+    {"reflection", "intensity", "Reflection"},
+    {"music", "bgmusic", "Music"},
+};
+
+}
+
+class StageEdit : public QUndoCommand {
+public:
+    StageEdit(StageWindow& window, const QString& label, std::string before, std::string after, int layerBefore,
+              int layerAfter)
+        : QUndoCommand(label), window_(window), before_(std::move(before)), after_(std::move(after)),
+          layerBefore_(layerBefore), layerAfter_(layerAfter) {}
+    void undo() override { window_.setText(before_, layerBefore_); }
+    void redo() override { window_.setText(after_, layerAfter_); }
+
+private:
+    StageWindow& window_;
+    std::string before_, after_;
+    int layerBefore_, layerAfter_;
+};
+
 StageWindow::StageWindow(QWidget* parent) : QMainWindow(parent) {
     QMenu* file = menuBar()->addMenu(tr("&File"));
     file->addAction(tr("&Open stage..."), QKeySequence::Open, this, &StageWindow::open);
+    file->addAction(tr("&Save"), QKeySequence::Save, this, &StageWindow::save);
     file->addAction(tr("&Close"), QKeySequence::Close, this, &QWidget::close);
+    QMenu* editMenu = menuBar()->addMenu(tr("&Edit"));
+    QAction* undo = undo_.createUndoAction(this);
+    undo->setShortcut(QKeySequence::Undo);
+    QAction* redo = undo_.createRedoAction(this);
+    redo->setShortcut(QKeySequence::Redo);
+    editMenu->addActions({undo, redo});
 
     view_ = new StageView;
     layers_ = new QListWidget;
-    auto* dock = new QDockWidget(tr("Layers"), this);
-    dock->setFeatures(QDockWidget::NoDockWidgetFeatures);
-    dock->setWidget(layers_);
-    addDockWidget(Qt::LeftDockWidgetArea, dock);
+    auto* left = new QWidget;
+    auto* leftColumn = new QVBoxLayout(left);
+    leftColumn->addWidget(layers_);
+    auto* buttons = new QHBoxLayout;
+    const auto button = [&](const QString& text, auto slot) {
+        auto* b = new QPushButton(text);
+        connect(b, &QPushButton::clicked, this, slot);
+        buttons->addWidget(b);
+    };
+    button(tr("Add"), [this] { askNewLayer(); });
+    button(tr("Remove"), [this] { removeLayer(); });
+    button(tr("Up"), [this] { moveLayer(false); });
+    button(tr("Down"), [this] { moveLayer(true); });
+    leftColumn->addLayout(buttons);
+    auto* leftDock = new QDockWidget(tr("Layers"), this);
+    leftDock->setFeatures(QDockWidget::NoDockWidgetFeatures);
+    leftDock->setWidget(left);
+    addDockWidget(Qt::LeftDockWidgetArea, leftDock);
+
+    auto* right = new QWidget;
+    auto* rightColumn = new QVBoxLayout(right);
+    const auto form = [&](const QString& title, const Field* fields, int count, QList<QLineEdit*>& edits, bool layer) {
+        auto* group = new QFormLayout;
+        group->addRow(new QLabel("<b>" + title + "</b>"));
+        for (int i = 0; i < count; ++i) {
+            auto* line = new QLineEdit;
+            line->setObjectName(QString("%1/%2").arg(layer ? "layer" : fields[i].section, fields[i].key));
+            connect(line, &QLineEdit::editingFinished, this, [this, i, layer] {
+                if (layer) editLayerField(i);
+                else editStageField(i);
+            });
+            group->addRow(tr(fields[i].label), line);
+            edits.append(line);
+        }
+        rightColumn->addLayout(group);
+    };
+    form(tr("Layer"), layerKeys, std::size(layerKeys), layerFields_, true);
+    form(tr("Stage"), stageKeys, std::size(stageKeys), stageFields_, false);
+    rightColumn->addStretch();
+    auto* scroll = new QScrollArea;
+    scroll->setWidget(right);
+    scroll->setWidgetResizable(true);
+    scroll->setMinimumWidth(320);
+    auto* rightDock = new QDockWidget(tr("Properties"), this);
+    rightDock->setFeatures(QDockWidget::NoDockWidgetFeatures);
+    rightDock->setWidget(scroll);
+    addDockWidget(Qt::RightDockWidgetArea, rightDock);
 
     cameraX_ = new QSlider(Qt::Horizontal);
     cameraY_ = new QSlider(Qt::Horizontal);
@@ -49,6 +171,7 @@ StageWindow::StageWindow(QWidget* parent) : QMainWindow(parent) {
     column->addWidget(view_, 1);
     column->addLayout(controls);
     setCentralWidget(central);
+    statusBar();
 
     connect(cameraX_, &QSlider::valueChanged, this, [this] { moveCamera(); });
     connect(cameraY_, &QSlider::valueChanged, this, [this] { moveCamera(); });
@@ -59,35 +182,41 @@ StageWindow::StageWindow(QWidget* parent) : QMainWindow(parent) {
     });
     connect(&timer_, &QTimer::timeout, this, [this] { view_->setTick(view_->tick() + 1); });
     connect(layers_, &QListWidget::itemChanged, this, [this](QListWidgetItem* item) {
-        view_->setLayerShown(layers_->row(item), item->checkState() == Qt::Checked);
+        if (filling_) return;
+        const int row = layers_->row(item);
+        const bool shown = item->checkState() == Qt::Checked;
+        if (shown) hidden_.remove(row);
+        else hidden_.insert(row);
+        view_->setLayerShown(row, shown);
     });
-    setWindowTitle(tr("Stage - OpenMugen Editor"));
+    connect(layers_, &QListWidget::currentRowChanged, this, [this] {
+        if (!filling_) fillLayerFields();
+    });
+    connect(view_, &StageView::dragged, this, &StageWindow::moveOffset);
+    connect(&undo_, &QUndoStack::cleanChanged, this, [this] { updateTitle(); });
+    updateTitle();
 }
 
 bool StageWindow::openStage(const QString& def) {
     try {
-        const StageDocument document = StageDocument::load(pathOf(def));
+        StageDocument document = StageDocument::load(pathOf(def));
         if (!document.isStage()) throw std::runtime_error("not a stage");
-        auto stage = std::make_unique<Stage>();
-        stage->load(pathOf(def));
-        const auto written = document.layers();
+        const QString previous = def_;
+        const StageDocument before = document_;
+        def_ = def;
+        document_ = document;
+        hidden_.clear();
         play_->setChecked(false);
-        layers_->clear();
-        cameraX_->setRange(static_cast<int>(std::floor(stage->bounds.left)),
-                           static_cast<int>(std::ceil(stage->bounds.right)));
-        cameraY_->setRange(static_cast<int>(std::floor(std::min(0.0, stage->boundHigh))), 0);
+        if (!reload(0)) {
+            def_ = previous;
+            document_ = before;
+            return false;
+        }
+        saved_ = document_.text();
+        undo_.clear();
         cameraX_->setValue(0);
         cameraY_->setValue(0);
-        const QString name = QString::fromStdString(stage->name);
-        view_->setStage(std::move(stage));
-        for (const auto& layer : written) {
-            auto* item = new QListWidgetItem(
-                QString("%1 (%2)").arg(QString::fromStdString(layer.name), QString::fromStdString(layer.type)),
-                layers_);
-            item->setFlags(item->flags() | Qt::ItemIsUserCheckable);
-            item->setCheckState(Qt::Checked);
-        }
-        setWindowTitle(name + " - OpenMugen Editor");
+        updateTitle();
         return true;
     } catch (const std::exception& e) {
         QMessageBox::warning(this, tr("Open stage"), tr("Can't open %1:\n%2").arg(def, e.what()));
@@ -95,15 +224,225 @@ bool StageWindow::openStage(const QString& def) {
     }
 }
 
+bool StageWindow::reload(int layer) {
+    auto stage = std::make_unique<Stage>();
+    try {
+        stage->load(pathOf(def_), document_.text());
+    } catch (const std::exception& e) {
+        QMessageBox::warning(this, tr("Stage"), tr("Can't read the stage:\n%1").arg(e.what()));
+        return false;
+    }
+    const int tick = view_->tick();
+    cameraX_->blockSignals(true);
+    cameraY_->blockSignals(true);
+    cameraX_->setRange(static_cast<int>(std::floor(stage->bounds.left)),
+                       static_cast<int>(std::ceil(stage->bounds.right)));
+    cameraY_->setRange(static_cast<int>(std::floor(std::min(0.0, stage->boundHigh))), 0);
+    cameraX_->blockSignals(false);
+    cameraY_->blockSignals(false);
+    view_->setStage(std::move(stage));
+    view_->setTick(tick);
+    moveCamera();
+
+    filling_ = true;
+    layers_->clear();
+    const auto written = document_.layers();
+    for (size_t i = 0; i < written.size(); ++i) {
+        auto* item = new QListWidgetItem(
+            QString("%1 (%2)").arg(QString::fromStdString(written[i].name), QString::fromStdString(written[i].type)),
+            layers_);
+        item->setFlags(item->flags() | Qt::ItemIsUserCheckable);
+        item->setCheckState(hidden_.contains(i) ? Qt::Unchecked : Qt::Checked);
+        view_->setLayerShown(static_cast<int>(i), !hidden_.contains(i));
+    }
+    layers_->setCurrentRow(std::min(layer, layers_->count() - 1));
+    filling_ = false;
+    fillLayerFields();
+    fillStageFields();
+    return true;
+}
+
+int StageWindow::currentLayer() const { return layers_->currentRow(); }
+
+void StageWindow::selectLayer(int index) { layers_->setCurrentRow(index); }
+
+void StageWindow::fillLayerFields() {
+    const auto written = document_.layers();
+    const int row = currentLayer();
+    const bool some = row >= 0 && row < static_cast<int>(written.size());
+    const auto& ini = document_.ini();
+    for (int i = 0; i < layerFields_.size(); ++i) {
+        QString value;
+        if (some)
+            if (auto entry = ini.findEntry(written[row].line, layerKeys[i].key))
+                value = QString::fromStdString(std::string(ini.lines()[*entry].value()));
+        layerFields_[i]->setText(value);
+        layerFields_[i]->setEnabled(some);
+    }
+}
+
+void StageWindow::fillStageFields() {
+    for (int i = 0; i < stageFields_.size(); ++i) {
+        const auto value = document_.ini().get(stageKeys[i].section, stageKeys[i].key);
+        stageFields_[i]->setText(QString::fromStdString(value.value_or("")));
+    }
+}
+
+void StageWindow::editLayerField(int field) {
+    const auto written = document_.layers();
+    const int row = currentLayer();
+    if (row < 0 || row >= static_cast<int>(written.size())) return;
+    const size_t header = written[row].line;
+    const std::string value = trim(layerFields_[field]->text().toStdString());
+    const auto entry = document_.ini().findEntry(header, layerKeys[field].key);
+    const std::string old = entry ? std::string(document_.ini().lines()[*entry].value()) : "";
+    if (value == old) return;
+    StageDocument changed = document_;
+    try {
+        if (value.empty()) changed.ini().remove(*entry);
+        else changed.set(header, layerKeys[field].key, value);
+    } catch (const std::exception& e) {
+        statusBar()->showMessage(e.what(), 5000);
+        fillLayerFields();
+        return;
+    }
+    edit(tr("Edit layer"), changed, row);
+}
+
+void StageWindow::editStageField(int field) {
+    const Field& key = stageKeys[field];
+    const std::string value = trim(stageFields_[field]->text().toStdString());
+    const std::string old = document_.ini().get(key.section, key.key).value_or("");
+    if (value == old) return;
+    StageDocument changed = document_;
+    if (value.find(';') != std::string::npos) {
+        statusBar()->showMessage(tr("A value can't hold ';'"), 5000);
+        fillStageFields();
+        return;
+    }
+    if (value.empty()) {
+        const auto section = changed.ini().findSection(key.section);
+        changed.ini().remove(*changed.ini().findEntry(*section, key.key));
+    } else {
+        changed.ini().set(key.section, key.key, value);
+    }
+    edit(tr("Edit stage"), changed, currentLayer());
+}
+
+bool StageWindow::edit(const QString& label, const StageDocument& changed, int layer) {
+    if (changed.text() == document_.text()) return false;
+    Stage check;
+    try {
+        check.load(pathOf(def_), changed.text());
+    } catch (const std::exception& e) {
+        statusBar()->showMessage(e.what(), 5000);
+        fillLayerFields();
+        fillStageFields();
+        return false;
+    }
+    undo_.push(new StageEdit(*this, label, document_.text(), changed.text(), currentLayer(), layer));
+    return true;
+}
+
+void StageWindow::setText(const std::string& text, int layer) {
+    document_ = StageDocument::parse(text);
+    reload(layer);
+}
+
+void StageWindow::askNewLayer() {
+    const QString name = QInputDialog::getText(this, tr("Add layer"), tr("Name of the new layer:"));
+    if (!name.isEmpty()) addLayer(name);
+}
+
+void StageWindow::addLayer(const QString& name) {
+    StageDocument changed = document_;
+    try {
+        changed.addLayer(name.toStdString());
+    } catch (const std::exception& e) {
+        statusBar()->showMessage(e.what(), 5000);
+        return;
+    }
+    edit(tr("Add layer"), changed, static_cast<int>(changed.layers().size()) - 1);
+}
+
+void StageWindow::removeLayer() {
+    const auto written = document_.layers();
+    const int row = currentLayer();
+    if (row < 0 || row >= static_cast<int>(written.size())) return;
+    StageDocument changed = document_;
+    changed.removeLayer(written[row].line);
+    hidden_.clear();
+    edit(tr("Remove layer"), changed, std::max(0, row - 1));
+}
+
+void StageWindow::moveLayer(bool down) {
+    const auto written = document_.layers();
+    const int row = currentLayer();
+    const int other = row + (down ? 1 : -1);
+    if (row < 0 || other < 0 || other >= static_cast<int>(written.size())) return;
+    StageDocument changed = document_;
+    changed.moveLayer(written[row].line, down);
+    hidden_.clear();
+    edit(tr("Move layer"), changed, other);
+}
+
+void StageWindow::moveOffset(int dx, int dy) {
+    const auto written = document_.layers();
+    const int row = currentLayer();
+    if (row < 0 || row >= static_cast<int>(written.size()) || (dx == 0 && dy == 0)) return;
+    const auto parts = splitList(
+        document_.ini().findEntry(written[row].line, "start")
+            ? std::string(document_.ini().lines()[*document_.ini().findEntry(written[row].line, "start")].value())
+            : std::string());
+    const auto moved = [&](size_t at, int by) { return QString::number(numberAt(parts, at, 0) + by).toStdString(); };
+    StageDocument changed = document_;
+    changed.set(written[row].line, "start", moved(0, dx) + ", " + moved(1, dy));
+    edit(tr("Move layer"), changed, row);
+}
+
 void StageWindow::setTick(int tick) { view_->setTick(tick); }
 
 bool StageWindow::saveScreenshot(const QString& file) { return grab().save(file, "PNG"); }
 
+bool StageWindow::save() {
+    if (def_.isEmpty()) return false;
+    try {
+        document_.save(pathOf(def_));
+    } catch (const std::exception& e) {
+        QMessageBox::warning(this, tr("Save"), e.what());
+        return false;
+    }
+    saved_ = document_.text();
+    undo_.setClean();
+    updateTitle();
+    statusBar()->showMessage(tr("Saved"), 3000);
+    return true;
+}
+
+bool StageWindow::maybeSave() {
+    if (document_.text() == saved_) return true;
+    const auto answer = QMessageBox::question(this, tr("Unsaved changes"), tr("Save the changes to the stage?"),
+                                              QMessageBox::Save | QMessageBox::Discard | QMessageBox::Cancel);
+    if (answer == QMessageBox::Save) return save();
+    return answer == QMessageBox::Discard;
+}
+
+void StageWindow::closeEvent(QCloseEvent* event) {
+    if (maybeSave()) event->accept();
+    else event->ignore();
+}
+
 void StageWindow::open() {
+    if (!maybeSave()) return;
     const QString def = QFileDialog::getOpenFileName(this, tr("Open stage"), {}, tr("Stage (*.def)"));
     if (!def.isEmpty()) openStage(def);
 }
 
 void StageWindow::moveCamera() { view_->setCamera(cameraX_->value(), cameraY_->value()); }
+
+void StageWindow::updateTitle() {
+    const QString name = view_ && view_->stage() ? QString::fromStdString(view_->stage()->name) : tr("Stage");
+    setWindowTitle(name + (document_.text() == saved_ ? "" : " *") + " - OpenMugen Editor");
+}
 
 }

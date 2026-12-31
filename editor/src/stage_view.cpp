@@ -2,6 +2,7 @@
 
 #include "stage_view.hpp"
 
+#include <QMouseEvent>
 #include <QPainter>
 #include <algorithm>
 #include <cmath>
@@ -191,6 +192,22 @@ QImage StageView::render() {
         }
     }
     return canvas;
+}
+
+double StageView::shownScale() const {
+    if (!stage_) return 1;
+    return std::min(width() / static_cast<double>(stage_->screenWidth), height() / static_cast<double>(screenHeight));
+}
+
+void StageView::mousePressEvent(QMouseEvent* event) {
+    if (event->button() == Qt::LeftButton) pressed_ = event->position();
+}
+
+void StageView::mouseReleaseEvent(QMouseEvent* event) {
+    if (!pressed_ || !stage_) return;
+    const QPointF moved = (event->position() - *pressed_) / (shownScale() * stage_->unit);
+    pressed_.reset();
+    emit dragged(static_cast<int>(std::lround(moved.x())), static_cast<int>(std::lround(moved.y())));
 }
 
 void StageView::paintEvent(QPaintEvent*) {

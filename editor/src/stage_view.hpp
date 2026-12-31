@@ -5,9 +5,11 @@
 #include <QImage>
 #include <QMap>
 #include <QPair>
+#include <QPointF>
 #include <QSet>
 #include <QWidget>
 #include <memory>
+#include <optional>
 
 #include <mugen/game/stage.hpp>
 
@@ -28,8 +30,13 @@ public:
     void setGuides(bool shown);
     QImage render();
 
+signals:
+    void dragged(int dx, int dy);
+
 protected:
     void paintEvent(QPaintEvent* event) override;
+    void mousePressEvent(QMouseEvent* event) override;
+    void mouseReleaseEvent(QMouseEvent* event) override;
 
 private:
     std::unique_ptr<Stage> stage_;
@@ -39,6 +46,9 @@ private:
     int cameraY_ = 0;
     int tick_ = 0;
     bool guides_ = true;
+    std::optional<QPointF> pressed_;
+
+    double shownScale() const;
 
     QImage image(const Sprite& sprite, bool masked);
     void drawLayer(QImage& canvas, const Layer& layer);
