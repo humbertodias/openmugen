@@ -117,7 +117,7 @@ jobs:
         run: ctest --test-dir build -R '^editor$' --output-on-failure
 
   editor-linux:
-    # The character editor with Ubuntu's own Qt 6; the screenshot shows it drawn without a display.
+    # The character editor with Ubuntu's own Qt 6 (6.10 on 26.04); the screenshot shows it drawn without a display.
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7

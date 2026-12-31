@@ -2,6 +2,8 @@
 
 #include "main_window.hpp"
 
+#include "paths.hpp"
+
 #include <QAction>
 #include <QApplication>
 #include <QCheckBox>
@@ -163,14 +165,14 @@ void MainWindow::buildUi() {
 }
 
 void MainWindow::updateTitle() {
-    QString name = files_.def.empty() ? tr("No character") : QString::fromStdString(files_.def.filename().string());
+    QString name = files_.def.empty() ? tr("No character") : textOf(files_.def.filename());
     setWindowTitle(name + (undo_.isClean() ? "" : " *") + " - OpenMugen Editor");
 }
 
 bool MainWindow::openCharacter(const QString& def) {
     if (!maybeSave()) return false;
     try {
-        CharacterFiles files = findCharacterFiles(def.toStdString());
+        CharacterFiles files = findCharacterFiles(pathOf(def));
         SpriteFile sprites;
         sprites.load(files.sprite);
         if (!files.act.empty()) sprites.applyPalette(files.act);
@@ -190,7 +192,7 @@ bool MainWindow::openCharacter(const QString& def) {
     fillPalettes();
     refresh();
     if (!actions_.empty()) actionList_->setCurrentRow(0);
-    statusBar()->showMessage(QString::fromStdString(files_.anim.string()));
+    statusBar()->showMessage(textOf(files_.anim));
     updateTitle();
     return true;
 }
@@ -209,7 +211,7 @@ bool MainWindow::save() {
         return false;
     }
     undo_.setClean();
-    statusBar()->showMessage(tr("Saved %1").arg(QString::fromStdString(files_.anim.string())), 4000);
+    statusBar()->showMessage(tr("Saved %1").arg(textOf(files_.anim)), 4000);
     return true;
 }
 
@@ -522,8 +524,7 @@ void MainWindow::fillPalettes() {
     numbers.erase(std::unique(numbers.begin(), numbers.end()), numbers.end());
     for (int number : numbers) {
         auto act = files_.acts.find(number);
-        QString name =
-            act != files_.acts.end() ? QString::fromStdString(act->second.filename().string()) : tr("in the SFF");
+        QString name = act != files_.acts.end() ? textOf(act->second.filename()) : tr("in the SFF");
         palette_->addItem(tr("%1: %2").arg(number).arg(name), number);
     }
     palette_->setCurrentIndex(palette_->findData(files_.palette));
