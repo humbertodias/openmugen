@@ -339,7 +339,7 @@ OM_TEST(controllers_known) {
     // One state per listed controller, each run once in a match of its own.
     std::string cns;
     int number = 9000;
-    for (const std::string& type : om::knownControllers()) {
+    for (const auto& [type, kind] : om::controllerTypes()) {
         cns += "[Statedef " + std::to_string(number) + "]\ntype = S\nphysics = N\n";
         cns += "[State " + std::to_string(number++) + ", c]\ntype = " + type + "\ntrigger1 = 1\n";
     }
@@ -347,14 +347,14 @@ OM_TEST(controllers_known) {
     every.load(testerDef("every", cns.c_str()), {"data"}, 1);
     std::string missed;
     number = 9000;
-    for (const std::string& type : om::knownControllers()) {
+    for (const auto& [type, kind] : om::controllerTypes()) {
         om::Match fight(every, kfm);
         fight.fighter(0).changeState(number++, 0);
         fight.step(0, 0);
         if (fight.fighter(0).unsupported.count("controller " + type)) missed += " " + type;
     }
     if (!missed.empty()) std::printf("     listed but not run by execute:%s\n", missed.c_str());
-    check(missed.empty() && om::knownControllers().size() > 70, "every listed controller is run by execute");
+    check(missed.empty() && om::controllerTypes().size() > 70, "every listed controller is run by execute");
 
     om::Character tester;
     tester.load(testerDef("unknown",

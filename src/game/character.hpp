@@ -12,6 +12,7 @@
 #include <vector>
 
 #include "command.hpp"
+#include "controllers.hpp"
 #include "expr.hpp"
 #include "formats.hpp"
 
@@ -23,7 +24,8 @@ struct Param {
 };
 
 struct Controller {
-    std::string type;
+    std::string name;  // the type as written, in lower case
+    ControllerType type = ControllerType::Unknown;
     std::vector<ExprPtr> all;
     std::map<int, std::vector<ExprPtr>> groups;
     std::map<std::string, Param> params;

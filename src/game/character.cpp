@@ -89,7 +89,7 @@ void Character::loadStates(const std::filesystem::path& path) {
         Controller c;
         for (const auto& e : section.entries) {
             if (e.first == "type") {
-                c.type = lower(e.second);
+                c.name = lower(e.second);
             } else if (e.first == "triggerall") {
                 hasAI = hasAI || lower(e.second).find("ailevel") != std::string::npos;
                 c.all.push_back(tryCompile(e.second, &problems));
@@ -104,8 +104,9 @@ void Character::loadStates(const std::filesystem::path& path) {
                 c.params.emplace(e.first, makeParam(e.second));
             }
         }
-        if (c.type.empty()) continue;
-        if (!knownController(c.type)) problems.insert("controller " + c.type);
+        if (c.name.empty()) continue;
+        c.type = controllerType(c.name);
+        if (c.type == ControllerType::Unknown) problems.insert("controller " + c.name);
         states[current].controllers.push_back(std::move(c));
     }
 }
