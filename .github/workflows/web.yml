@@ -85,6 +85,9 @@ jobs:
     needs: [ web, editor-web ]
     runs-on: ubuntu-latest
     steps:
+      # The deploy action pushes to gh-pages from a checkout of the repository.
+      - uses: actions/checkout@v7
+
       - uses: actions/download-artifact@v8
         with:
           name: game-web
