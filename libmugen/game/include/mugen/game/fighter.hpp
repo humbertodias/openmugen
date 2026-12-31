@@ -37,6 +37,8 @@ struct HitDef {
     int animType = 0;
     int groundType = 1;
     bool fall = false;
+    int chainId = -1;
+    int fallShakePhase = 0;
     int hitSoundGroup = -1;
     int hitSoundNumber = 0;
     int guardSoundGroup = -1;
@@ -71,6 +73,8 @@ struct GetHit {
     int damage = 0;
     bool fall = false;
     bool guarded = false;
+    int chainId = -1;
+    int fallShakePhase = 0;
     int ctrlTime = 0;
     int elapsed = 0;
     double fallVelX = 0;

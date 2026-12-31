@@ -596,6 +596,10 @@ Value Fighter::trigger(const std::string& name, const std::vector<Value>& args) 
         if (key == "slidetime") return Value::of(getHit.slideTime);
         if (key == "animtype") return Value::of(getHit.animType);
         if (key == "groundtype" || key == "airtype") return Value::of(getHit.groundType);
+        if (key == "guarded") return Value::of(getHit.guarded);
+        if (key == "hitshaketime") return Value::of(hitShake);
+        if (key == "chainid") return Value::of(getHit.chainId);
+        if (key == "fall.envshake.phase") return Value::of(getHit.fallShakePhase);
         if (key == "damage") return Value::of(getHit.damage);
         if (key == "isbound") return Value::of(boundTime > 0);
         if (key == "fall.recover") return Value::of(getHit.fallRecover);
@@ -632,6 +636,8 @@ void Fighter::startHitDef(const Controller& c) {
 HitDef Fighter::readHitDef(const Controller& c) {
     HitDef d;
     d.attr = text(c, "attr");
+    d.chainId = toInt(number(c, "id", 0, -1));
+    d.fallShakePhase = toInt(number(c, "fall.envshake.phase", 0, 0));
     d.guardFlag = text(c, "guardflag");
     if (c.params.count("hitflag")) d.hitFlag = text(c, "hitflag");
     d.damage = toInt(number(c, "damage", 0, 0));

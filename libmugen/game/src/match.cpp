@@ -420,6 +420,8 @@ void Match::hurt(Fighter& a, const HitDef& h, double fromX, double fromY, int fr
     d.getHit = {};
     d.getHit.damage = damage;
     d.getHit.guarded = guarded;
+    d.getHit.chainId = h.chainId;
+    d.getHit.fallShakePhase = h.fallShakePhase;
     d.getHit.animType = h.animType;
     d.getHit.groundType = h.groundType;
     d.getHit.slideTime = h.slideTime;
