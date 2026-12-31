@@ -5,20 +5,44 @@
 
 #include <QAction>
 #include <QApplication>
+#include <QComboBox>
+#include <QLabel>
+#include <QLineEdit>
 #include <QListWidget>
+#include <QMouseEvent>
+#include <QPushButton>
+#include <QSignalSpy>
+#include <QStatusBar>
+#include <QTabWidget>
 #include <QTableWidget>
 #include <QTest>
 #include <QTimer>
+#include <algorithm>
 #include <filesystem>
 #include <string>
 
 #include <mugen/document/air.hpp>
+#include <mugen/document/states.hpp>
 #include <mugen/formats/text.hpp>
 
 #include "main_window.hpp"
+#include "paths.hpp"
 #include "preview.hpp"
+#include "states_page.hpp"
 
 namespace {
+
+// A left-button drag in the widget, from one point to another, as the mouse sends it.
+void drag(QWidget& widget, QPointF from, QPointF to) {
+    QMouseEvent press(QEvent::MouseButtonPress, from, widget.mapToGlobal(from), Qt::LeftButton, Qt::LeftButton,
+                      Qt::NoModifier);
+    QMouseEvent move(QEvent::MouseMove, to, widget.mapToGlobal(to), Qt::NoButton, Qt::LeftButton, Qt::NoModifier);
+    QMouseEvent release(QEvent::MouseButtonRelease, to, widget.mapToGlobal(to), Qt::LeftButton, Qt::NoButton,
+                        Qt::NoModifier);
+    QCoreApplication::sendEvent(&widget, &press);
+    QCoreApplication::sendEvent(&widget, &move);
+    QCoreApplication::sendEvent(&widget, &release);
+}
 
 QAction* actionWith(QWidget& window, QKeySequence::StandardKey key) {
     for (QAction* action : window.findChildren<QAction*>())
@@ -54,7 +78,7 @@ private slots:
         om::editor::MainWindow window;
         QVERIFY(window.openCharacter(QString::fromStdString((folder_ / "kfm.def").string())));
         const std::string original = om::readFile(folder_ / "kfm.air");
-        auto* table = window.findChild<QTableWidget*>();
+        auto* table = window.findChild<QTableWidget*>("elements");
         QVERIFY(table);
         window.selectAction(200);
         QCOMPARE(table->rowCount(), 5);
@@ -99,6 +123,437 @@ private slots:
         QCOMPARE(punch.frames[2].time, 9);
         QCOMPARE(punch.frames[0].x, 5);
         QCOMPARE(punch.frames[0].y, -2);
+    }
+
+    void editsElementsBoxesAndActions() {
+        std::filesystem::path folder = std::filesystem::temp_directory_path() / "om_editor_kfm_boxes";
+        std::filesystem::remove_all(folder);
+        std::filesystem::copy("data/chars/kfm", folder, std::filesystem::copy_options::recursive);
+        om::editor::MainWindow window;
+        QVERIFY(window.openCharacter(QString::fromStdString((folder / "kfm.def").string())));
+        const std::string original = om::readFile(folder / "kfm.air");
+        const om::AirDocument::Action punch = *om::AirDocument::parse(original).action(200);
+        auto* table = window.findChild<QTableWidget*>("elements");
+        auto* actions = window.findChild<QListWidget*>("actions");
+        auto click = [&](const char* name) {
+            auto* button = window.findChild<QPushButton*>(name);
+            QVERIFY2(button, name);
+            button->click();
+        };
+        auto saved = [&] {
+            actionWith(window, QKeySequence::Save)->trigger();
+            return om::loadAnimations(folder / "kfm.air").at(200);
+        };
+
+        // Elements: a copy of the one shown goes after it, and goes away again.
+        window.selectAction(200);
+        window.setTick(punch.animation.startOf(2));
+        click("insertElement");
+        QCOMPARE(table->rowCount(), 6);
+        QCOMPARE(table->item(3, om::AirDocument::Number)->text(), QString("2"));
+        click("removeElement");
+        QCOMPARE(table->rowCount(), 5);
+
+        // Boxes: one added to the default block reaches every element sharing it, and the chosen one goes.
+        window.setTick(0);
+        click("addBodyBox");
+        om::Animation added = saved();
+        QCOMPARE(added.frames[0].body.size(), size_t(3));
+        QCOMPARE(added.frames[4].body.size(), size_t(3));
+        QCOMPARE(added.frames[2].body.size(), size_t(3));  // its own boxes, as before
+        click("removeBox");
+        QCOMPARE(saved().frames[0].body.size(), size_t(2));
+
+        // A box dragged in the preview.
+        size_t hit = om::AirDocument::parse(original).boxBlocks(punch.elementLines[2])[0].boxes[0];
+        window.setTick(punch.animation.startOf(2));
+        emit window.findChild<om::editor::Preview*>()->boxChanged(static_cast<qsizetype>(hit),
+                                                                  om::Box{20, -85, 70, -70});
+
+        // Actions: one added and chosen, a number already used refused, and the added one removed.
+        int count = actions->count();
+        window.addAction(9999);
+        QCOMPARE(actions->count(), count + 1);
+        QVERIFY(actions->currentItem()->text().startsWith("9999"));
+        window.addAction(200);
+        QCOMPARE(actions->count(), count + 1);
+        click("removeAction");
+        QCOMPARE(actions->count(), count);
+        QVERIFY(actions->currentRow() >= 0);
+
+        // In the end only the dragged box's line differs.
+        om::Animation last = saved();
+        QCOMPARE(differentLines(original, om::readFile(folder / "kfm.air")), 1);
+        QCOMPARE(last.frames[2].attack.size(), size_t(1));
+        QVERIFY(last.frames[2].attack[0] == (om::Box{20, -85, 70, -70}));
+        std::filesystem::remove_all(folder);
+    }
+
+    void choosesPalettesAndOwnBoxes() {
+        std::filesystem::path folder = std::filesystem::temp_directory_path() / "om_editor_kfm_palettes";
+        std::filesystem::remove_all(folder);
+        std::filesystem::copy("data/chars/kfm", folder, std::filesystem::copy_options::recursive);
+        om::editor::MainWindow window;
+        QVERIFY(window.openCharacter(QString::fromStdString((folder / "kfm.def").string())));
+        window.selectAction(0);
+        auto* preview = window.findChild<om::editor::Preview*>();
+        auto* palettes = window.findChild<QComboBox*>("palette");
+        QCOMPARE(palettes->count(), 6);  // pal1 to pal6 of kfm.def
+        QCOMPARE(palettes->currentData().toInt(), 6);  // pal.defaults' first
+
+        // Another palette draws the sprite in other colors.
+        QImage before = preview->grab().toImage();
+        window.choosePalette(3);
+        QCOMPARE(palettes->currentData().toInt(), 3);
+        QVERIFY(preview->grab().toImage() != before);
+
+        // Own boxes: the first element of action 200 gets a copy of the default boxes, which the game reads the same.
+        const std::string original = om::readFile(folder / "kfm.air");
+        const om::AirDocument::Action punch = *om::AirDocument::parse(original).action(200);
+        window.selectAction(200);
+        window.setTick(0);
+        window.findChild<QPushButton*>("ownBoxes")->click();
+        actionWith(window, QKeySequence::Save)->trigger();
+        om::AirDocument saved = om::AirDocument::parse(om::readFile(folder / "kfm.air"));
+        std::optional<om::AirDocument::Action> after = saved.action(200);
+        QVERIFY(after->animation == punch.animation);
+        QVERIFY(!saved.boxBlocks(after->elementLines[0])[0].isDefault);
+        QVERIFY(saved.boxBlocks(after->elementLines[1])[0].isDefault);
+        actionWith(window, QKeySequence::Undo)->trigger();
+        actionWith(window, QKeySequence::Save)->trigger();
+        QCOMPARE(om::readFile(folder / "kfm.air"), original);
+        std::filesystem::remove_all(folder);
+    }
+
+    void picksBoxesWithTheMouse() {
+        // At 400 x 300 the character's position is at (200, 225), and a character pixel is 2 screen pixels.
+        om::editor::Preview preview;
+        preview.resize(400, 300);
+        auto at = [](double x, double y) { return QPointF(200 + 2 * x, 225 + 2 * y); };
+        const om::Box body{-15, -80, 15, 0}, attack{10, -70, 40, -55};
+        auto show = [&](bool flipH) {
+            om::Frame frame;
+            frame.flipH = flipH;
+            preview.setFrame(QImage(), QPoint(), frame, {{body, false, true, 10}, {attack, true, false, 20}});
+        };
+        show(false);
+        QSignalSpy selected(&preview, &om::editor::Preview::boxSelected);
+        QSignalSpy changed(&preview, &om::editor::Preview::boxChanged);
+        QSignalSpy offset(&preview, &om::editor::Preview::offsetDragged);
+        auto lastChange = [&] {
+            return std::make_pair(changed.last().at(0).value<qsizetype>(), changed.last().at(1).value<om::Box>());
+        };
+
+        // Inside the attack box, which overlaps the body one and is drawn on top: it moves.
+        drag(preview, at(25, -62), at(35, -58));
+        QCOMPARE(selected.last().at(0).value<qsizetype>(), qsizetype(20));
+        QCOMPARE(lastChange().first, qsizetype(20));
+        QVERIFY(lastChange().second == (om::Box{20, -66, 50, -51}));
+        drag(preview, at(12, -60), at(12, -60));  // where both are: the attack box, and no change without moving
+        QCOMPARE(selected.last().at(0).value<qsizetype>(), qsizetype(20));
+        QCOMPARE(changed.count(), 1);
+
+        // A corner resizes, the opposite one staying.
+        drag(preview, at(41, -54), at(46, -49));  // a pixel off the corner still takes it
+        QVERIFY(lastChange().second == (om::Box{10, -70, 45, -50}));
+        drag(preview, at(-15, -80), at(-20, -90));  // the body box's top left corner
+        QCOMPARE(lastChange().first, qsizetype(10));
+        QVERIFY(lastChange().second == (om::Box{-20, -90, 15, 0}));
+
+        // Missing every box drags the sprite.
+        drag(preview, at(-100, -100), at(-97, -98));
+        QCOMPARE(selected.last().at(0).value<qsizetype>(), qsizetype(-1));
+        QCOMPARE(offset.count(), 1);
+        QCOMPARE(offset.last().at(0).toInt(), 3);
+        QCOMPARE(offset.last().at(1).toInt(), 2);
+
+        // With H flip the attack box is shown mirrored, at -40 to -10, and goes back to the file's coordinates.
+        show(true);
+        drag(preview, at(-25, -62), at(-15, -62));
+        QCOMPARE(lastChange().first, qsizetype(20));
+        QVERIFY(lastChange().second == (om::Box{0, -70, 30, -55}));
+
+        // Hidden boxes can't be picked.
+        preview.setShowBoxes(false);
+        int changes = changed.count();
+        drag(preview, at(-25, -62), at(-20, -62));
+        QCOMPARE(selected.last().at(0).value<qsizetype>(), qsizetype(-1));
+        QCOMPARE(changed.count(), changes);
+    }
+
+    void movesElements() {
+        std::filesystem::path folder = std::filesystem::temp_directory_path() / "om_editor_kfm_move";
+        std::filesystem::remove_all(folder);
+        std::filesystem::copy("data/chars/kfm", folder, std::filesystem::copy_options::recursive);
+        om::editor::MainWindow window;
+        QVERIFY(window.openCharacter(QString::fromStdString((folder / "kfm.def").string())));
+        const std::string original = om::readFile(folder / "kfm.air");
+        const om::Animation punch = om::loadAnimations(folder / "kfm.air").at(200);
+        auto* table = window.findChild<QTableWidget*>("elements");
+        auto save = [&] { actionWith(window, QKeySequence::Save)->trigger(); };
+
+        // The fourth element of action 200 goes before the third, which keeps its own boxes.
+        window.selectAction(200);
+        window.setTick(punch.startOf(3));
+        window.findChild<QPushButton*>("moveElementUp")->click();
+        QCOMPARE(table->item(2, om::AirDocument::Number)->text(), QString("1"));
+        QCOMPARE(table->item(3, om::AirDocument::Number)->text(), QString("2"));
+        QCOMPARE(table->currentRow(), 2);  // the moved element stays shown
+        save();
+        om::Animation swapped = punch;
+        std::swap(swapped.frames[2], swapped.frames[3]);
+        QVERIFY(om::loadAnimations(folder / "kfm.air").at(200) == swapped);
+
+        // Back down gives back the file; the first element can't go up.
+        window.findChild<QPushButton*>("moveElementDown")->click();
+        window.setTick(0);
+        window.findChild<QPushButton*>("moveElementUp")->click();
+        save();
+        QCOMPARE(om::readFile(folder / "kfm.air"), original);
+        std::filesystem::remove_all(folder);
+    }
+
+    void blendsAsTheGame() {
+        // A 4 x 4 sprite of one color, its axis in the middle, drawn 50 pixels above the position: at 400 x 300 and
+        // twice the size it covers (196, 121) to (204, 129).
+        om::editor::Preview preview;
+        preview.resize(400, 300);
+        QImage sprite(4, 4, QImage::Format_ARGB32);
+        sprite.fill(qRgb(30, 10, 20));
+        const QRgb background = qRgb(40, 42, 48);
+        bool backgroundKept = true;  // away from the sprite, the background as it was
+        auto drawn = [&](bool additive, bool subtractive, int alpha) {
+            om::Frame frame;
+            frame.y = -50;
+            frame.additive = additive;
+            frame.subtractive = subtractive;
+            frame.alpha = alpha;
+            preview.setFrame(sprite, QPoint(2, 2), frame, {});
+            QImage shot = preview.grab().toImage();
+            backgroundKept = backgroundKept && shot.pixel(20, 20) == background;
+            return shot.pixel(198, 125) & 0xFFFFFFu;  // off the vertical line through the position
+        };
+        // Video::plot's arithmetic, channel by channel, with the sprite's color c over the background's t.
+        auto game = [&](bool additive, bool subtractive, int alpha) {
+            auto channel = [&](int c, int t) {
+                if (!additive && !subtractive && alpha >= 255) return c;
+                int source = c * alpha / 255;
+                return std::clamp(additive      ? t + source
+                                  : subtractive ? t - source
+                                                : source + t * (255 - alpha) / 255,
+                                  0, 255);
+            };
+            return qRgb(channel(30, 40), channel(10, 42), channel(20, 48)) & 0xFFFFFFu;
+        };
+        QCOMPARE(drawn(false, false, 255), qRgb(30, 10, 20) & 0xFFFFFFu);
+        QCOMPARE(drawn(true, false, 255), qRgb(70, 52, 68) & 0xFFFFFFu);
+        QCOMPARE(drawn(false, true, 255), qRgb(10, 32, 28) & 0xFFFFFFu);
+        QCOMPARE(drawn(false, false, 128), game(false, false, 128));
+        QCOMPARE(drawn(true, false, 128), game(true, false, 128));
+        QCOMPARE(drawn(false, true, 64), game(false, true, 64));
+        QVERIFY(backgroundKept);
+    }
+
+    void addsActionsInNumberOrder() {
+        std::filesystem::path folder = std::filesystem::temp_directory_path() / "om_editor_kfm_order";
+        std::filesystem::remove_all(folder);
+        std::filesystem::copy("data/chars/kfm", folder, std::filesystem::copy_options::recursive);
+        om::editor::MainWindow window;
+        QVERIFY(window.openCharacter(QString::fromStdString((folder / "kfm.def").string())));
+        const std::string original = om::readFile(folder / "kfm.air");
+        auto* actions = window.findChild<QListWidget*>("actions");
+
+        // 106 goes before the first action numbered higher in the file, 170, after 105 and above 170's comments;
+        // 99999 at the end.
+        window.addAction(106);
+        int row = actions->currentRow();
+        QVERIFY(actions->item(row)->text().startsWith("106 "));
+        QVERIFY(actions->item(row - 1)->text().startsWith("105 "));
+        QVERIFY(actions->item(row + 1)->text().startsWith("170 "));
+        window.addAction(99999);
+        QCOMPARE(actions->currentRow(), actions->count() - 1);
+        actionWith(window, QKeySequence::Save)->trigger();
+        om::AirDocument saved = om::AirDocument::load(folder / "kfm.air");
+        QVERIFY(saved.action(105)->line < saved.action(106)->line);
+        QVERIFY(saved.action(106)->line < saved.action(170)->line);
+        auto animations = saved.animations();
+        QCOMPARE(animations.erase(106) + animations.erase(99999), size_t(2));
+        QVERIFY(animations == om::loadAnimations("data/chars/kfm/kfm.air"));
+
+        // Removing both gives back the file.
+        window.selectAction(106);
+        window.findChild<QPushButton*>("removeAction")->click();
+        window.selectAction(99999);
+        window.findChild<QPushButton*>("removeAction")->click();
+        actionWith(window, QKeySequence::Save)->trigger();
+        QCOMPARE(om::readFile(folder / "kfm.air"), original);
+        std::filesystem::remove_all(folder);
+    }
+
+    void opensAFolderNamedInAnyScript() {
+        // Greek and Japanese are in no Windows ANSI code page of a Western system: the folder opens all the same.
+        std::filesystem::path folder = std::filesystem::temp_directory_path() / u8"om_editor_kfm_ελληνικά_テスト";
+        std::filesystem::remove_all(folder);
+        std::filesystem::copy("data/chars/kfm", folder, std::filesystem::copy_options::recursive);
+        om::editor::MainWindow window;
+        QVERIFY(window.openCharacter(om::editor::textOf(folder / "kfm.def")));
+        window.selectAction(200);
+        QCOMPARE(window.findChild<QTableWidget*>("elements")->rowCount(), 5);
+        QVERIFY(window.statusBar()->currentMessage().contains(QString::fromUtf8("ελληνικά_テスト")));
+        actionWith(window, QKeySequence::Save)->trigger();
+        QCOMPARE(om::readFile(folder / "kfm.air"), om::readFile("data/chars/kfm/kfm.air"));
+        std::filesystem::remove_all(folder);
+    }
+
+    void editsTheDef() {
+        std::filesystem::path folder = std::filesystem::temp_directory_path() / "om_editor_kfm_def";
+        std::filesystem::remove_all(folder);
+        std::filesystem::copy("data/chars/kfm", folder, std::filesystem::copy_options::recursive);
+        om::editor::MainWindow window;
+        QVERIFY(window.openCharacter(om::editor::textOf(folder / "kfm.def")));
+        const std::string def = om::readFile(folder / "kfm.def");
+        const std::string air = om::readFile(folder / "kfm.air");
+        auto field = [&](const QString& name) { return window.findChild<QLineEdit*>("def/" + name); };
+        auto status = [&](const QString& key) { return window.findChild<QLabel*>("def/files/" + key + "/status"); };
+        auto type = [&](const QString& name, const QString& text) {
+            QLineEdit* line = field(name);
+            line->setText(text);
+            emit line->editingFinished();
+        };
+        auto save = [&] { actionWith(window, QKeySequence::Save)->trigger(); };
+        auto undo = [&] { actionWith(window, QKeySequence::Undo)->trigger(); };
+        auto* palettes = window.findChild<QComboBox*>("palette");
+
+        // The fields as written, quotes and all, and the files found as the game finds them.
+        QCOMPARE(field("info/name")->text(), QString("\"Kung Fu Man\""));
+        QCOMPARE(field("files/pal7")->text(), QString());
+        QCOMPARE(status("sprite")->text(), QString("found"));
+        QVERIFY(status("stcommon")->text().startsWith("not in the character's folder"));
+
+        // A value changes its line only, comment kept; the AIR isn't touched.
+        type("info/name", "\"Kung Fu Woman\"");
+        save();
+        std::string saved = om::readFile(folder / "kfm.def");
+        QCOMPARE(differentLines(def, saved), 1);
+        QVERIFY(saved.find("name = \"Kung Fu Woman\"        ;Name of character") != std::string::npos);
+        QCOMPARE(om::readFile(folder / "kfm.air"), air);
+
+        // Palettes follow the DEF at once: one that exists joins the list, one that doesn't is marked.
+        QCOMPARE(palettes->count(), 6);
+        type("files/pal7", "kfm3.act");
+        QCOMPARE(status("pal7")->text(), QString("found"));
+        QCOMPARE(palettes->count(), 7);
+        type("files/pal8", "nowhere.act");
+        QCOMPARE(status("pal8")->text(), QString("not found"));
+        QCOMPARE(palettes->count(), 7);
+        type("files/cmd", "");
+        QCOMPARE(status("cmd")->text(), QString("required"));
+
+        // A ';' would cut the value when the game reads it: refused, the field back as it was.
+        type("info/author", "\"Elec;byte\"");
+        QCOMPARE(field("info/author")->text(), QString("\"Elecbyte\""));
+
+        // One undo stack for both files, in the order the edits were made.
+        emit window.findChild<om::editor::Preview*>()->offsetDragged(3, 0);
+        undo();  // the drag, the last edit: the DEF's are still there
+        QCOMPARE(field("files/cmd")->text(), QString());
+        QCOMPARE(palettes->count(), 7);
+        undo();  // cmd
+        undo();  // pal8
+        undo();  // pal7
+        QCOMPARE(palettes->count(), 6);
+        undo();  // name
+        QCOMPARE(field("info/name")->text(), QString("\"Kung Fu Man\""));
+        save();
+        QCOMPARE(om::readFile(folder / "kfm.def"), def);
+        QCOMPARE(om::readFile(folder / "kfm.air"), air);
+        std::filesystem::remove_all(folder);
+    }
+
+    void editsStates() {
+        std::filesystem::path folder = std::filesystem::temp_directory_path() / "om_editor_kfm_states";
+        std::filesystem::remove_all(folder);
+        std::filesystem::copy("data/chars/kfm", folder, std::filesystem::copy_options::recursive);
+        om::editor::MainWindow window;
+        QVERIFY(window.openCharacter(om::editor::textOf(folder / "kfm.def")));
+        const std::string cns = om::readFile(folder / "kfm.cns");
+        const std::string cmd = om::readFile(folder / "kfm.cmd");
+        auto* page = window.findChild<om::editor::StatesPage*>();
+        auto* files = window.findChild<QComboBox*>("statesFile");
+        auto* states = window.findChild<QListWidget*>("states");
+        auto* controllers = window.findChild<QListWidget*>("controllers");
+        auto* entries = window.findChild<QTableWidget*>("entries");
+        auto* tabs = window.findChild<QTabWidget*>();
+        auto click = [&](const char* name) { window.findChild<QPushButton*>(name)->click(); };
+        auto save = [&] { actionWith(window, QKeySequence::Save)->trigger(); };
+        auto undo = [&] { actionWith(window, QKeySequence::Undo)->trigger(); };
+        auto valueOf = [&](const QString& key) {
+            for (int row = 0; row < entries->rowCount(); ++row)
+                if (entries->item(row, 0)->text() == key) return row;
+            return -1;
+        };
+
+        // kfm.def names kfm.cns as cns and st: it is read once, then kfm.cmd.
+        QCOMPARE(files->count(), 2);
+        QCOMPARE(files->itemText(0), QString("kfm.cns"));
+        QCOMPARE(files->itemText(1), QString("kfm.cmd"));
+        QVERIFY(page->showState(200));
+        int punch = states->currentRow();
+        QCOMPARE(states->item(punch)->text(), QString("Statedef 200"));
+        QCOMPARE(controllers->currentRow(), 1);
+        QCOMPARE(controllers->count(), 4);  // the parameters, HitDef, PlaySnd, ChangeState
+        QCOMPARE(controllers->item(1)->text(), QString("hitdef — 1"));
+        page->selectController(2);
+        QCOMPARE(entries->item(0, 0)->text(), QString("type"));
+
+        // A value: its line only changes, and the game reads it.
+        int value = valueOf("value");
+        entries->item(value, 1)->setText("1, 0");
+        save();
+        std::string saved = om::readFile(folder / "kfm.cns");
+        QCOMPARE(differentLines(cns, saved), 1);
+        QVERIFY(saved.find("value = 1, 0") != std::string::npos);
+        QCOMPARE(om::readFile(folder / "kfm.cmd"), cmd);
+
+        // A ';' is refused, the value back as it was.
+        entries->item(value, 1)->setText("2; 0");
+        QCOMPARE(entries->item(value, 1)->text(), QString("1, 0"));
+
+        // An entry, a controller moved and one added and removed.
+        page->addEntry("triggerall", "Var(1) = 0");
+        QVERIFY(valueOf("triggerall") >= 0);
+        click("moveControllerDown");
+        QCOMPARE(controllers->currentRow(), 3);
+        QCOMPARE(controllers->item(2)->text(), QString("changestate — 7"));
+        QCOMPARE(controllers->item(3)->text(), QString("playsnd — 1"));
+        click("addController");
+        QCOMPARE(controllers->count(), 5);
+        QCOMPARE(controllers->currentRow(), 4);
+        QCOMPARE(controllers->item(4)->text(), QString("null"));
+        click("removeController");
+        QCOMPARE(controllers->count(), 4);
+        save();
+        om::StatesDocument moved = om::StatesDocument::load(folder / "kfm.cns");
+        auto types = [](const om::StatesDocument::State& s) {
+            std::vector<std::string> out;
+            for (const auto& c : s.controllers) out.push_back(c.type);
+            return out;
+        };
+        QVERIFY(types(moved.states()[punch]) == (std::vector<std::string>{"hitdef", "changestate", "playsnd"}));
+
+        // Undo, from another tab, goes back to this one and through the edits; the files come back.
+        tabs->setCurrentIndex(0);
+        undo();  // remove
+        QCOMPARE(tabs->currentWidget(), static_cast<QWidget*>(page));
+        QCOMPARE(controllers->count(), 5);
+        undo();  // add
+        undo();  // move
+        undo();  // entry
+        undo();  // value
+        save();
+        QCOMPARE(om::readFile(folder / "kfm.cns"), cns);
+        QCOMPARE(om::readFile(folder / "kfm.cmd"), cmd);
+        std::filesystem::remove_all(folder);
     }
 
     void refusesABrokenCharacter() {

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 
-// openmugen-editor [character.def] [--action n] [--tick t] [--screenshot file.png]
-// With --screenshot, the window is drawn to the file and the editor quits (QT_QPA_PLATFORM=offscreen needs no
+// openmugen-editor [character.def] [--action n] [--tick t] [--palette n] [--tab name] [--state n] [--screenshot
+// file.png] With --screenshot, the window is drawn to the file and the editor quits (QT_QPA_PLATFORM=offscreen needs no
 // display), for documentation and checks.
 
 #include <QApplication>
@@ -19,14 +19,20 @@ int main(int argc, char** argv) {
     parser.addPositionalArgument("character", "The character's DEF file to open.");
     QCommandLineOption action("action", "The action to show.", "n");
     QCommandLineOption tick("tick", "The tick of the action to show, paused.", "t");
+    QCommandLineOption palette("palette", "The palette to show the character in.", "n");
+    QCommandLineOption tab("tab", "The tab to show: animations, character or states.", "name");
+    QCommandLineOption state("state", "The statedef to show in the States tab.", "n");
     QCommandLineOption screenshot("screenshot", "Draw the window to this PNG and quit.", "file");
-    parser.addOptions({action, tick, screenshot});
+    parser.addOptions({action, tick, palette, tab, state, screenshot});
     parser.process(app);
 
     om::editor::MainWindow window;
     if (!parser.positionalArguments().isEmpty() && !window.openCharacter(parser.positionalArguments().first()) &&
         parser.isSet(screenshot))
         return 1;
+    if (parser.isSet(palette)) window.choosePalette(parser.value(palette).toInt());
+    if (parser.isSet(tab)) window.showTab(parser.value(tab));
+    if (parser.isSet(state)) window.showState(parser.value(state).toInt());
     if (parser.isSet(action)) window.selectAction(parser.value(action).toInt());
     if (parser.isSet(tick)) window.setTick(parser.value(tick).toInt());
     window.show();

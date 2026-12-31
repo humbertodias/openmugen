@@ -5,10 +5,12 @@
 #include <QHash>
 #include <QImage>
 #include <QMainWindow>
+#include <QMap>
 #include <QPair>
 #include <QTimer>
 #include <QUndoStack>
 #include <functional>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -18,6 +20,13 @@
 #include "character_files.hpp"
 
 class QCheckBox;
+class QComboBox;
+class QLineEdit;
+class QTabWidget;
+
+namespace om::editor {
+class StatesPage;
+}
 class QLabel;
 class QListWidget;
 class QPushButton;
@@ -39,8 +48,12 @@ public:
     // Opens a character's DEF; false, after telling why, when it can't be read.
     bool openCharacter(const QString& def);
     void selectAction(int number);  // the first action of that number, if any
+    void addAction(int number);     // a new, empty action, chosen: in number order, before the first one higher
+    void choosePalette(int number);  // as the game: the DEF's palN ACT, otherwise the SFF's palette number
     void setTick(int tick);
     bool saveScreenshot(const QString& file);
+    void showTab(const QString& name);  // animations, character or states
+    void showState(int number);         // in the States tab
 
 protected:
     void closeEvent(QCloseEvent* event) override;
@@ -50,10 +63,13 @@ private:
     CharacterFiles files_;
     SpriteFile sprites_;
     AirDocument air_;
+    IniDocument def_;      // the DEF, edited as written
+    std::string savedDef_;  // its text as last read or saved: it is only written when it differs
     std::vector<AirDocument::Action> actions_;
     QHash<QPair<int, int>, QImage> images_;
     int current_ = -1;  // in actions_
     int tick_ = 0;
+    std::optional<size_t> box_;  // the line of the box chosen in the preview
     bool playing_ = true;
     bool filling_ = false;  // the table is being filled: its changes are not edits
     QUndoStack undo_;
@@ -64,9 +80,18 @@ private:
     Preview* preview_ = nullptr;
     QPushButton* play_ = nullptr;
     QCheckBox* boxes_ = nullptr;
+    QComboBox* palette_ = nullptr;
     QLabel* position_ = nullptr;
+    QLabel* boxInfo_ = nullptr;
+    QTabWidget* tabs_ = nullptr;
+    StatesPage* states_ = nullptr;
+    QMap<QString, QLineEdit*> defFields_;  // "section/key"
+    QMap<QString, QLabel*> fileStatus_;    // [Files] key
 
     void buildUi();
+    QWidget* buildCharacterPage();
+    void fillCharacter();      // the DEF's fields, and whether the files they name are there
+    void editDef(const QString& section, const QString& key);
     void open();
     bool save();
     bool maybeSave();
@@ -85,9 +110,22 @@ private:
     void edit(const QString& label, const std::function<void(AirDocument&)>& change);
     void editCell(int row, int column);
     void dragOffset(int dx, int dy);
+    void chooseBox(qsizetype line);
+    void changeBox(qsizetype line, const Box& box);
+    void insertElement();
+    void removeElement();
+    void moveElement(bool down);
+    void addBox(bool attack);
+    void removeBox();
+    void ownBoxes();
+    void fillPalettes();
+    void askNewAction();
+    void removeAction();
+    int currentElement() const;  // -1 without one
 
     friend class TextEdit;
-    void setText(const std::string& text);
+    enum class Document { Air, Def };
+    void setText(Document document, const std::string& text);
 };
 
 }

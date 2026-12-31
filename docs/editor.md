@@ -1,6 +1,6 @@
 # Character editor
 
-`openmugen-editor` edits a character's animations (its AIR file) and shows them as the game plays them. It is built on [libmugen](architecture.md): the AIR file is kept as written (`AirDocument`), so saving changes only what was edited, and the actions are read by the same code as the game's.
+`openmugen-editor` edits a character's animations (its AIR file) and shows them as the game plays them, blending each frame (translucent, additive or subtractive) with the game's own arithmetic. It is built on [libmugen](architecture.md): the AIR file is kept as written (`AirDocument`), so saving changes only what was edited, and the actions are read by the same code as the game's.
 
 - [Building](#building)
 - [Using it](#using-it)
@@ -8,20 +8,27 @@
 
 ## Building
 
-It needs Qt 6 (Widgets), and is left out of the game's build unless asked for:
+It needs Qt 6.5 or later (Widgets), and is left out of the game's build unless asked for. Qt comes from:
+
+| System | Packages |
+|---|---|
+| macOS | `brew install qt` |
+| Ubuntu 26.04 | `sudo apt-get install qt6-base-dev qt6-qpa-plugins`, after `tools/linux_deps.sh` |
+| Windows (MSYS2 UCRT64) | `pacman -S mingw-w64-ucrt-x86_64-qt6-base`, with the game's MSYS2 packages |
+
+Then:
 
 ```bash
-brew install qt                     # macOS; elsewhere, Qt 6 from your system or qt.io
 cmake -S . -B build -DOM_EDITOR=ON
 cmake --build build --target openmugen-editor
 ./build/editor/openmugen-editor data/chars/kfm/kfm.def
 ```
 
-The `editor` ctest opens a copy of Kung Fu Man without a display (`QT_QPA_PLATFORM=offscreen`), edits it through the window, undoes, redoes and saves, and checks the file. CI builds and tests it on macOS with Homebrew's Qt.
+The `editor` ctest opens a copy of Kung Fu Man without a display (`QT_QPA_PLATFORM=offscreen`), edits it through the window, undoes, redoes and saves, and checks the file. CI builds and tests it on macOS with Homebrew's Qt, on Ubuntu with its own (Qt 6.10 on Ubuntu 26.04) and on Windows with MSYS2's (Qt 6.12), and keeps a screenshot of the window drawn there.
 
 ## Using it
 
-Open a character's `.def` (`File > Open character`, or on the command line). Its actions are listed on the left with their number of elements; the one chosen plays in the middle, around the character's position (the cross on the ground line), with its collision boxes: body in blue, attack in red.
+Open a character's `.def` (`File > Open character`, or on the command line). Its actions are listed on the left with their number of elements; the one chosen plays in the middle, around the character's position (the cross on the ground line), with its collision boxes: body in blue, attack in red, dashed when they are default boxes (`ClsnNDefault`), shared by every element without boxes of its own.
 
 | Control | Does |
 |---------|------|
@@ -30,21 +37,48 @@ Open a character's `.def` (`File > Open character`, or on the command line). Its
 | Click a row | Show that element, paused |
 | Edit a cell | Change that field of the element: group, number, x, y, time, flip, blending, scale, angle |
 | Drag the sprite | Move the element shown (its x and y) |
+| Click a box, drag it | Choose a box and move it; drag a corner to resize it |
+| Insert element, Remove element | Add a copy of the element shown after it, or remove it with its own boxes |
+| Move up, Move down | Swap the element shown with the one before or after it, each with its own boxes. A swap that would change more than their order is refused, with the reason in the status bar: default boxes or a `Loopstart` between them would then apply to other elements |
+| Add body box, Add attack box | Add a box to the element shown: to the default boxes when it uses them, so to every element sharing them, otherwise to its own, which it gets if it has none |
+| Remove box | Remove the box chosen |
+| Own boxes | Copy the default boxes the element shows into a block of its own, written just before it, to edit them for it alone; the game reads the same boxes until one is changed |
+| Palette | Show the character in another palette: the DEF's `pal1` to `pal12` ACT files, or those an SFF v2 brings, as the game chooses them |
+| Add action, Remove action | Add an action with one element (a number already used is refused), or remove the one shown. A new action goes before the first action in the file with a higher number, above the comments over its header, or at the end when there is none |
 | Mouse wheel | Zoom |
 | The system's undo and redo keys | Undo, redo (Edit menu) |
 | `Ctrl+S` | Save the AIR file |
 
 A value that would break the line, such as one with a comma, is refused and the cell goes back. On macOS, `Ctrl` is `Cmd`.
 
-`--action n`, `--tick t` and `--screenshot file.png` open an action at a tick and draw the window to a PNG, then quit, for documentation: `QT_QPA_PLATFORM=offscreen ./build/editor/openmugen-editor data/chars/kfm/kfm.def --action 200 --tick 3 --screenshot shot.png`.
+`--action n`, `--tick t`, `--palette n`, `--tab name` (animations, character or states), `--state n` and `--screenshot file.png` open an action at a tick in a palette, or a tab or a statedef, and draw the window to a PNG, then quit, for documentation: `QT_QPA_PLATFORM=offscreen ./build/editor/openmugen-editor data/chars/kfm/kfm.def --action 200 --tick 3 --screenshot shot.png`.
+
+## The Character tab
+
+The DEF's `[Info]` fields and the `[Files]` the game reads, `pal1` to `pal12` among them, as written: a name keeps its quotes, and a field changes its line's value only, its comment and spacing kept. A field left empty that isn't in the file adds nothing; one that is there is emptied, not removed. A value with `;` is refused, as the game would read it cut there.
+
+Next to each file, whether it is there, found as the game finds it: `required` for an empty `sprite`, `anim`, `cmd` or `cns`, which the game can't do without, and for `stcommon` not in the character's folder a note that the game also looks in its data folders, which the editor doesn't know.
+
+The palettes follow the DEF at once (a new `palN` that exists joins the palette list). `sprite` and `anim` take effect when the character is opened again. Edits to the DEF and the AIR share one undo stack, and saving writes the DEF only when it changed.
+
+## The States tab
+
+The character's CNS, ST and CMD files, as the game reads them: `cns`, `st`, `st0` to `st9` and `cmd` from the DEF, each file once, and not `stcommon`, which every character shares. For the file chosen, its statedefs; for the statedef, its parameters and its controllers in the order the game runs them; for those, their entries as written, a value to change in place.
+
+| Control | What it does |
+|---|---|
+| Add controller | A `Null` controller with `trigger1 = 1` right after the one shown, or first in the state |
+| Remove | The controller shown, with its lines; comments and blank lines after it stay |
+| Move up, Move down | Swap the controller with the one before or after it, each with the comments right above its header |
+| Add entry, Remove entry | A `key = value` line after the last one of what is shown, or the line chosen |
+
+A value or key with `;` is refused. Edits share the undo stack with the other tabs, and saving writes the files that changed.
 
 ## What it doesn't do yet
 
-- Adding or removing elements, actions and collision boxes from the window: libmugen can (`addElement`, `removeElement`, `addAction`, `removeAction`), the window doesn't offer it yet.
-- Editing boxes by dragging them.
-- Other palettes than the character's first one, and subtractive blending in the preview (drawn as normal).
-- The character's other files: DEF, CNS, CMD, SFF and SND.
-- Linux, Windows and web builds are not tested yet: only macOS with Homebrew's Qt.
+- A CMD's commands (`[Command]`), the CNS's `[Data]`, `[Size]`, `[Velocity]` and `[Movement]`, and checking controllers and triggers as they are typed: the States tab edits text.
+- The character's other files: SFF and SND, and DEF sections other than `[Info]` and `[Files]` (`[Arcade]`, say).
+- A web build (Qt for WebAssembly).
 
 ## In the game
 

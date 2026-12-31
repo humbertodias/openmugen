@@ -62,8 +62,8 @@ struct Character {
 
     void load(const std::filesystem::path& def, const std::vector<std::filesystem::path>& data, int palette);
     double constant(const std::string& key, double fallback = 0) const;
-
-private:
+    // Adds one CNS, ST or CMD file's states and constants, as load does for each of its files in turn: a statedef
+    // already read from an earlier file is kept, unless its number is negative. Tools and tests read one file with it.
     void loadStates(const std::filesystem::path& path);
 };
 

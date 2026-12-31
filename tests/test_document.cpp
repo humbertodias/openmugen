@@ -1,7 +1,10 @@
 // SPDX-License-Identifier: MIT
 
+#include <algorithm>
 #include <cstdio>
+#include <cstdlib>
 #include <filesystem>
+#include <map>
 #include <set>
 #include <stdexcept>
 #include <string>
@@ -9,8 +12,10 @@
 
 #include <mugen/document/air.hpp>
 #include <mugen/document/ini.hpp>
+#include <mugen/document/states.hpp>
 #include <mugen/formats/formats.hpp>
 #include <mugen/formats/text.hpp>
+#include <mugen/game/character.hpp>
 #include "char_sheet.hpp"
 #include "harness.hpp"
 
@@ -46,6 +51,30 @@ bool sameAsEngine(const om::IniDocument& doc, const std::vector<om::Section>& se
         if (found[i].title != sections[i].title || found[i].entries != sections[i].entries ||
             found[i].lines != sections[i].lines)
             return false;
+    return true;
+}
+
+// The boxes written on a block's lines, as the engine reads a box line.
+std::vector<om::Box> boxesOf(const om::AirDocument& doc, const om::AirDocument::BoxBlock& block) {
+    std::vector<om::Box> out;
+    for (size_t line : block.boxes) {
+        auto f = doc.fields(line);
+        auto at = [&](size_t i) { return i < f.size() && !f[i].empty() ? std::strtod(f[i].c_str(), nullptr) : 0.0; };
+        double a = at(0), b = at(1), c = at(2), d = at(3);
+        out.push_back({std::min(a, c), std::min(b, d), std::max(a, c), std::max(b, d)});
+    }
+    return out;
+}
+
+// Whether every element's box blocks hold the boxes the engine gives it.
+bool blocksAgree(const om::AirDocument& doc) {
+    for (const auto& action : doc.actions())
+        for (size_t e = 0; e < action.elementLines.size(); ++e) {
+            std::vector<om::Box> attack, body;
+            for (const auto& block : doc.boxBlocks(action.elementLines[e]))
+                (block.attack ? attack : body) = boxesOf(doc, block);
+            if (attack != action.animation.frames[e].attack || body != action.animation.frames[e].body) return false;
+        }
     return true;
 }
 
@@ -124,12 +153,57 @@ OM_TEST(documents) {
 OM_TEST(air_documents) {
     int files = 0;
     bool same = true;
+    bool blocks = true;
+    bool moves = true;
+    bool inserts = true;
+    int swapped = 0, refusedMoves = 0;
     for (const char* folder : {"data", "tests"})
         for (const auto& item : std::filesystem::recursive_directory_iterator(folder)) {
             std::string extension = om::lower(item.path().extension().string());
             if (!item.is_regular_file() || (extension != ".air" && extension != ".def")) continue;
             ++files;
             om::AirDocument doc = om::AirDocument::load(item.path());
+            if (!blocksAgree(doc)) {
+                blocks = false;
+                std::printf("     boxes otherwise: %s\n", item.path().generic_string().c_str());
+            }
+            // Every element moved down: the engine then plays the two frames the other way round, or the document
+            // refuses and stays as it was.
+            for (const auto& action : doc.actions())
+                for (size_t e = 0; e + 1 < action.elementLines.size(); ++e) {
+                    om::AirDocument moved = doc;
+                    om::Animation expected = action.animation;
+                    std::swap(expected.frames[e], expected.frames[e + 1]);
+                    bool refused = throws([&] { moved.moveElement(action.elementLines[e], true); });
+                    refused ? ++refusedMoves : ++swapped;
+                    // The frames hold their boxes: the same frames, swapped, are the same boxes on each.
+                    bool fine = refused ? moved.text() == doc.text() : [&] {
+                        for (const auto& a : moved.actions())
+                            if (a.line == action.line) return a.animation == expected;
+                        return false;
+                    }();
+                    if (!fine) {
+                        moves = false;
+                        std::printf("     moved otherwise: %s action %d element %zu\n",
+                                    item.path().generic_string().c_str(), action.number, e);
+                    }
+                }
+            // A new action before each one: the others read the same, and removing it gives back the file.
+            const auto read = doc.animations();
+            for (const auto& action : doc.actions()) {
+                om::AirDocument added = doc;
+                size_t line = added.addAction(987654321, action.line);
+                added.addElement(line, "0,0, 0,0, -1");
+                auto now = added.animations();
+                bool fine = line < action.line + 2 && now.erase(987654321) == 1 && now == read &&
+                            added.action(action.number)->line > line;
+                added.removeAction(line);
+                if (!fine || added.text() != doc.text()) {
+                    inserts = false;
+                    std::printf("     added otherwise before: %s action %d\n", item.path().generic_string().c_str(),
+                                action.number);
+                }
+            }
             if (doc.animations() != om::loadAnimations(item.path())) {
                 same = false;
                 std::printf("     read otherwise: %s\n", item.path().generic_string().c_str());
@@ -137,6 +211,65 @@ OM_TEST(air_documents) {
         }
     check(files >= 5, "air documents found the data's AIR and DEF files");
     check(same, "air documents read every action as loadAnimations does");
+    check(blocks, "air documents give every element the box blocks the engine reads its boxes from");
+    check(moves && swapped > 100,
+          "air documents swap elements with their own boxes as the engine reads them, or refuse and change nothing");
+    std::printf("     %d swaps, %d refused\n", swapped, refusedMoves);
+    check(inserts, "air documents add an action before each one, leaving the others as they were read");
+    {
+        const std::string text = "; Characters\n\n; Walk\n; forwards\n[Begin Action 20]\n20,0, 0,0, 1\n";
+        om::AirDocument doc = om::AirDocument::parse(text);
+        size_t line = doc.addAction(5, 4);
+        doc.addElement(line, "5,0, 0,0, 1");
+        check(line == 2 && doc.text() ==
+                               "; Characters\n\n[Begin Action 5]\n5,0, 0,0, 1\n\n; Walk\n; forwards\n"
+                               "[Begin Action 20]\n20,0, 0,0, 1\n",
+              "air documents add an action above the comments over the next one's header");
+        check(throws([&] { doc.addAction(6, 3); }) && throws([&] { doc.addAction(6, 99); }),
+              "air documents refuse to add an action before a line that isn't an action's header");
+    }
+
+    {
+        const std::string text =
+            "[Begin Action 1]\nClsn2Default: 1\n Clsn2[0] = 0,0, 1,1\n1,0, 0,0, 1\n"
+            "Clsn1: 1\n Clsn1[0] = 4,4, 5,5 ; fist\n1,1, 0,0, 2 ; punch\n1,2, 0,0, 3\n";
+        om::AirDocument swap = om::AirDocument::parse(text);
+        size_t up = swap.moveElement(6, false);
+        check(up == 5 && swap.text() ==
+                             "[Begin Action 1]\nClsn2Default: 1\n Clsn2[0] = 0,0, 1,1\nClsn1: 1\n"
+                             " Clsn1[0] = 4,4, 5,5 ; fist\n1,1, 0,0, 2 ; punch\n1,0, 0,0, 1\n1,2, 0,0, 3\n",
+              "air documents move an element up with its own boxes and comments, past the default ones");
+        swap.moveElement(up, true);
+        check(swap.text() == text, "air documents give back the file when an element is moved back");
+        check(throws([&] { swap.moveElement(3, false); }) && throws([&] { swap.moveElement(7, true); }) &&
+                  throws([&] { swap.moveElement(1, true); }) && swap.text() == text,
+              "air documents refuse to move the first element up, the last down, or a line that isn't an element");
+        om::AirDocument past =
+            om::AirDocument::parse("[Begin Action 1]\nClsn1: 1\n Clsn1[0] = 4,4, 5,5\n1,0, 0,0, 1\n1,1, 0,0, 1\n");
+        size_t pastLine = 0;
+        bool pastMoved = !throws([&] { pastLine = past.moveElement(4, false); });
+        check(pastMoved && pastLine == 1 &&
+                  past.text() == "[Begin Action 1]\n1,1, 0,0, 1\nClsn1: 1\n Clsn1[0] = 4,4, 5,5\n1,0, 0,0, 1\n",
+              "air documents move an element up past the one before and its own boxes");
+        const std::string fenced =
+            "[Begin Action 1]\n1,0, 0,0, 1\nClsn2Default: 1\n Clsn2[0] = 0,0, 1,1\n"
+            "1,1, 0,0, 1\nLoopstart\n1,2, 0,0, 1\n";
+        om::AirDocument fence = om::AirDocument::parse(fenced);
+        check(throws([&] { fence.moveElement(1, true); }) && fence.text() == fenced,
+              "air documents refuse a swap that would give an element other default boxes, and change nothing");
+        check(throws([&] { fence.moveElement(4, true); }) && fence.text() == fenced,
+              "air documents refuse a swap across a Loopstart, which would make the loop start elsewhere");
+    }
+
+    // Box blocks: defaults shared, an element's own ones, boxes after an element that go nowhere, a header twice.
+    om::AirDocument odd = om::AirDocument::parse(
+        "[Begin Action 1]\nClsn2Default: 1\n Clsn2[0] = 0,0, 1,1\n1,0, 0,0, 1\nClsn2[1] = 2,2, 3,3\n1,1, 0,0, 1\n"
+        "Clsn1: 1\n Clsn1[0] = 4,4, 5,5\n1,2, 0,0, 1\nClsn1[1] = 6,6, 7,7\n1,3, 0,0, 1\n"
+        "Clsn2: 1\n Clsn2[0] = 8,8, 9,9\nClsn2: 1\n Clsn2[0] = 10,10, 11,11\n1,4, 0,0, 1\n");
+    check(blocksAgree(odd) && odd.boxBlocks(3).size() == 1 && odd.boxBlocks(3)[0].isDefault &&
+              odd.boxBlocks(5)[0].boxes.size() == 2 && odd.boxBlocks(8).size() == 2 && odd.boxBlocks(10).size() == 1 &&
+              odd.boxBlocks(15)[0].header == 13 && throws([&] { odd.removeBox(9); }),
+          "air documents follow the engine through odd box blocks");
 
     const std::string text =
         "; Standing\n[Begin Action 0]\nClsn2Default: 1\n Clsn2[0] = -13,  0, 16,-79\n0,0, 0,0, 10\n"
@@ -193,6 +326,67 @@ OM_TEST(air_documents) {
     check(doc.text().ends_with("; Walk\n\n[Begin Action 30]\n30,0, 0,0, -1\n") && !doc.action(20),
           "air documents remove an action, keeping the comments around it, and add one at the end");
 
+    // Box edits.
+    om::AirDocument punch = om::AirDocument::parse(
+        "[Begin Action 200]\nClsn2Default: 1\n  Clsn2[0] = -10, 0, 10,-80\n200,0, 0,0, 2\n"
+        "Clsn1: 1\n  Clsn1[0] =  20,-70, 50,-60\n200,1, 0,0, 3\n200,2, 0,0, 2\n");
+    punch.setBox(2, {-12.4, -81, 12, 0});
+    check(punch.ini().lines()[2].text == "  Clsn2[0] = -12, -81, 12,0", "air documents set a box's corners in place");
+    size_t body = punch.addBox(3, false, {-5, -95, 5, -80});
+    check(body == 3 && punch.ini().lines()[1].text == "Clsn2Default: 2" &&
+              punch.ini().lines()[3].text == "  Clsn2[1] = -5, -95, 5, -80" &&
+              punch.action(200)->animation.frames[2].body.size() == 2,
+          "air documents add a box to the default block, for every element sharing it");
+    size_t hit = punch.addBox(punch.action(200)->elementLines[1], true, {50, -70, 60, -62});
+    check(punch.ini().lines()[5].text == "Clsn1: 2" &&
+              punch.ini().lines()[hit].text == "  Clsn1[1] = 50, -70, 60, -62" &&
+              punch.action(200)->animation.frames[1].attack.size() == 2 &&
+              punch.action(200)->animation.frames[2].attack.empty(),
+          "air documents add a box to an element's own block");
+    size_t last = punch.action(200)->elementLines[2];
+    size_t own = punch.addBox(last, true, {0, 0, 1, 1});
+    check(punch.ini().lines()[own - 1].text == "Clsn1: 1" && punch.action(200)->animation.frames[2].attack.size() == 1,
+          "air documents give an element without boxes of a kind a block of its own");
+    punch.removeBox(own);
+    punch.removeBox(punch.boxBlocks(punch.action(200)->elementLines[1])[0].boxes[0]);
+    check(punch.ini().lines()[5].text == "Clsn1: 1" && punch.ini().lines()[6].text == "  Clsn1[0] = 50, -70, 60, -62" &&
+              punch.action(200)->animation.frames[2].attack.empty() &&
+              punch.action(200)->animation.frames[1].attack.size() == 1,
+          "air documents remove boxes, renumbering the rest and dropping an emptied block");
+    check(blocksAgree(punch) && throws([&] { punch.removeBox(0); }) && throws([&] { punch.setBox(4, {}); }),
+          "air documents' box edits keep the engine's reading, and refuse lines that aren't boxes");
+    {
+        om::AirDocument shared = om::AirDocument::parse(
+            "[Begin Action 1]\nClsn2Default: 2\n  Clsn2[0] = -10, 0, 10,-80\n  Clsn2[1] = 0,-90,5,-80 ; head\n"
+            "1,0, 0,0, 2\n1,1, 0,0, 2\n");
+        auto before = shared.action(1)->animation;
+        size_t header = shared.ownBoxes(5, false);
+        auto after = shared.action(1)->animation;
+        check(header == 5 && shared.ini().lines()[5].text == "Clsn2: 2" &&
+                  shared.ini().lines()[6].text == "  Clsn2[0] = -10, 0, 10,-80" &&
+                  shared.ini().lines()[7].text == "  Clsn2[1] = 0,-90,5,-80" && after == before && blocksAgree(shared),
+              "air documents copy the default boxes an element shares into a block of its own, unchanged");
+        auto own = shared.boxBlocks(8);
+        if (!own.empty() && !own[0].boxes.empty()) shared.setBox(own[0].boxes[0], {-20, 0, 20, -80});
+        check(own.size() == 1 && !own[0].isDefault && shared.action(1)->animation.frames[1].body[0].x1 == -20 &&
+                  shared.action(1)->animation.frames[0].body[0].x1 == -10 &&
+                  throws([&] { shared.ownBoxes(8, false); }) && throws([&] { shared.ownBoxes(8, true); }),
+              "air documents edit an element's own copy apart, and refuse one without default boxes to copy");
+    }
+    size_t inserted = punch.insertElement(punch.action(200)->elementLines[0], "200,9, 1,2, 3");
+    check(punch.action(200)->elementLines[1] == inserted && punch.action(200)->animation.frames[1].number == 9 &&
+              punch.action(200)->animation.frames[1].body.size() == 2,
+          "air documents insert an element after another, with the default boxes");
+
+    for (const std::string before : {"[Begin Action 1]\n1,0, 0,0, 1\n", "[Begin Action 1]\n1,0, 0,0, 1",
+                                     "[Begin Action 1]\n1,0, 0,0, 1\n\n; Next\n[Begin Action 2]\n2,0, 0,0, 1\n"}) {
+        om::AirDocument round = om::AirDocument::parse(before);
+        round.addElement(round.addAction(9), "9,0, 0,0, 1");
+        round.removeAction(round.action(9)->line);
+        if (round.text() != before) std::printf("     changed: %s\n", before.c_str());
+        check(round.text() == before, "air documents give back the file after adding an action and removing it");
+    }
+
     std::filesystem::path file = std::filesystem::temp_directory_path() / "om_document.air";
     doc.save(file);
     auto loaded = om::loadAnimations(file);
@@ -217,4 +411,176 @@ OM_TEST(char_sheet) {
           "keeping its comments");
     check(std::filesystem::exists(folder / "kfm.cns.bak"), "and a backup");
     std::filesystem::remove_all(folder);
+}
+
+// The states documents: every state's controllers as Character::loadStates reads them, and edits that change only
+// what they edit.
+namespace {
+
+// What the engine keeps of a file's states: each number's controllers, by type, with their trigger counts.
+using StateShape = std::map<int, std::vector<std::string>>;
+
+std::string shapeOf(const std::string& type, size_t all, const std::map<int, size_t>& groups) {
+    std::string out = type + " all" + std::to_string(all);
+    for (const auto& [number, count] : groups) out += " t" + std::to_string(number) + "x" + std::to_string(count);
+    return out;
+}
+
+StateShape engineShape(const std::filesystem::path& file) {
+    om::Character character;
+    character.loadStates(file);
+    StateShape out;
+    for (const auto& [number, state] : character.states) {
+        auto& list = out[number];
+        for (const auto& c : state.controllers) {
+            std::map<int, size_t> groups;
+            for (const auto& [n, group] : c.groups) groups[n] = group.size();
+            list.push_back(shapeOf(c.name, c.all.size(), groups));
+        }
+    }
+    return out;
+}
+
+StateShape documentShape(const om::StatesDocument& doc) {
+    StateShape out;
+    const auto& lines = doc.ini().lines();
+    for (const auto& state : doc.states()) {
+        auto& list = out[state.number];  // a number written twice adds to the first, as the engine merges them
+        for (const auto& c : state.controllers) {
+            if (c.type.empty()) continue;  // the engine skips a controller without a type
+            size_t all = 0;
+            std::map<int, size_t> groups;
+            for (size_t line : c.entries) {
+                std::string key = om::lower(std::string(lines[line].name()));
+                if (key == "triggerall") ++all;
+                else if (key.rfind("trigger", 0) == 0) ++groups[std::atoi(key.c_str() + 7)];
+            }
+            list.push_back(shapeOf(c.type, all, groups));
+        }
+    }
+    return out;
+}
+
+StateShape shapeOfText(const std::string& text) {
+    std::filesystem::path file = std::filesystem::temp_directory_path() / "om_states_document.cns";
+    om::StatesDocument::parse(text).save(file);
+    StateShape out = engineShape(file);
+    std::filesystem::remove(file);
+    return out;
+}
+
+}
+
+OM_TEST(states_documents) {
+    int files = 0;
+    bool same = true, kept = true, moves = true, added = true;
+    int swapped = 0;
+    for (const char* folder : {"data", "tests"})
+        for (const auto& item : std::filesystem::recursive_directory_iterator(folder)) {
+            std::string extension = om::lower(item.path().extension().string());
+            if (!item.is_regular_file() || (extension != ".cns" && extension != ".cmd" && extension != ".st")) continue;
+            ++files;
+            const std::string name = item.path().generic_string();
+            om::StatesDocument doc = om::StatesDocument::load(item.path());
+            kept = kept && doc.text() == om::readFile(item.path());
+            StateShape engine = engineShape(item.path());
+            if (documentShape(doc) != engine) {
+                same = false;
+                std::printf("     read otherwise: %s\n", name.c_str());
+            }
+            // Every controller moved down: the engine then reads the two the other way round, and moving it back up
+            // gives back the file.
+            for (const auto& state : doc.states())
+                for (size_t i = 0; i + 1 < state.controllers.size(); ++i) {
+                    om::StatesDocument moved = doc;
+                    size_t line = moved.moveController(state.controllers[i].line, true);
+                    auto after = moved.states();
+                    bool fine = false;
+                    for (const auto& s : after)
+                        if (s.line == state.line)
+                            fine = s.controllers.size() == state.controllers.size() &&
+                                   s.controllers[i + 1].line == line &&
+                                   s.controllers[i + 1].type == state.controllers[i].type &&
+                                   s.controllers[i].type == state.controllers[i + 1].type;
+                    moved.moveController(line, false);
+                    fine = fine && moved.text() == doc.text();
+                    ++swapped;
+                    if (!fine) {
+                        moves = false;
+                        std::printf("     moved otherwise: %s state %d controller %zu\n", name.c_str(), state.number,
+                                    i);
+                    }
+                }
+            // A controller added after each statedef and controller, and removed: the file comes back.
+            for (const auto& state : doc.states()) {
+                std::vector<size_t> headers{state.line};
+                for (const auto& c : state.controllers) headers.push_back(c.line);
+                for (size_t header : headers) {
+                    om::StatesDocument more = doc;
+                    size_t line = more.addController(header, "Null", "added");
+                    more.removeController(line);
+                    if (more.text() != doc.text()) {
+                        added = false;
+                        std::printf("     added otherwise: %s line %zu\n", name.c_str(), header);
+                    }
+                }
+            }
+        }
+    std::printf("     %d files, %d swaps\n", files, swapped);
+    check(files >= 4, "states documents found the data's CNS and CMD files");
+    check(kept, "states documents give back every file byte for byte");
+    check(same, "states documents give every state the controllers Character::loadStates reads, in order");
+    check(moves && swapped > 100, "states documents swap controllers, and give back the file when swapped back");
+    check(added, "states documents give back the file after adding a controller and removing it");
+
+    // Odd files, read by the engine itself: a title without the space after State, a controller before any
+    // statedef, one without a type, a statedef written twice, and other sections between a statedef and its
+    // controllers.
+    bool odd = true;
+    for (const std::string& odds :
+         {std::string("[Statedef 1]\n[State1]\ntype = Null\ntrigger1 = 1\n[State 1, a]\ntype = VelSet\ntrigger1 = 1\n"),
+          std::string("[State 1, early]\ntype = Null\ntrigger1 = 1\n[Statedef 1]\n[State 1, b]\ntype = Null\n"
+                      "triggerall = 1\ntrigger2 = 1\ntrigger2 = 0\n"),
+          std::string("[Statedef 2]\n[State 2, none]\ntrigger1 = 1\n[State 2, c]\ntype = PosAdd\ntrigger1 = 1\n"),
+          std::string("[Statedef 3]\n[State 3, d]\ntype = Null\ntrigger1 = 1\n[Statedef 3]\n[State 3, e]\n"
+                      "type = Turn\ntrigger1 = 1\n"),
+          std::string("[Statedef 4]\n[Data]\nlife = 1000\n[State 4, f]\ntype = Null\ntrigger1 = 1\n")}) {
+        if (documentShape(om::StatesDocument::parse(odds)) != shapeOfText(odds)) {
+            odd = false;
+            std::printf("     read otherwise:\n%s\n", odds.c_str());
+        }
+    }
+    check(odd, "states documents read odd files as the engine does");
+
+    const std::string text =
+        "[Statedef 200]\ntype = S\n\n; Punch\n[State 200, sound]\ntype = PlaySnd\n"
+        "trigger1 = Time = 1\nvalue = 0, 0\n\n[State 200, end]\ntype = ChangeState\n"
+        "trigger1 = AnimTime = 0\nvalue = 0\n";
+    om::StatesDocument doc = om::StatesDocument::parse(text);
+    size_t up = doc.moveController(9, false);
+    check(up == 3 &&
+              doc.text() ==
+                  "[Statedef 200]\ntype = S\n\n[State 200, end]\ntype = ChangeState\n"
+                  "trigger1 = AnimTime = 0\nvalue = 0\n\n; Punch\n[State 200, sound]\ntype = PlaySnd\n"
+                  "trigger1 = Time = 1\nvalue = 0, 0\n" &&
+              shapeOfText(doc.text()).at(200) == std::vector<std::string>{"changestate all0 t1x1", "playsnd all0 t1x1"},
+          "states documents move a controller up with the comment over it, and the engine reads the new order");
+    doc.moveController(up, true);
+    size_t first = doc.addController(0, "VelSet", "stop");
+    check(first == 3 &&
+              doc.text().rfind("[Statedef 200]\ntype = S\n\n[State 200, stop]\ntype = VelSet\ntrigger1 = 1\n\n; Punch",
+                               0) == 0 &&
+              shapeOfText(doc.text()).at(200).front() == "velset all0 t1x1",
+          "states documents add a controller at the start of a state, which the engine reads first");
+    doc.removeController(first);
+    size_t entry = doc.addEntry(4, "triggerall", "Var(1) = 0");
+    check(entry == 8 && doc.ini().lines()[entry].text == "triggerall = Var(1) = 0" &&
+              shapeOfText(doc.text()).at(200).front() == "playsnd all1 t1x1",
+          "states documents add an entry after a controller's last one");
+    doc.removeEntry(entry);
+    check(doc.text() == text, "states documents give back the file after the edits are undone by hand");
+    check(throws([&] { doc.removeController(0); }) && throws([&] { doc.moveController(4, false); }) &&
+              throws([&] { doc.moveController(9, true); }) && throws([&] { doc.removeEntry(3); }) &&
+              throws([&] { doc.addController(2, "Null", ""); }) && doc.text() == text,
+          "states documents refuse edits on lines that aren't what they take, and change nothing");
 }
