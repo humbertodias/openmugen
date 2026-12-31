@@ -1,249 +1,96 @@
 <!DOCTYPE html>
 <!-- SPDX-License-Identifier: MIT -->
+<!-- The GitHub Pages site's front page: the game is in game/, the character and stage editor in editor/. -->
 <html lang="en">
 <head>
 	<title>OpenMugen</title>
 	<meta charset="utf-8">
-	<meta name="description" content="OpenMugen, a free 2D fighting game engine inspired by M.U.G.E.N, running in the browser">
-	<meta name="viewport" content="width=device-width, height=device-height, initial-scale=1.0, maximum-scale=1.0, user-scalable=0, viewport-fit=cover">
+	<meta name="description" content="OpenMugen, a free 2D fighting game engine inspired by M.U.G.E.N: play it in the browser, or edit characters">
+	<meta name="viewport" content="width=device-width, initial-scale=1.0">
 	<style>
-	html {
-		height: 100vh;
+	body {
+		color: #ccc;
+		font-family: monospace;
+		font-size: 16px;
+		line-height: 1.5;
+		background-color: black;
+		margin: 0;
+		min-height: 100vh;
+		display: flex;
+		align-items: center;
+		justify-content: center;
+	}
+	main {
+		max-width: 40rem;
+		padding: 2rem 1.5rem;
+	}
+	h1 {
+		color: #fff;
+		font-size: 2.5rem;
+		margin: 0 0 0.5rem;
+	}
+	p {
+		margin: 0 0 1.5rem;
 	}
 	a {
 		color: #867ae0;
 		text-decoration: none;
 	}
-	a:hover {
+	a:hover, a:focus-visible {
 		text-decoration: underline;
 	}
-	body {
-		color: #ccc;
-		font-family: monospace;
-		font-size: 16px;
-		background-color: black;
-		margin: 0;
-		display: flex;
-		justify-content: center;
-		overflow: hidden;
-	}
-	canvas {
-		display: block;
-		width: 100vw;
-		height: 100vh;
-		height: 100dvh;
-		image-rendering: pixelated;
-		outline: none;
-	}
-	@keyframes page-loader {
-		0% { transform: rotate(0deg); }
-		100% { transform: rotate(360deg); }
-	}
-	.info-overlay {
-		text-align: center;
-		position: absolute;
-		top: 0;
-		bottom: 0;
-		left: 0;
-		right: 0;
-		margin: auto;
-		width: 260px;
-		height: 200px;
-		display: none;
-	}
-	#spinner {
-		border-radius: 50%;
-		width: 48px;
-		height: 48px;
-		margin: 0 auto 16px;
-		border: 2px solid #222;
-		border-left-color: #867ae0;
-		animation: page-loader 1.1s infinite linear;
-	}
-	.pad span {
-		--outline: #ccc;
-		font-family: sans-serif;
-		font-size: 18px;
-		display: none;
-		justify-content: center;
-		align-items: center;
-		width: 48px;
-		height: 45px;
-		border-radius: 5px;
-		background-color: rgba(255, 255, 255, 0.85);
-		color: #444;
-		box-shadow: 0px 3px 0px 2px var(--outline);
-		-webkit-user-select: none;
-		user-select: none;
-		touch-action: none;
-	}
-	.pad {
-		--cell: 56px;
-		position: fixed;
-		bottom: 12px;
+	.choices {
 		display: grid;
-		grid-template-columns: repeat(3, var(--cell));
-		grid-template-rows: repeat(3, var(--cell));
-		place-items: center;
+		gap: 1rem;
+		margin-bottom: 2rem;
 	}
-	#stick {
-		left: 12px;
+	.choice {
+		display: block;
+		padding: 1rem 1.25rem;
+		border: 2px solid #333;
+		border-radius: 6px;
+		color: #ccc;
 	}
-	#stick span:nth-child(1) { grid-column: 2; grid-row: 1; }
-	#stick span:nth-child(2) { grid-column: 1; grid-row: 2; }
-	#stick span:nth-child(3) { grid-column: 3; grid-row: 2; }
-	#stick span:nth-child(4) { grid-column: 2; grid-row: 3; }
-	#buttons {
-		right: 12px;
-		grid-template-rows: repeat(2, var(--cell)) calc(var(--cell) / 1.4);
+	.choice:hover, .choice:focus-visible {
+		border-color: #867ae0;
+		text-decoration: none;
 	}
-	#buttons span:nth-child(7) {
-		grid-column: 1 / span 3;
-		width: 120px;
-		height: 32px;
+	.choice strong {
+		display: block;
+		color: #fff;
+		font-size: 1.25rem;
+		margin-bottom: 0.25rem;
 	}
-	@media (pointer: coarse) {
-		.pad span {
-			display: flex;
-		}
+	.choice.main {
+		border-color: #867ae0;
+	}
+	.choice.main strong {
+		font-size: 1.5rem;
+	}
+	footer {
+		color: #888;
 	}
 	</style>
 </head>
 <body>
-	<canvas id="canvas" tabindex="-1" oncontextmenu="event.preventDefault()"></canvas>
-
-	<!-- Touch controls for player 1: each button presses the matching key. -->
-	<section class="pad" id="stick">
-		<span data-key="w" data-code="KeyW" data-which="87">&uarr;</span>
-		<span data-key="a" data-code="KeyA" data-which="65">&larr;</span>
-		<span data-key="d" data-code="KeyD" data-which="68">&rarr;</span>
-		<span data-key="s" data-code="KeyS" data-which="83">&darr;</span>
-	</section>
-	<section class="pad" id="buttons">
-		<span data-key="u" data-code="KeyU" data-which="85">X</span>
-		<span data-key="i" data-code="KeyI" data-which="73">Y</span>
-		<span data-key="o" data-code="KeyO" data-which="79">Z</span>
-		<span data-key="j" data-code="KeyJ" data-which="74">A</span>
-		<span data-key="k" data-code="KeyK" data-which="75">B</span>
-		<span data-key="l" data-code="KeyL" data-which="76">C</span>
-		<span data-key="Enter" data-code="Enter" data-which="13">START</span>
-	</section>
-
-	<div class="info-overlay" id="loading">
-		<div id="spinner"></div>
-		<div id="status">Downloading...</div>
-		<progress value="0" max="100" id="progress" hidden></progress>
-	</div>
-	<div class="info-overlay" id="start">
-		<a href="#" id="load">Start OpenMugen</a>
-	</div>
-	<div class="info-overlay" id="ended">
-		The game has ended.<br><br>
-		<a href="#" onclick="location.reload(); return false;">Play again</a>
-	</div>
-
-	<script>
-		// Browsers only let audio start after the person interacts with the page:
-		// resume every audio context on the first key press or touch.
-		(function () {
-			var Native = window.AudioContext || window.webkitAudioContext;
-			if (!Native) return;
-			var contexts = [];
-			function Tracked(options) {
-				var context = new Native(options);
-				contexts.push(context);
-				return context;
-			}
-			Tracked.prototype = Native.prototype;
-			window.AudioContext = window.webkitAudioContext = Tracked;
-			function resume() {
-				contexts.forEach(function (c) { if (c.state === 'suspended') c.resume(); });
-			}
-			['keydown', 'mousedown', 'touchstart'].forEach(function (type) {
-				document.addEventListener(type, resume, true);
-			});
-		})();
-
-		var statusElement = document.getElementById('status');
-		var progressElement = document.getElementById('progress');
-		var loadingElement = document.getElementById('loading');
-		var spinnerElement = document.getElementById('spinner');
-
-		// Called by the engine when the game loop ends (Esc on the title screen).
-		function onGameExit() {
-			document.getElementById('ended').style.display = 'block';
-		}
-
-		function pressKey(target, type) {
-			var event = new KeyboardEvent(type, {
-				key: target.dataset.key,
-				code: target.dataset.code,
-				keyCode: Number(target.dataset.which),
-				which: Number(target.dataset.which),
-				bubbles: true,
-				cancelable: true
-			});
-			// Some engines ignore keyCode/which in the constructor.
-			Object.defineProperty(event, 'keyCode', { get: function () { return Number(target.dataset.which); } });
-			Object.defineProperty(event, 'which', { get: function () { return Number(target.dataset.which); } });
-			window.dispatchEvent(event);
-		}
-
-		function setupTouch() {
-			if (!window.matchMedia('(pointer: coarse)').matches) return;
-			document.querySelectorAll('.pad span').forEach(function (control) {
-				control.addEventListener('touchstart', function (e) { e.preventDefault(); pressKey(control, 'keydown'); });
-				['touchend', 'touchcancel'].forEach(function (type) {
-					control.addEventListener(type, function (e) { e.preventDefault(); pressKey(control, 'keyup'); });
-				});
-			});
-		}
-
-		var Module = {
-			canvas: document.getElementById('canvas'),
-			postRun: [setupTouch],
-			print: function (text) { console.log(text); },
-			printErr: function (text) { console.error(text); },
-			setStatus: function (text) {
-				var m = text.match(/([^(]+)\((\d+(\.\d+)?)\/(\d+)\)/);
-				if (m) {
-					text = m[1];
-					progressElement.value = parseInt(m[2]) * 100;
-					progressElement.max = parseInt(m[4]) * 100;
-					progressElement.hidden = false;
-				} else {
-					progressElement.hidden = true;
-					if (!text) loadingElement.style.display = 'none';
-				}
-				statusElement.textContent = text;
-			},
-			totalDependencies: 0,
-			monitorRunDependencies: function (left) {
-				this.totalDependencies = Math.max(this.totalDependencies, left);
-				Module.setStatus(left ? 'Preparing... (' + (this.totalDependencies - left) + '/' + this.totalDependencies + ')' : '');
-			}
-		};
-
-		window.onerror = function () {
-			Module.setStatus('Something went wrong, see the JavaScript console');
-			loadingElement.style.display = 'block';
-			spinnerElement.style.display = 'none';
-			Module.setStatus = function (text) { if (text) console.error('[post-exception status] ' + text); };
-		};
-
-		// The engine is only downloaded after a click, which also lets the browser play sound.
-		document.getElementById('start').style.display = 'block';
-		document.getElementById('load').addEventListener('click', function (e) {
-			e.preventDefault();
-			document.getElementById('start').style.display = 'none';
-			loadingElement.style.display = 'block';
-			Module.setStatus('Downloading...');
-			Module.canvas.focus();
-			var script = document.createElement('script');
-			script.async = true;
-			script.src = 'index.js';
-			document.body.appendChild(script);
-		});
-	</script>
+	<main>
+		<h1>OpenMugen</h1>
+		<p>A free 2D fighting game engine inspired by M.U.G.E.N.</p>
+		<div class="choices">
+			<a class="choice main" href="game/">
+				<strong>▶ Play in the browser</strong>
+				The game, running in your browser: nothing to install.
+			</a>
+			<a class="choice" href="editor/">
+				<strong>Character editor</strong>
+				Animations, collision boxes, states, commands and constants. It opens Kung Fu Man; open your own
+				character's folder, and saving downloads the files that changed.
+			</a>
+		</div>
+		<footer>
+			<a href="https://github.com/humbertodias/openmugen/releases/latest">Download</a> for Linux, macOS and Windows
+			· <a href="https://github.com/humbertodias/openmugen">Source on GitHub</a>
+		</footer>
+	</main>
 </body>
 </html>
