@@ -24,7 +24,7 @@ jobs:
       - name: Build
         # Portable, as the packages are: SDL built into the game.
         run: |
-          cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DCMAKE_COMPILE_WARNING_AS_ERROR=ON -DOM_PORTABLE=ON \
+          cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DCMAKE_COMPILE_WARNING_AS_ERROR=ON -DOM_PORTABLE=ON -DOM_LUA=ON \
             -DOM_PACKAGE_VERSION=ci
           cmake --build build -j
 
@@ -78,7 +78,7 @@ jobs:
       - name: Build
         # Portable, as the packages are: SDL built into the game.
         run: |
-          cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DCMAKE_COMPILE_WARNING_AS_ERROR=ON -DOM_PORTABLE=ON \
+          cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DCMAKE_COMPILE_WARNING_AS_ERROR=ON -DOM_PORTABLE=ON -DOM_LUA=ON \
             -DOM_PACKAGE_VERSION=ci
           cmake --build build -j
 
@@ -119,7 +119,7 @@ jobs:
 
       - name: Build
         run: |
-          cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_COMPILE_WARNING_AS_ERROR=ON -DOM_PORTABLE=ON \
+          cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_COMPILE_WARNING_AS_ERROR=ON -DOM_PORTABLE=ON -DOM_LUA=ON \
             -DOM_PACKAGE_VERSION=ci
           cmake --build build -j
 
