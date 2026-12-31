@@ -178,7 +178,7 @@ set(OM_TEST_AREAS
     storyboards music
     documents air_documents states_documents mod_info char_sheet font_enye)
 if(OM_LUA)
-    list(APPEND OM_TEST_AREAS lua)
+    list(APPEND OM_TEST_AREAS lua scene_script)
 endif()
 
 enable_testing()

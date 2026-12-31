@@ -1,0 +1,87 @@
+// SPDX-License-Identifier: MIT
+
+#pragma once
+
+#include <array>
+#include <filesystem>
+#include <map>
+#include <optional>
+#include <set>
+#include <string>
+#include <vector>
+
+#include <mugen/game/stage.hpp>
+
+struct lua_State;
+
+namespace om {
+
+struct LayerChange {
+    std::optional<double> x;
+    std::optional<double> y;
+    std::optional<int> alpha;
+    std::optional<int> anim;
+    bool visible = true;
+};
+
+struct SceneText {
+    std::string text;
+    int x = 0;
+    int y = 0;
+    int align = 0;
+    int font = 0;
+    std::array<int, 3> color{255, 255, 255};
+};
+
+struct SceneBox {
+    int x = 0;
+    int y = 0;
+    int w = 0;
+    int h = 0;
+    std::array<int, 4> color{255, 255, 255, 255};
+};
+
+struct SceneOutput {
+    std::map<std::string, LayerChange> layers;
+    std::vector<SceneText> texts;
+    std::vector<SceneBox> boxes;
+};
+
+struct ScenePlayer {
+    double x = 0;
+    double y = 0;
+    int life = 0;
+    int lifeMax = 0;
+    int state = 0;
+};
+
+struct SceneView {
+    std::string screen;
+    int tick = 0;
+    int width = 320;
+    int height = 240;
+    double camera = 0;
+    std::vector<ScenePlayer> players;
+};
+
+std::vector<Layer> changedLayers(std::vector<Layer> layers, const SceneOutput& output);
+
+class SceneScript {
+public:
+    explicit SceneScript(const std::filesystem::path& path);
+    ~SceneScript();
+    SceneScript(const SceneScript&) = delete;
+    SceneScript& operator=(const SceneScript&) = delete;
+
+    const SceneOutput& draw(const SceneView& view);
+    const std::set<std::string>& errors() const { return errors_; }
+
+private:
+    void report(const std::string& error);
+
+    lua_State* lua_ = nullptr;
+    SceneOutput output_;
+    std::set<std::string> errors_;
+};
+
+}
