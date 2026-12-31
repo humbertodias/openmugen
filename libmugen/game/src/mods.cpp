@@ -57,7 +57,7 @@ void Mods::clear() {
     errors_.clear();
 }
 
-void Mods::load(const std::filesystem::path& folder) {
+void Mods::load(const std::filesystem::path& folder, const std::set<std::string>& skip) {
     clear();
     std::error_code ignored;
     std::vector<std::filesystem::path> found;
@@ -66,6 +66,7 @@ void Mods::load(const std::filesystem::path& folder) {
     std::sort(found.begin(), found.end());
     for (const std::filesystem::path& path : found) {
         std::string name = path.filename().string();
+        if (skip.count(name)) continue;
         lua_State* L = luaL_newstate();
         if (!L) continue;
         const luaL_Reg libraries[] = {{LUA_GNAME, luaopen_base},

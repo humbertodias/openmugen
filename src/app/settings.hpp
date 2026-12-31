@@ -4,6 +4,7 @@
 
 #include <array>
 #include <filesystem>
+#include <set>
 #include <string>
 
 namespace om {
@@ -32,6 +33,7 @@ struct Settings {
     bool hdMod = false;  // HD art at full resolution and 16:9 stages on a wide screen
     bool lua = false;    // characters run their Lua states, in builds with OM_LUA
     bool gpu = false;
+    std::set<std::string> disabledMods;
     std::array<KeyNames, 2> keys;
 };
 

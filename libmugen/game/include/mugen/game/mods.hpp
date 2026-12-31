@@ -21,7 +21,7 @@ public:
     Mods(const Mods&) = delete;
     Mods& operator=(const Mods&) = delete;
 
-    void load(const std::filesystem::path& folder);
+    void load(const std::filesystem::path& folder, const std::set<std::string>& skip = {});
     void clear();
     std::vector<Burst> hit(const Hit& hit);
     std::vector<std::string> names() const;

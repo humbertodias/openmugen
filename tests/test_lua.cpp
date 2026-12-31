@@ -121,6 +121,8 @@ OM_TEST(lua) {
         check(mods.names().size() == 1 && bursts.size() == 1 && particles.all().size() == 30, "a mod answers a hit");
         for (int i = 0; i < 100; ++i) particles.tick();
         check(particles.all().empty() && mods.errors().empty(), "and its particles end");
+        mods.load(folder, {"sparks"});
+        check(mods.names().empty(), "a disabled mod is not loaded");
         std::filesystem::remove_all(folder);
     }
 }
