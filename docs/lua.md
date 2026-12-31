@@ -11,7 +11,7 @@ A character can write states in Lua, next to or instead of CNS. It is a first ba
 
 ## Building with Lua
 
-Lua is optional and off by default. It needs Lua 5.3 or later.
+Lua is optional and off by default. A system Lua 5.3 or later is used; without one, and in portable and web builds, CMake downloads it and builds it into the game.
 
 ```bash
 cmake -S . -B build -DOM_LUA=ON
@@ -82,7 +82,7 @@ lua = Name_master.lua
 - Scripts only get Lua's base, math, string and table libraries, without `load` or `dofile`, `require` only reads the character's folder, and a call that runs too long is stopped.
 - Errors don't stop the match: they are counted with the character's unsupported features.
 - Fighters using the same character share the script's global variables; keep per fighter values in `self.data`, `var` or `fvar`.
-- The web build and the release builds don't include Lua: there the option shows "Not built".
+- The release and web builds include Lua. A build made without `-DOM_LUA=ON` shows "Not built" in the option.
 
 ## Credits
 

@@ -42,7 +42,7 @@ jobs:
       - name: Build and test
         # Portable: SDL is built into the game, which on Linux opens the system's X11 or Wayland and sound libraries.
         run: |
-          cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DOM_PORTABLE=ON -DOM_PACKAGE_VERSION=$TAG
+          cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DOM_PORTABLE=ON -DOM_LUA=ON -DOM_PACKAGE_VERSION=$TAG
           cmake --build build -j
           ctest --test-dir build --output-on-failure
 
@@ -80,7 +80,7 @@ jobs:
       - name: Build and test
         # Portable: SDL and the MinGW runtime are built into the executable.
         run: |
-          cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DOM_PORTABLE=ON -DOM_PACKAGE_VERSION=$TAG
+          cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DOM_PORTABLE=ON -DOM_LUA=ON -DOM_PACKAGE_VERSION=$TAG
           cmake --build build -j
           ctest --test-dir build --output-on-failure
 
