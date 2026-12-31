@@ -122,6 +122,7 @@ void Fighter::changeState(int number, int newCtrl) {
     time = 0;
     stateChanged_ = true;
     fired_.clear();
+    scriptFired_.clear();
     moveContact = moveHit = moveGuarded = moveReversed = false;
     hitDefActive = hitDefUsed = reversalActive = false;
 
@@ -261,12 +262,16 @@ void Fighter::runState(int number, bool frozen) {
 #endif
 }
 
-void Fighter::scriptController(const std::string& type, const std::map<std::string, std::string>& params) {
+void Fighter::scriptController(const std::string& type, const std::map<std::string, std::string>& params,
+                               const std::string& site) {
     if (stateChanged_ && scriptState_ >= 0) return;  // as in CNS, leaving a state ends it
     Controller c;
     c.name = type;
     c.type = controllerType(type);
     for (const auto& [key, raw] : params) c.params.emplace(key, makeParam(raw));
+    int persistent = has(c, "persistent") ? integer(c, "persistent", 1) : 1;
+    if (persistent > 1 && time % persistent != 0) return;
+    if (persistent == 0 && !scriptFired_.insert(site).second) return;
     execute(c);
 }
 

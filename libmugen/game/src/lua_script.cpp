@@ -165,6 +165,12 @@ void pushSelf(lua_State* L) {
     lua_settop(L, top - 1);
 }
 
+std::string callSite(lua_State* L) {
+    lua_Debug where;
+    if (!lua_getstack(L, 1, &where) || !lua_getinfo(L, "Sl", &where)) return "";
+    return std::string(where.source) + ":" + std::to_string(where.currentline);
+}
+
 // self:name{...} is the controller of that name, self:name(...) the trigger. The name is the upvalue.
 int call(lua_State* L) {
     std::string name = lower(lua_tostring(L, lua_upvalueindex(1)));
@@ -175,7 +181,7 @@ int call(lua_State* L) {
         return 1;
     }
     if (lua_istable(L, 2)) {
-        if (target && lua_isnil(L, lua_upvalueindex(2))) target->scriptController(name, fields(L, 2));
+        if (target && lua_isnil(L, lua_upvalueindex(2))) target->scriptController(name, fields(L, 2), callSite(L));
         return 0;
     }
     for (const char* other : {"parent", "root", "target", "partner", "enemy", "enemynear", "helper", "playerid"}) {
@@ -263,7 +269,7 @@ int setVar(lua_State* L) {
     if (!target || !lua_isnil(L, lua_upvalueindex(2))) return 0;
     std::string key =
         std::string(lua_tostring(L, lua_upvalueindex(1))) + "(" + std::to_string(lua_tointeger(L, 2)) + ")";
-    target->scriptController("varset", {{key, cnsText(L, 3)}});
+    target->scriptController("varset", {{key, cnsText(L, 3)}}, callSite(L));
     return 0;
 }
 
