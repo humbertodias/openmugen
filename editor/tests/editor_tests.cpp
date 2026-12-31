@@ -19,6 +19,7 @@
 #include <QTimer>
 #include <algorithm>
 #include <filesystem>
+#include <fstream>
 #include <string>
 
 #include <mugen/document/air.hpp>
@@ -27,6 +28,7 @@
 #include <mugen/game/character.hpp>
 
 #include "commands_page.hpp"
+#include "constants_page.hpp"
 #include "main_window.hpp"
 #include "paths.hpp"
 #include "preview.hpp"
@@ -628,6 +630,74 @@ private slots:
         for (int i = 0; i < 8; ++i) undo();
         save();
         QCOMPARE(om::readFile(file), cmd);
+        std::filesystem::remove_all(folder);
+    }
+
+    void editsConstants() {
+        std::filesystem::path folder = std::filesystem::temp_directory_path() / "om_editor_kfm_constants";
+        std::filesystem::remove_all(folder);
+        std::filesystem::copy("data/chars/kfm", folder, std::filesystem::copy_options::recursive);
+        // The CMD, read after the CNS, sets life too: the game keeps the CNS's.
+        {
+            std::ofstream cmd(folder / "kfm.cmd", std::ios::app | std::ios::binary);
+            cmd << "\n[Data]\nlife = 5\n";
+        }
+        om::editor::MainWindow window;
+        QVERIFY(window.openCharacter(om::editor::textOf(folder / "kfm.def")));
+        const std::filesystem::path file = folder / "kfm.cns";
+        const std::string cns = om::readFile(file);
+        auto* page = window.findChild<om::editor::ConstantsPage*>();
+        auto* table = window.findChild<QTableWidget*>("constants");
+        using Column = om::editor::ConstantsPage::Column;
+        auto cell = [&](const char* key, int column) {
+            int row = page->rowOf(key);
+            return row < 0 ? nullptr : table->item(row, column);
+        };
+        auto engine = [&] {
+            om::Character character;
+            character.loadStates(file);
+            return character.constants;
+        };
+        auto save = [&] { actionWith(window, QKeySequence::Save)->trigger(); };
+
+        // As the game keeps them, with where each comes from; a constant no file sets is the game's own, in grey.
+        QCOMPARE(cell("data.life", Column::Value)->text(), QString("1000"));
+        QCOMPARE(cell("data.life", Column::From)->text(), QString("kfm.cns:12"));
+        QCOMPARE(table->findItems("data.life", Qt::MatchExactly).size(), qsizetype(1));
+        QVERIFY(page->rowOf("movement.down.bounce.groundlevel") >= 0);
+        QCOMPARE(cell("movement.down.bounce.groundlevel", Column::Value)->text(), QString("12"));
+        QCOMPARE(cell("movement.down.bounce.groundlevel", Column::From)->text(), QString("the game"));
+        QCOMPARE(cell("movement.down.bounce.groundlevel", Column::Value)->foreground().color(), QColor(Qt::gray));
+
+        // In place; then the game's own value written in the CNS; then a new one; then one removed.
+        cell("data.life", Column::Value)->setText("900");
+        cell("movement.down.bounce.groundlevel", Column::Value)->setText("14");
+        QVERIFY(cell("movement.down.bounce.groundlevel", Column::From)->text().startsWith("kfm.cns:"));
+        QVERIFY(cell("movement.down.bounce.groundlevel", Column::Value)->foreground().color() != QColor(Qt::gray));
+        window.findChild<QLineEdit*>("newConstantKey")->setText("Data.Power");
+        window.findChild<QLineEdit*>("newConstantValue")->setText("3000");
+        window.findChild<QPushButton*>("setConstant")->click();
+        QCOMPARE(cell("data.power", Column::Value)->text(), QString("3000"));
+        QCOMPARE(table->currentRow(), page->rowOf("data.power"));
+        cell("data.attack", Column::Value)->setText("");
+        QCOMPARE(page->rowOf("data.attack"), -1);
+        // Refused: not a constants section, and a value with ';'.
+        page->setConstant("states.life", "1");
+        cell("data.defence", Column::Value)->setText("1;2");
+        QCOMPARE(cell("data.defence", Column::Value)->text(), QString("100"));
+
+        save();
+        auto read = engine();
+        QCOMPARE(read["data.life"], std::string("900"));
+        QCOMPARE(read["movement.down.bounce.groundlevel"], std::string("14"));
+        QCOMPARE(read["data.power"], std::string("3000"));
+        QVERIFY(!read.count("data.attack"));
+
+        // Undo goes back through every edit, and the file comes back.
+        for (int i = 0; i < 4; ++i) actionWith(window, QKeySequence::Undo)->trigger();
+        save();
+        QCOMPARE(om::readFile(file), cns);
+        QCOMPARE(cell("data.attack", Column::Value)->text(), QString("100"));
         std::filesystem::remove_all(folder);
     }
 

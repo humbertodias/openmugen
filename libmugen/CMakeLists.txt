@@ -36,7 +36,8 @@ mugen_layer(document
     document/src/ini.cpp
     document/src/air.cpp
     document/src/states.cpp
-    document/src/commands.cpp)
+    document/src/commands.cpp
+    document/src/constants.cpp)
 target_link_libraries(mugen_document PUBLIC mugen::formats)
 
 mugen_layer(game

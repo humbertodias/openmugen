@@ -11,7 +11,7 @@
 |--------|---------|------------|
 | `mugen::formats` | `libmugen/formats` | File formats: DEF/INI text, SFF, PCX, PNG, ACT, AIR, SND, FNT, and which music to play (`MusicCue`). |
 | `mugen::music` | `libmugen/music` | Decoding WAV, MP3 and Ogg music. Links `formats`; only what plays music needs it. |
-| `mugen::document` | `libmugen/document` | DEF, CNS, CMD and AIR text kept as written, for tools that edit and save it (`IniDocument`, `AirDocument` for actions, `StatesDocument` for statedefs and controllers and `CommandsDocument` for a CMD's commands). Links `formats`. |
+| `mugen::document` | `libmugen/document` | DEF, CNS, CMD and AIR text kept as written, for tools that edit and save it (`IniDocument`, `AirDocument` for actions, `StatesDocument` for statedefs and controllers and `CommandsDocument` for a CMD's commands; `constantEntries` and `setConstant` for `[Data]`, `[Size]`, `[Velocity]` and `[Movement]`). Links `formats`. |
 | `mugen::game` | `libmugen/game` | The fight: expressions, commands, controllers, characters, fighters, match, stages. Links `formats`. |
 | `mugen::screens` | `libmugen/screens` | Screenpack (`system.def`, `fight.def`), storyboards and `select.def`. Links `game`. |
 | `mugen::testing` | `libmugen/testing` | The scripted fighter tests. Links `game`. |
@@ -55,7 +55,7 @@ libmugen is everything MUGEN without SDL, for the game and for tools such as edi
 | SND | `SoundFile` in `libmugen/formats/src/formats.cpp` |
 | WAV, MP3, Ogg music | `libmugen/music/src/music.cpp`, with the decoders in `libmugen/third_party`; the music files are found by `findMusic` in `libmugen/formats/src/music_cue.cpp` |
 | FNT | `Font` in `libmugen/formats/src/font.cpp` |
-| Character DEF, CNS, CMD | `Character::load` in `libmugen/game/src/character.cpp` (expressions in `expr.cpp`, commands in `command.cpp`); to edit and save a CNS's or CMD's states, `StatesDocument` in `libmugen/document/src/states.cpp`, and its commands `CommandsDocument` in `commands.cpp` |
+| Character DEF, CNS, CMD | `Character::load` in `libmugen/game/src/character.cpp` (expressions in `expr.cpp`, commands in `command.cpp`); to edit and save a CNS's or CMD's states, `StatesDocument` in `libmugen/document/src/states.cpp`, its commands `CommandsDocument` in `commands.cpp`, its constants in `constants.cpp` |
 | Stage DEF | `Stage::load` in `libmugen/game/src/stage.cpp` |
 | `system.def`, `fight.def` | `Screenpack::load` in `libmugen/screens/src/screenpack.cpp` |
 | Storyboards | `Storyboard::load` in `libmugen/screens/src/storyboard.cpp` |
