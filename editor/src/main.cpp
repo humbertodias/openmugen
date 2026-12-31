@@ -1,14 +1,18 @@
 // SPDX-License-Identifier: MIT
 
-// openmugen-editor [character.def] [--action n] [--tick t] [--palette n] [--tab name] [--state n] [--screenshot
-// file.png] With --screenshot, the window is drawn to the file and the editor quits (QT_QPA_PLATFORM=offscreen needs no
-// display), for documentation and checks.
+// openmugen-editor [character.def | stage.def] [--action n] [--tick t] [--palette n] [--tab name] [--state n]
+// [--screenshot file.png] With --screenshot, the window is drawn to the file and the editor quits
+// (QT_QPA_PLATFORM=offscreen needs no display), for documentation and checks.
 
 #include <QApplication>
 #include <QCommandLineParser>
 #include <QTimer>
 
+#include <mugen/document/stage.hpp>
+
 #include "main_window.hpp"
+#include "paths.hpp"
+#include "stage_window.hpp"
 
 int main(int argc, char** argv) {
     QApplication app(argc, argv);
@@ -16,7 +20,7 @@ int main(int argc, char** argv) {
     QCommandLineParser parser;
     parser.setApplicationDescription("Edits MUGEN characters' animations.");
     parser.addHelpOption();
-    parser.addPositionalArgument("character", "The character's DEF file to open.");
+    parser.addPositionalArgument("character", "The character's or stage's DEF file to open.");
     QCommandLineOption action("action", "The action to show.", "n");
     QCommandLineOption tick("tick", "The tick of the action to show, paused.", "t");
     QCommandLineOption palette("palette", "The palette to show the character in.", "n");
@@ -25,6 +29,26 @@ int main(int argc, char** argv) {
     QCommandLineOption screenshot("screenshot", "Draw the window to this PNG and quit.", "file");
     parser.addOptions({action, tick, palette, tab, state, screenshot});
     parser.process(app);
+
+    if (!parser.positionalArguments().isEmpty()) {
+        const QString def = parser.positionalArguments().first();
+        bool stage = false;
+        try {
+            stage = om::StageDocument::load(om::editor::pathOf(def)).isStage();
+        } catch (const std::exception&) {
+        }
+        if (stage) {
+            om::editor::StageWindow view;
+            if (!view.openStage(def) && parser.isSet(screenshot)) return 1;
+            if (parser.isSet(tick)) view.setTick(parser.value(tick).toInt());
+            view.resize(900, 640);
+            view.show();
+            if (parser.isSet(screenshot))
+                QTimer::singleShot(200,
+                                   [&] { QApplication::exit(view.saveScreenshot(parser.value(screenshot)) ? 0 : 1); });
+            return QApplication::exec();
+        }
+    }
 
     om::editor::MainWindow window;
     if (!parser.positionalArguments().isEmpty() && !window.openCharacter(parser.positionalArguments().first()) &&

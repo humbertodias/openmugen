@@ -87,6 +87,12 @@ The CMD's `[Command]` sections, in the file's order, as the game reads them: the
 
 A CMD also holds states (`[Statedef -1]`): the States tab shows the same file, and both tabs edit one copy of its text, so neither saves over the other's edits.
 
+## Stages
+
+`File > Open stage...`, or a stage's DEF on the command line, opens it in a window of its own: its layers on the left, each shown or hidden with its box, and the stage drawn as the game draws it at zoom 1, with the camera moved by the two sliders inside the stage's limits. **Play** runs the layers' animations and velocities. The lines over it mark the ground and the two players' start positions.
+
+It only shows the stage: editing and saving are not there yet.
+
 ## What it doesn't do yet
 
 - The CNS's `[Data]`, `[Size]`, `[Velocity]` and `[Movement]`, and checking controllers and triggers as they are typed: the States tab edits text.

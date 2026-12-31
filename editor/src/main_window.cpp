@@ -33,6 +33,7 @@
 
 #include "commands_page.hpp"
 #include "preview.hpp"
+#include "stage_window.hpp"
 #include "states_page.hpp"
 #include "text_files.hpp"
 
@@ -80,6 +81,14 @@ MainWindow::MainWindow() {
 void MainWindow::buildUi() {
     QMenu* file = menuBar()->addMenu(tr("&File"));
     file->addAction(tr("&Open character..."), QKeySequence::Open, this, &MainWindow::open);
+    file->addAction(tr("Open s&tage..."), this, [this] {
+        const QString def = QFileDialog::getOpenFileName(this, tr("Open stage"), {}, tr("Stage (*.def)"));
+        if (def.isEmpty()) return;
+        auto* window = new StageWindow(this);
+        window->setAttribute(Qt::WA_DeleteOnClose);
+        if (window->openStage(def)) window->show();
+        else delete window;
+    });
     file->addAction(tr("&Save"), QKeySequence::Save, this, &MainWindow::save);
     file->addSeparator();
     file->addAction(tr("&Quit"), QKeySequence::Quit, this, &QWidget::close);

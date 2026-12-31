@@ -12,6 +12,7 @@
 #include <QMouseEvent>
 #include <QPushButton>
 #include <QSignalSpy>
+#include <QSlider>
 #include <QStatusBar>
 #include <QTabWidget>
 #include <QTableWidget>
@@ -30,6 +31,8 @@
 #include "main_window.hpp"
 #include "paths.hpp"
 #include "preview.hpp"
+#include "stage_view.hpp"
+#include "stage_window.hpp"
 #include "states_page.hpp"
 
 namespace {
@@ -70,6 +73,22 @@ class EditorTests : public QObject {
     std::filesystem::path folder_ = std::filesystem::temp_directory_path() / "om_editor_kfm";
 
 private slots:
+    void viewsAStage() {
+        om::editor::StageWindow window;
+        QVERIFY(window.openStage("data/stages/dojo.def"));
+        auto* layers = window.findChild<QListWidget*>();
+        auto* view = window.findChild<om::editor::StageView*>();
+        QCOMPARE(layers->count(), 4);
+        const QImage whole = view->render();
+        QCOMPARE(whole.size(), QSize(320, 240));
+        layers->item(2)->setCheckState(Qt::Unchecked);
+        QVERIFY(view->render() != whole);
+        layers->item(2)->setCheckState(Qt::Checked);
+        QCOMPARE(view->render(), whole);
+        window.findChildren<QSlider*>().first()->setValue(80);
+        QVERIFY(view->render() != whole);
+    }
+
     void initTestCase() {
         std::filesystem::remove_all(folder_);
         std::filesystem::copy("data/kfm", folder_, std::filesystem::copy_options::recursive);

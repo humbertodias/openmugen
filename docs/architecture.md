@@ -11,7 +11,7 @@
 |--------|---------|------------|
 | `mugen::formats` | `libmugen/formats` | File formats: DEF/INI text, SFF, PCX, PNG, ACT, AIR, SND, FNT, and which music to play (`MusicCue`). |
 | `mugen::music` | `libmugen/music` | Decoding WAV, MP3 and Ogg music. Links `formats`; only what plays music needs it. |
-| `mugen::document` | `libmugen/document` | DEF, CNS, CMD and AIR text kept as written, for tools that edit and save it (`IniDocument`, `AirDocument` for actions, `StatesDocument` for statedefs and controllers and `CommandsDocument` for a CMD's commands). Links `formats`. |
+| `mugen::document` | `libmugen/document` | DEF, CNS, CMD and AIR text kept as written, for tools that edit and save it (`IniDocument`, `AirDocument` for actions, `StatesDocument` for statedefs and controllers `CommandsDocument` for a CMD's commands and `StageDocument` for a stage's layers). Links `formats`. |
 | `mugen::game` | `libmugen/game` | The fight: expressions, commands, controllers, characters, fighters, match, stages. Links `formats`. |
 | `mugen::screens` | `libmugen/screens` | Screenpack (`system.def`, `fight.def`), storyboards and `select.def`. Links `game`. |
 | `mugen::testing` | `libmugen/testing` | The scripted fighter tests. Links `game`. |
