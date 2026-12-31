@@ -204,18 +204,25 @@ void Character::load(const std::filesystem::path& def, const std::vector<std::fi
     constants.emplace("velocity.air.gethit.airrecover.mul", ".5,.2");
     constants.emplace("velocity.air.gethit.airrecover.add", "0,-4.5");
 
+    // After the commands a Lua script gave, if any.
+    for (Command& command : loadCommands(resolveFile(base, files["cmd"]))) commands.push_back(std::move(command));
+}
+
+std::vector<Command> loadCommands(const std::filesystem::path& cmd) {
+    std::vector<Command> out;
     int time = 15;
     int buffer = 1;
-    for (const Section& section : parseIni(resolveFile(base, files["cmd"]))) {
+    for (const Section& section : parseIni(cmd)) {
         if (section.title == "defaults") {
             time = std::atoi(section.get("command.time", "15").c_str());
             buffer = std::atoi(section.get("command.buffer.time", "1").c_str());
         }
         if (section.title != "command") continue;
-        commands.push_back(parseCommand(unquote(section.get("name")), section.get("command"),
-                                        std::atoi(section.get("time", std::to_string(time)).c_str()),
-                                        std::atoi(section.get("buffer.time", std::to_string(buffer)).c_str())));
+        out.push_back(parseCommand(unquote(section.get("name")), section.get("command"),
+                                   std::atoi(section.get("time", std::to_string(time)).c_str()),
+                                   std::atoi(section.get("buffer.time", std::to_string(buffer)).c_str())));
     }
+    return out;
 }
 
 }

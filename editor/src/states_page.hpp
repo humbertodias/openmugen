@@ -18,6 +18,10 @@ class QTableWidget;
 class QUndoStack;
 
 namespace om::editor {
+class TextFiles;
+}
+
+namespace om::editor {
 
 // The States tab: a character's CNS, ST and CMD files, their statedefs, each one's parameters and controllers, and a
 // controller's entries to edit. Edits go on the window's undo stack.
@@ -25,12 +29,10 @@ class StatesPage : public QWidget {
     Q_OBJECT
 
 public:
-    StatesPage(QUndoStack* undo, QWidget* parent = nullptr);
+    StatesPage(TextFiles* files, QUndoStack* undo, QWidget* parent = nullptr);
 
-    // The files to show, in the order the game reads them. Throws when one can't be read.
-    void open(const std::vector<std::filesystem::path>& files);
-    // Writes the files that changed; false, with the reason in error, when one can't be written.
-    bool save(QString& error);
+    // Shows the files' states, in the order the game reads the files: after they were opened.
+    void open();
 
     void selectFile(int index);
     void selectState(int index);       // in the file's statedefs
@@ -39,20 +41,13 @@ public:
     void addEntry(const QString& key, const QString& value);  // to what is shown
     void addController();              // a Null controller after the one shown, or first in the state
 
-    // An edit undone or redone: the file's text, and what to show.
-    void setText(int file, const std::string& text, int state, int row);
-
 signals:
     void message(const QString& text);
     void edited();  // an edit was applied, undone or redone: the window shows this tab
 
 private:
-    struct File {
-        std::filesystem::path path;
-        StatesDocument doc;
-        std::string saved;  // its text as last read or saved: it is only written when it differs
-    };
-    std::vector<File> files_;
+    TextFiles* files_;
+    std::vector<StatesDocument> docs_;  // the files' text as states, kept in step with it
     int file_ = -1;
     int state_ = -1;
     int row_ = -1;
@@ -76,6 +71,8 @@ private:
     void removeController();
     void moveController(bool down);
     void removeEntry();
+    void changed(int file);                  // a file's text changed: read it again, keeping what is shown
+    void show(int file, int state, int row);  // after an edit, done or undone
 };
 
 }

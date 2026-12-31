@@ -39,6 +39,10 @@ struct StateDef {
 
 class LuaScript;
 
+// A CMD file's [Command] sections, in order: each with its own time and buffer.time, or those of the [Defaults]
+// before it (15 and 1 without one; a [Defaults] without a key sets it back to those).
+std::vector<Command> loadCommands(const std::filesystem::path& cmd);
+
 // A controller parameter as CNS text, compiled.
 Param makeParam(const std::string& raw);
 
