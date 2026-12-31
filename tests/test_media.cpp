@@ -7,10 +7,10 @@
 #include <fstream>
 #include <string>
 
-#include <mugen/formats/music.hpp>
 #include <mugen/formats/text.hpp>
 #include <mugen/game/character.hpp>
 #include <mugen/game/stage.hpp>
+#include <mugen/music/music.hpp>
 #include <mugen/screens/storyboard.hpp>
 #include "harness.hpp"
 

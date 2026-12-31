@@ -21,9 +21,10 @@ To build the engine, see [Building and running](docs/building.md). To run and wr
 
 | Folder  | Contents |
 |---------|----------|
-| `libmugen/formats` | File formats: SFF, PNG, AIR, SND, music, and the INI reader (`text.hpp`) |
+| `libmugen/formats` | File formats: SFF, PNG, AIR, SND, FNT, music cues, and the INI reader (`text.hpp`) |
+| `libmugen/music`   | Decoding WAV, MP3 and Ogg music |
 | `libmugen/game`    | The fight: characters, fighters, match, CNS expressions and commands, stages |
-| `libmugen/screens` | Screenpack (`system.def`, `fight.def`, FNT) and storyboards |
+| `libmugen/screens` | Screenpack (`system.def`, `fight.def`), storyboards and `select.def` |
 | `libmugen/testing` | The scripted fighter tests (`.test` files) |
 | `src/app`      | Screens: title, menus, select, VS, rounds, drawing a match, debug panel, options file |
 | `src/platform` | SDL: window and video, audio, input, the app loop and `main` |
@@ -40,7 +41,7 @@ Code follows `.clang-format`, checked in CI with clang-format 23.1.8. Other vers
 ```bash
 pip install clang-format==23.1.8   # or brew install clang-format, if it is that version
 git ls-files 'libmugen/*.cpp' 'libmugen/*.hpp' 'src/*.cpp' 'src/*.hpp' 'tests/*.cpp' 'tests/*.hpp' \
-  | grep -v '^libmugen/formats/src/decoders.cpp$' | xargs clang-format -i
+  | grep -v '^libmugen/music/src/decoders.cpp$' | xargs clang-format -i
 ```
 
 Warnings fail the CI build (`-DCMAKE_COMPILE_WARNING_AS_ERROR=ON`); local builds only show them.

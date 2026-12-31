@@ -7,6 +7,7 @@
 #include <ostream>
 
 #include <mugen/formats/text.hpp>
+#include <mugen/screens/select.hpp>
 
 namespace om {
 
@@ -20,22 +21,9 @@ void Game::scan() {
         roster_.push_back({name, def, stage});
     };
     if (!settings.mugen.empty()) {
-        for (const Section& s : parseIni(settings.mugen / "data" / "select.def")) {
-            for (const std::string& line : s.lines) {
-                auto parts = splitList(line);
-                if (s.title == "characters" && !parts[0].empty()) {
-                    std::string name = parts[0];
-                    std::filesystem::path def = name.find('.') != std::string::npos
-                                                    ? resolveFile(settings.mugen / "chars", name)
-                                                    : settings.mugen / "chars" / name / (name + ".def");
-                    std::string stage = parts.size() > 1 ? parts[1] : "";
-                    addCharacter(name, def, stage);
-                    if (!stage.empty()) addStage(resolveFile(settings.mugen, stage));
-                } else if (s.title == "extrastages") {
-                    addStage(resolveFile(settings.mugen, parts[0]));
-                }
-            }
-        }
+        SelectDef select = loadSelect(settings.mugen / "data" / "select.def", settings.mugen);
+        for (const SelectDef::Character& c : select.characters) addCharacter(c.name, c.def, c.stage);
+        for (const std::filesystem::path& stage : select.stages) addStage(stage);
     } else {
         if (std::filesystem::is_directory(settings.games))
             for (const auto& folder : std::filesystem::directory_iterator(settings.games)) {

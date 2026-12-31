@@ -9,8 +9,8 @@
 #include <memory>
 #include <vector>
 
-#include <mugen/formats/music.hpp>
 #include <mugen/game/fighter.hpp>
+#include <mugen/music/music.hpp>
 
 namespace om {
 

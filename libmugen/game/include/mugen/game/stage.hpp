@@ -8,7 +8,7 @@
 #include <vector>
 
 #include <mugen/formats/formats.hpp>
-#include <mugen/formats/music.hpp>
+#include <mugen/formats/music_cue.hpp>
 #include <mugen/game/bounds.hpp>
 
 namespace om {
