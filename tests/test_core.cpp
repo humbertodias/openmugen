@@ -304,4 +304,15 @@ OM_TEST(hostile_files) {
         refused = true;
     }
     check(refused, "music at an implausible sample rate is refused");
+
+    // An Ogg whose comment header claims about 2 GB (#62): stb_vorbis read it byte by byte, for seconds.
+    refused = false;
+    start = std::chrono::steady_clock::now();
+    try {
+        om::decodeMusic(om::readFile("tests/music/long_comment.ogg"));
+    } catch (const std::runtime_error&) {
+        refused = true;
+    }
+    seconds = std::chrono::duration<double>(std::chrono::steady_clock::now() - start).count();
+    check(refused && seconds < 0.5, "an Ogg with a huge comment length is refused quickly");
 }

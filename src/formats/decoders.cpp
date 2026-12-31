@@ -10,4 +10,7 @@
 
 #define STB_VORBIS_NO_STDIO
 #define STB_VORBIS_NO_PUSHDATA_API
+// The engine doesn't read Ogg comments, and stb_vorbis reads them up to the length the file claims, byte by
+// byte: a few kilobytes claiming 2 GB took seconds to refuse.
+#define STB_VORBIS_NO_COMMENTS
 #include "../../third_party/stb_vorbis.c"
