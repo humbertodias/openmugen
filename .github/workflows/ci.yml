@@ -119,5 +119,5 @@ jobs:
 
       - name: Check formatting
         run: |
-          git ls-files 'src/*.cpp' 'src/*.hpp' 'tests/*.cpp' 'tests/*.hpp' | grep -v '^src/decoders.cpp$' |
+          git ls-files 'src/*.cpp' 'src/*.hpp' 'tests/*.cpp' 'tests/*.hpp' | grep -v '^src/formats/decoders.cpp$' |
             xargs "$RUNNER_TEMP/format/bin/clang-format" --dry-run --Werror
