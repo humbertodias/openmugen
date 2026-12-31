@@ -32,7 +32,10 @@ public:
         size_t nameLength = 0;
         size_t valueAt = 0;  // an Entry's value, trimmed, without its comment
         size_t valueLength = 0;
+        size_t contentAt = 0;  // the line without its comment, trimmed: what parseIni keeps of it
+        size_t contentLength = 0;
 
+        std::string_view content() const { return std::string_view(text).substr(contentAt, contentLength); }
         std::string_view name() const { return std::string_view(text).substr(nameAt, nameLength); }
         std::string_view value() const { return std::string_view(text).substr(valueAt, valueLength); }
     };
@@ -56,6 +59,8 @@ public:
     // Sets the entry in the first section of that title. A new entry goes after the section's last entry or other
     // text, and a new section at the end of the file, after a blank line. Returns the entry's line.
     size_t set(std::string_view section, std::string_view key, std::string_view value);
+    // Replaces a line's text, keeping its line end. Throws std::invalid_argument for text with a line end in it.
+    void setText(size_t line, std::string_view text);
     // Adds a line of text before line at (lines().size() for the end), with the file's line end. Returns its line.
     size_t insert(size_t at, std::string_view text);
     void remove(size_t line);

@@ -361,80 +361,87 @@ Frame Animation::sample(int tick) const {
     return frame;
 }
 
+Animation parseAction(const std::vector<std::string>& lines, std::vector<size_t>* frameLines) {
+    Animation anim;
+    std::vector<Box> defaultAttack, defaultBody, nextAttack, nextBody;
+    std::vector<Box>* target = nullptr;
+    bool hasNextAttack = false;
+    bool hasNextBody = false;
+    for (size_t i = 0; i < lines.size(); ++i) {
+        const std::string& line = lines[i];
+        std::string key = lower(line);
+        if (key.rfind("loopstart", 0) == 0) {
+            anim.loopStart = static_cast<int>(anim.frames.size());
+        } else if (key.rfind("interpolate", 0) == 0) {
+            if (anim.frames.empty()) continue;
+            Frame& last = anim.frames.back();
+            if (key.find("offset") != std::string::npos) last.lerpOffset = true;
+            if (key.find("scale") != std::string::npos) last.lerpScale = true;
+            if (key.find("angle") != std::string::npos) last.lerpAngle = true;
+            if (key.find("blend") != std::string::npos) last.lerpBlend = true;
+        } else if (key.rfind("clsn", 0) == 0) {
+            size_t eq = line.find('=');
+            if (eq != std::string::npos) {
+                auto v = splitList(line.substr(eq + 1));
+                double a = numberAt(v, 0, 0), b = numberAt(v, 1, 0), c = numberAt(v, 2, 0), d = numberAt(v, 3, 0);
+                if (target) target->push_back({std::min(a, c), std::min(b, d), std::max(a, c), std::max(b, d)});
+                continue;
+            }
+            bool attack = key.size() > 4 && key[4] == '1';
+            bool isDefault = key.find("default") != std::string::npos;
+            if (attack) {
+                target = isDefault ? &defaultAttack : &nextAttack;
+                hasNextAttack = hasNextAttack || !isDefault;
+            } else {
+                target = isDefault ? &defaultBody : &nextBody;
+                hasNextBody = hasNextBody || !isDefault;
+            }
+            target->clear();
+        } else {
+            auto v = splitList(line);
+            if (v.size() < 5) continue;
+            Frame frame;
+            frame.group = toInt(numberAt(v, 0, -1));
+            frame.number = toInt(numberAt(v, 1, -1));
+            frame.x = toInt(numberAt(v, 2, 0));
+            frame.y = toInt(numberAt(v, 3, 0));
+            frame.time = toInt(numberAt(v, 4, 1));
+            std::string flip = v.size() > 5 ? lower(v[5]) : "";
+            frame.flipH = flip.find('h') != std::string::npos;
+            frame.flipV = flip.find('v') != std::string::npos;
+            std::string trans = v.size() > 6 ? lower(v[6]) : "";
+            if (trans.rfind("as", 0) == 0) {
+                int source = std::atoi(trans.c_str() + 2);
+                size_t mark = trans.find('d');
+                int destination = mark == std::string::npos ? 0 : std::atoi(trans.c_str() + mark + 1);
+                frame.additive = source + destination > 300;
+                frame.alpha = std::min(source, 255);
+            } else if (!trans.empty()) {
+                frame.additive = trans[0] == 'a';
+                frame.subtractive = trans[0] == 's';
+            }
+            frame.scaleX = numberAt(v, 7, 1);
+            frame.scaleY = numberAt(v, 8, 1);
+            frame.angle = numberAt(v, 9, 0);
+            frame.attack = hasNextAttack ? nextAttack : defaultAttack;
+            frame.body = hasNextBody ? nextBody : defaultBody;
+            hasNextAttack = hasNextBody = false;
+            nextAttack.clear();
+            nextBody.clear();
+            if (frameLines) frameLines->push_back(i);
+            anim.frames.push_back(std::move(frame));
+        }
+    }
+    if (anim.loopStart >= static_cast<int>(anim.frames.size())) anim.loopStart = 0;
+    return anim;
+}
+
 std::map<int, Animation> loadAnimations(const std::filesystem::path& path) {
     std::map<int, Animation> out;
     for (const Section& section : parseIni(path)) {
         if (section.title.rfind("begin action", 0) != 0) continue;
         int number = std::atoi(section.title.c_str() + 12);
-        Animation anim;
-        std::vector<Box> defaultAttack, defaultBody, nextAttack, nextBody;
-        std::vector<Box>* target = nullptr;
-        bool hasNextAttack = false;
-        bool hasNextBody = false;
-        for (const std::string& line : section.lines) {
-            std::string key = lower(line);
-            if (key.rfind("loopstart", 0) == 0) {
-                anim.loopStart = static_cast<int>(anim.frames.size());
-            } else if (key.rfind("interpolate", 0) == 0) {
-                if (anim.frames.empty()) continue;
-                Frame& last = anim.frames.back();
-                if (key.find("offset") != std::string::npos) last.lerpOffset = true;
-                if (key.find("scale") != std::string::npos) last.lerpScale = true;
-                if (key.find("angle") != std::string::npos) last.lerpAngle = true;
-                if (key.find("blend") != std::string::npos) last.lerpBlend = true;
-            } else if (key.rfind("clsn", 0) == 0) {
-                size_t eq = line.find('=');
-                if (eq != std::string::npos) {
-                    auto v = splitList(line.substr(eq + 1));
-                    double a = numberAt(v, 0, 0), b = numberAt(v, 1, 0), c = numberAt(v, 2, 0), d = numberAt(v, 3, 0);
-                    if (target) target->push_back({std::min(a, c), std::min(b, d), std::max(a, c), std::max(b, d)});
-                    continue;
-                }
-                bool attack = key.size() > 4 && key[4] == '1';
-                bool isDefault = key.find("default") != std::string::npos;
-                if (attack) {
-                    target = isDefault ? &defaultAttack : &nextAttack;
-                    hasNextAttack = hasNextAttack || !isDefault;
-                } else {
-                    target = isDefault ? &defaultBody : &nextBody;
-                    hasNextBody = hasNextBody || !isDefault;
-                }
-                target->clear();
-            } else {
-                auto v = splitList(line);
-                if (v.size() < 5) continue;
-                Frame frame;
-                frame.group = toInt(numberAt(v, 0, -1));
-                frame.number = toInt(numberAt(v, 1, -1));
-                frame.x = toInt(numberAt(v, 2, 0));
-                frame.y = toInt(numberAt(v, 3, 0));
-                frame.time = toInt(numberAt(v, 4, 1));
-                std::string flip = v.size() > 5 ? lower(v[5]) : "";
-                frame.flipH = flip.find('h') != std::string::npos;
-                frame.flipV = flip.find('v') != std::string::npos;
-                std::string trans = v.size() > 6 ? lower(v[6]) : "";
-                if (trans.rfind("as", 0) == 0) {
-                    int source = std::atoi(trans.c_str() + 2);
-                    size_t mark = trans.find('d');
-                    int destination = mark == std::string::npos ? 0 : std::atoi(trans.c_str() + mark + 1);
-                    frame.additive = source + destination > 300;
-                    frame.alpha = std::min(source, 255);
-                } else if (!trans.empty()) {
-                    frame.additive = trans[0] == 'a';
-                    frame.subtractive = trans[0] == 's';
-                }
-                frame.scaleX = numberAt(v, 7, 1);
-                frame.scaleY = numberAt(v, 8, 1);
-                frame.angle = numberAt(v, 9, 0);
-                frame.attack = hasNextAttack ? nextAttack : defaultAttack;
-                frame.body = hasNextBody ? nextBody : defaultBody;
-                hasNextAttack = hasNextBody = false;
-                nextAttack.clear();
-                nextBody.clear();
-                anim.frames.push_back(std::move(frame));
-            }
-        }
-        if (anim.loopStart >= static_cast<int>(anim.frames.size())) anim.loopStart = 0;
+        Animation anim = parseAction(section.lines);
         if (!anim.frames.empty()) out.emplace(number, std::move(anim));
     }
     return out;

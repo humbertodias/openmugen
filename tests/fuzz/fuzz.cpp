@@ -14,6 +14,7 @@
 
 #include <unistd.h>
 
+#include <mugen/document/air.hpp>
 #include <mugen/document/ini.hpp>
 #include <mugen/formats/font.hpp>
 #include <mugen/formats/formats.hpp>
@@ -45,7 +46,8 @@ void run(const std::string& bytes) {
     om::SpriteFile sprites;
     sprites.load(asFile(bytes, ".sff"));
 #elif defined(OM_FUZZ_AIR)
-    om::loadAnimations(asFile(bytes, ".air"));
+    // The engine and the AIR document read the same actions.
+    if (om::loadAnimations(asFile(bytes, ".air")) != om::AirDocument::parse(bytes).animations()) std::abort();
 #elif defined(OM_FUZZ_SND)
     om::SoundFile sounds;
     sounds.load(asFile(bytes, ".snd"));
