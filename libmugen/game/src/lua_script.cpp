@@ -181,7 +181,8 @@ int call(lua_State* L) {
         return 1;
     }
     if (lua_istable(L, 2)) {
-        if (target && lua_isnil(L, lua_upvalueindex(2))) target->scriptController(name, fields(L, 2), callSite(L));
+        Fighter* self = *static_cast<Fighter**>(lua_getextraspace(L));
+        if (target) self->scriptController(*target, name, fields(L, 2), callSite(L));
         return 0;
     }
     for (const char* other : {"parent", "root", "target", "partner", "enemy", "enemynear", "helper", "playerid"}) {
@@ -266,10 +267,11 @@ int getVar(lua_State* L) { return readVar(L, 2); }
 
 int setVar(lua_State* L) {
     Fighter* target = targetOf(L);
-    if (!target || !lua_isnil(L, lua_upvalueindex(2))) return 0;
+    Fighter* self = *static_cast<Fighter**>(lua_getextraspace(L));
+    if (!target) return 0;
     std::string key =
         std::string(lua_tostring(L, lua_upvalueindex(1))) + "(" + std::to_string(lua_tointeger(L, 2)) + ")";
-    target->scriptController("varset", {{key, cnsText(L, 3)}}, callSite(L));
+    self->scriptController(*target, "varset", {{key, cnsText(L, 3)}}, callSite(L));
     return 0;
 }
 

@@ -263,7 +263,7 @@ void Fighter::runState(int number, bool frozen) {
 #endif
 }
 
-void Fighter::scriptController(const std::string& type, const std::map<std::string, std::string>& params,
+void Fighter::scriptController(Fighter& on, const std::string& type, const std::map<std::string, std::string>& params,
                                const std::string& site) {
     if (stateChanged_ && scriptState_ >= 0) return;  // as in CNS, leaving a state ends it
     Controller c;
@@ -274,7 +274,7 @@ void Fighter::scriptController(const std::string& type, const std::map<std::stri
     int persistent = has(c, "persistent") ? integer(c, "persistent", 1) : 1;
     if (persistent > 1 && time % persistent != 0) return;
     if (persistent == 0 && !scriptFired_.insert(site).second) return;
-    execute(c);
+    on.execute(c);
 }
 
 void Fighter::update(bool frozen) {

@@ -249,7 +249,7 @@ public:
     Value trigger(const std::string& name, const std::vector<Value>& args) override;
     bool command(const std::string& name) override;
     // Runs a controller asked for by a Lua state; ignored once that state has been left.
-    void scriptController(const std::string& type, const std::map<std::string, std::string>& params,
+    void scriptController(Fighter& on, const std::string& type, const std::map<std::string, std::string>& params,
                           const std::string& site);
     Value constant(const std::string& name) override;
     bool hitAttr(const std::string& list) override;
