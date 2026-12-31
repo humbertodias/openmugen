@@ -94,7 +94,8 @@ add_executable(openmugen
     src/platform/input.cpp
     src/app/test_player.cpp
     src/app/settings.cpp
-    src/app/i18n.cpp)
+    src/app/i18n.cpp
+    src/app/char_sheet.cpp)
 # Keep our own main: app.cpp includes SDL_main.h for SDL_SetMainReady, which without this would rename main to
 # SDL_main. startApp calls SDL_SetMainReady instead.
 target_compile_definitions(openmugen PRIVATE SDL_MAIN_HANDLED)
@@ -163,7 +164,8 @@ add_executable(om_tests
     tests/test_media.cpp
     tests/test_lua.cpp
     tests/test_document.cpp
-    src/app/settings.cpp)
+    src/app/settings.cpp
+    src/app/char_sheet.cpp)
 # The options file and the select grid are the app's, tested here too.
 target_include_directories(om_tests PRIVATE tests src/app)
 target_link_libraries(om_tests PRIVATE mugen::mugen mugen::testing)
@@ -173,7 +175,7 @@ set(OM_TEST_AREAS
     controllers air_physics_lands_a_hit_state size_scales_hit_boxes power_max_comes_from_data controllers_known triggers_known explods helpers projectiles targets ai simul
     stage_layers zoom hd_stages
     storyboards music
-    documents air_documents mod_info)
+    documents air_documents mod_info char_sheet)
 if(OM_LUA)
     list(APPEND OM_TEST_AREAS lua)
 endif()
