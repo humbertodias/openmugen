@@ -1,0 +1,93 @@
+// SPDX-License-Identifier: MIT
+
+#pragma once
+
+#include <QHash>
+#include <QImage>
+#include <QMainWindow>
+#include <QPair>
+#include <QTimer>
+#include <QUndoStack>
+#include <functional>
+#include <string>
+#include <vector>
+
+#include <mugen/document/air.hpp>
+#include <mugen/formats/formats.hpp>
+
+#include "character_files.hpp"
+
+class QCheckBox;
+class QLabel;
+class QListWidget;
+class QPushButton;
+class QTableWidget;
+
+namespace om::editor {
+
+class Preview;
+
+// The character editor: a character's actions on the left, the one chosen playing in the middle, and its elements
+// below, whose fields can be edited in the table or, for the offset, by dragging the sprite. Edits go to the AIR
+// file as written (AirDocument) and can be undone; Save writes it.
+class MainWindow : public QMainWindow {
+    Q_OBJECT
+
+public:
+    MainWindow();
+
+    // Opens a character's DEF; false, after telling why, when it can't be read.
+    bool openCharacter(const QString& def);
+    void selectAction(int number);  // the first action of that number, if any
+    void setTick(int tick);
+    bool saveScreenshot(const QString& file);
+
+protected:
+    void closeEvent(QCloseEvent* event) override;
+    void keyPressEvent(QKeyEvent* event) override;
+
+private:
+    CharacterFiles files_;
+    SpriteFile sprites_;
+    AirDocument air_;
+    std::vector<AirDocument::Action> actions_;
+    QHash<QPair<int, int>, QImage> images_;
+    int current_ = -1;  // in actions_
+    int tick_ = 0;
+    bool playing_ = true;
+    bool filling_ = false;  // the table is being filled: its changes are not edits
+    QUndoStack undo_;
+    QTimer timer_;
+
+    QListWidget* actionList_ = nullptr;
+    QTableWidget* elements_ = nullptr;
+    Preview* preview_ = nullptr;
+    QPushButton* play_ = nullptr;
+    QCheckBox* boxes_ = nullptr;
+    QLabel* position_ = nullptr;
+
+    void buildUi();
+    void open();
+    bool save();
+    bool maybeSave();
+    void updateTitle();
+
+    void refresh();  // after the document changed
+    void fillActions();
+    void showAction(int index);
+    void showElements();
+    void updatePreview();
+    void step(int elements);
+    void togglePlay();
+    QImage image(int group, int number);
+
+    // Applies an edit to a copy of the document and, if it works, puts it on the undo stack.
+    void edit(const QString& label, const std::function<void(AirDocument&)>& change);
+    void editCell(int row, int column);
+    void dragOffset(int dx, int dy);
+
+    friend class TextEdit;
+    void setText(const std::string& text);
+};
+
+}

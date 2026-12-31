@@ -78,6 +78,8 @@ The Options screen saves difficulty, time, rounds, volume, roster size and keybo
 | `--seed 42` | Repeat the same random choices (CPU, `random` trigger, stage) on every run |
 | `--check kfm` | Report what a character uses that the engine doesn't run, without opening the game; a name, a `.def` path or `all`, and more than one `--check` |
 
+The character editor is built with `-DOM_EDITOR=ON` and needs Qt 6, see [Character editor](editor.md).
+
 ## Web
 
 The engine also runs in the browser through [Emscripten](https://emscripten.org), with its SDL3 port. The `data` folder is bundled into `index.data`, and touch screens get on-screen controls for player 1.

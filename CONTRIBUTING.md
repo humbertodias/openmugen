@@ -29,6 +29,7 @@ To build the engine, see [Building and running](docs/building.md). To run and wr
 | `libmugen/testing` | The scripted fighter tests (`.test` files) |
 | `src/app`      | Screens: title, menus, select, VS, rounds, drawing a match, debug panel, options file |
 | `src/platform` | SDL: window and video, audio, input, the app loop and `main` |
+| `editor` | The character editor, in Qt 6 (`-DOM_EDITOR=ON`) |
 | `data`  | Common states, commands, interface, stage, sounds and the sample character (Kung Fu Man, by Elecbyte, see its [readme](data/kfm/readme.txt)) |
 | `audio` | Source audio clips, see the [credits](audio/CREDITS.md) |
 | `fonts` | Source fonts, see the [credits](fonts/CREDITS.md) |
@@ -41,7 +42,7 @@ Code follows `.clang-format`, checked in CI with clang-format 23.1.8. Other vers
 
 ```bash
 pip install clang-format==23.1.8   # or brew install clang-format, if it is that version
-git ls-files 'libmugen/*.cpp' 'libmugen/*.hpp' 'src/*.cpp' 'src/*.hpp' 'tests/*.cpp' 'tests/*.hpp' \
+git ls-files 'libmugen/*.cpp' 'libmugen/*.hpp' 'src/*.cpp' 'src/*.hpp' 'tests/*.cpp' 'tests/*.hpp' 'editor/*.cpp' 'editor/*.hpp' \
   | grep -v '^libmugen/music/src/decoders.cpp$' | xargs clang-format -i
 ```
 

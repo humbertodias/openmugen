@@ -22,7 +22,7 @@ Expressions, commands, file loading, controllers and match situations, in `om_te
 
 | File | Areas |
 |------|-------|
-| [`test_core.cpp`](../tests/test_core.cpp) | random, expressions, commands, palfx, screenpack, select, options, png, hostile_files |
+| [`test_core.cpp`](../tests/test_core.cpp) | random, expressions, commands, palfx, screenpack, select, sprite_colors, options, png, hostile_files |
 | [`test_kfm.cpp`](../tests/test_kfm.cpp) | kfm_files, kfm_moves, juggle, palm, hd_characters |
 | [`test_controllers.cpp`](../tests/test_controllers.cpp) | controllers, controllers_known, triggers_known, explods, helpers, projectiles, targets, ai, simul |
 | [`test_stage.cpp`](../tests/test_stage.cpp) | stage_layers, zoom, hd_stages |
@@ -31,6 +31,8 @@ Expressions, commands, file loading, controllers and match situations, in `om_te
 | [`test_lua.cpp`](../tests/test_lua.cpp) | lua, only built with `-DOM_LUA=ON` |
 
 A new area is a function written with `OM_TEST(name)` (see [`harness.hpp`](../tests/harness.hpp)) and its name added to `OM_TEST_AREAS` in `CMakeLists.txt`; the `engine_areas` test fails when the two disagree. Each area starts from the same random seed, whatever ran before it.
+
+`editor`, with `-DOM_EDITOR=ON`, edits a copy of Kung Fu Man through the editor's window without a display ([`editor_tests.cpp`](../editor/tests/editor_tests.cpp)).
 
 `check_command` runs `openmugen --check` on the characters in [`tests/check/`](../tests/check/) and checks its output and exit status ([`check.cmake`](../tests/check.cmake)).
 
