@@ -412,3 +412,13 @@ OM_TEST(air_physics_lands_a_hit_state) {
     fight.step(0, 0);
     check(f.stateNo == 52 && f.y == 0, "lands in state 52");
 }
+
+OM_TEST(size_scales_hit_boxes) {
+    om::Character kfm;
+    kfm.load("data/chars/kfm/kfm.def", {"data"}, 1);
+    om::Match fight(kfm, kfm);
+    om::Fighter& f = fight.fighter(0);
+    kfm.constants["size.xscale"] = "2";
+    kfm.constants["size.yscale"] = "0.5";
+    check(f.scaleX() == 2 && f.scaleY() == 0.5, "xscale and yscale");
+}

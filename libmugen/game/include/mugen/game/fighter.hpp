@@ -275,6 +275,8 @@ public:
     std::vector<Fighter*> teamPlayers(bool enemies) const;
     // The fighter lives in world pixels; its character's numbers come in its own (see Character::unit).
     double unit() const { return character.unit; }
+    double scaleX() const { return unit() * character.constant("size.xscale", 1); }
+    double scaleY() const { return unit() * character.constant("size.yscale", 1); }
     double distance(const Controller& c, const std::string& key, size_t index, double fallback) {
         return number(c, key, index, fallback) * unit();
     }  // DestroySelf: removed at the end of the tick

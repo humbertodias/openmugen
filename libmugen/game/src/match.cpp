@@ -18,7 +18,7 @@ Box place(const Box& b, double x, double y, int facing, const Frame& frame, doub
 }
 
 Box place(const Box& b, const Fighter& f, const Frame& frame) {
-    return place(b, f.x, f.y, f.facing, frame, f.unit(), f.unit());
+    return place(b, f.x, f.y, f.facing, frame, f.scaleX(), f.scaleY());
 }
 
 bool meet(const std::vector<Box>& first, const std::vector<Box>& second, auto placeFirst, auto placeSecond) {
