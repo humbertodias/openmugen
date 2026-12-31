@@ -9,6 +9,7 @@
 #include <QFileDialog>
 #include <QHBoxLayout>
 #include <QHeaderView>
+#include <QInputDialog>
 #include <QKeyEvent>
 #include <QLabel>
 #include <QListWidget>
@@ -20,6 +21,7 @@
 #include <QTableWidget>
 #include <QUndoCommand>
 #include <QVBoxLayout>
+#include <algorithm>
 #include <stdexcept>
 
 #include "preview.hpp"
@@ -78,6 +80,8 @@ void MainWindow::buildUi() {
 
     preview_ = new Preview;
     connect(preview_, &Preview::offsetDragged, this, &MainWindow::dragOffset);
+    connect(preview_, &Preview::boxSelected, this, &MainWindow::chooseBox);
+    connect(preview_, &Preview::boxChanged, this, &MainWindow::changeBox);
     play_ = new QPushButton(tr("Pause"));
     connect(play_, &QPushButton::clicked, this, &MainWindow::togglePlay);
     auto* previous = new QPushButton(tr("◀ Element"));
@@ -88,6 +92,24 @@ void MainWindow::buildUi() {
     boxes_->setChecked(true);
     connect(boxes_, &QCheckBox::toggled, preview_, &Preview::setShowBoxes);
     position_ = new QLabel;
+    auto button = [this](const QString& text, const char* name, auto slot) {
+        auto* made = new QPushButton(text);
+        made->setObjectName(name);
+        connect(made, &QPushButton::clicked, this, slot);
+        return made;
+    };
+    auto* editing = new QHBoxLayout;
+    editing->addWidget(button(tr("Insert element"), "insertElement", &MainWindow::insertElement));
+    editing->addWidget(button(tr("Remove element"), "removeElement", &MainWindow::removeElement));
+    editing->addSpacing(12);
+    editing->addWidget(button(tr("Add body box"), "addBodyBox", [this] { addBox(false); }));
+    editing->addWidget(button(tr("Add attack box"), "addAttackBox", [this] { addBox(true); }));
+    editing->addWidget(button(tr("Remove box"), "removeBox", &MainWindow::removeBox));
+    editing->addSpacing(12);
+    editing->addWidget(button(tr("Add action"), "addAction", &MainWindow::askNewAction));
+    editing->addWidget(button(tr("Remove action"), "removeAction", &MainWindow::removeAction));
+    editing->addStretch();
+    boxInfo_ = new QLabel;
     auto* controls = new QHBoxLayout;
     controls->addWidget(play_);
     controls->addWidget(previous);
@@ -114,6 +136,8 @@ void MainWindow::buildUi() {
     auto* centreLayout = new QVBoxLayout(centre);
     centreLayout->addWidget(preview_, 1);
     centreLayout->addLayout(controls);
+    centreLayout->addLayout(editing);
+    centreLayout->addWidget(boxInfo_);
     auto* right = new QSplitter(Qt::Vertical);
     right->addWidget(centre);
     right->addWidget(elements_);
@@ -151,6 +175,7 @@ bool MainWindow::openCharacter(const QString& def) {
     images_.clear();
     undo_.clear();
     current_ = -1;
+    box_.reset();
     refresh();
     if (!actions_.empty()) actionList_->setCurrentRow(0);
     statusBar()->showMessage(QString::fromStdString(files_.anim.string()));
@@ -203,6 +228,9 @@ void MainWindow::setText(const std::string& text) {
 
 void MainWindow::refresh() {
     actions_ = air_.actions();
+    // The box chosen stays chosen while its line is still a box of the element shown.
+    if (box_ && (*box_ >= air_.ini().lines().size() || air_.ini().lines()[*box_].kind != IniDocument::Kind::Entry))
+        box_.reset();
     if (current_ >= static_cast<int>(actions_.size())) current_ = static_cast<int>(actions_.size()) - 1;
     fillActions();
     showElements();
@@ -225,6 +253,7 @@ void MainWindow::showAction(int index) {
     if (index == current_) return;
     current_ = index;
     tick_ = 0;
+    box_.reset();
     showElements();
     updatePreview();
 }
@@ -270,14 +299,34 @@ void MainWindow::updatePreview() {
     if (current_ < 0 || actions_[current_].animation.frames.empty()) {
         preview_->clear();
         position_->setText(current_ < 0 ? "" : tr("No elements"));
+        boxInfo_->clear();
         return;
     }
     const Animation& animation = actions_[current_].animation;
     Frame frame = animation.sample(tick_);
     int element = animation.elementAt(animation.wrap(tick_));
     const Sprite* sprite = sprites_.find(frame.group, frame.number);
+    // The element's boxes with their lines: a block's lines are in the order of the frame's boxes.
+    std::vector<PreviewBox> boxes;
+    bool chosenShown = false;
+    for (const auto& block : air_.boxBlocks(actions_[current_].elementLines[element])) {
+        const std::vector<Box>& list = block.attack ? frame.attack : frame.body;
+        for (size_t i = 0; i < block.boxes.size() && i < list.size(); ++i) {
+            boxes.push_back({list[i], block.attack, block.isDefault, block.boxes[i]});
+            chosenShown = chosenShown || (box_ && *box_ == block.boxes[i]);
+        }
+    }
+    // Body boxes first, so attack ones are drawn and picked on top.
+    std::stable_partition(boxes.begin(), boxes.end(), [](const PreviewBox& b) { return !b.attack; });
+    if (!chosenShown) box_.reset();
+    preview_->setSelectedBox(box_);
     preview_->setFrame(image(frame.group, frame.number), sprite ? QPoint(sprite->axisX, sprite->axisY) : QPoint(),
-                       frame);
+                       frame, boxes);
+    boxInfo_->setText(
+        !box_ ? tr("Click a box to choose it; drag it to move it, or its corner to resize it.")
+        : std::any_of(boxes.begin(), boxes.end(), [&](const PreviewBox& b) { return b.line == *box_ && b.isDefault; })
+            ? tr("Default box (dashed): shared by every element without boxes of its own.")
+            : tr("This element's own box."));
     position_->setText(tr("Element %1 of %2, tick %3%4")
                            .arg(element)
                            .arg(static_cast<int>(animation.frames.size()))
@@ -338,6 +387,105 @@ void MainWindow::dragOffset(int dx, int dy) {
         doc.setField(line, AirDocument::X, std::to_string(frame.x + dx));
         doc.setField(line, AirDocument::Y, std::to_string(frame.y + dy));
     });
+}
+
+int MainWindow::currentElement() const {
+    if (current_ < 0 || actions_[current_].animation.frames.empty()) return -1;
+    const Animation& animation = actions_[current_].animation;
+    return animation.elementAt(animation.wrap(tick_));
+}
+
+void MainWindow::chooseBox(qsizetype line) {
+    if (line < 0) box_.reset();
+    else box_ = static_cast<size_t>(line);
+    playing_ = false;
+    play_->setText(tr("Play"));
+    updatePreview();
+}
+
+void MainWindow::changeBox(qsizetype line, const Box& box) {
+    box_ = static_cast<size_t>(line);
+    edit(tr("Change box"), [&](AirDocument& doc) { doc.setBox(static_cast<size_t>(line), box); });
+}
+
+void MainWindow::insertElement() {
+    int element = currentElement();
+    if (element < 0) return;
+    size_t line = actions_[current_].elementLines[element];
+    // A copy of the element shown, after it: its fields as written, without its comment.
+    std::string text(air_.ini().lines()[line].content());
+    edit(tr("Insert element"), [&](AirDocument& doc) { doc.insertElement(line, text); });
+    setTick(actions_[current_].animation.startOf(element + 1));
+}
+
+void MainWindow::removeElement() {
+    int element = currentElement();
+    if (element < 0) return;
+    size_t line = actions_[current_].elementLines[element];
+    edit(tr("Remove element"), [&](AirDocument& doc) { doc.removeElement(line); });
+    setTick(current_ >= 0 && element > 0 ? actions_[current_].animation.startOf(element - 1) : 0);
+}
+
+void MainWindow::addBox(bool attack) {
+    int element = currentElement();
+    if (element < 0) return;
+    size_t line = actions_[current_].elementLines[element];
+    Box box = attack ? Box{10, -70, 40, -55} : Box{-15, -80, 15, 0};
+    std::optional<size_t> added;
+    edit(attack ? tr("Add attack box") : tr("Add body box"),
+         [&](AirDocument& doc) { added = doc.addBox(line, attack, box); });
+    box_ = added;
+    setTick(actions_[current_].animation.startOf(element));
+}
+
+void MainWindow::removeBox() {
+    if (!box_) return;
+    size_t line = *box_;
+    int element = currentElement();
+    box_.reset();
+    edit(tr("Remove box"), [&](AirDocument& doc) { doc.removeBox(line); });
+    if (element >= 0) setTick(actions_[current_].animation.startOf(element));
+}
+
+void MainWindow::askNewAction() {
+    int next = 0;
+    for (const auto& action : actions_) next = std::max(next, action.number + 1);
+    bool ok = false;
+    int number = QInputDialog::getInt(this, tr("Add action"), tr("Action number:"), next, 0, 2147483647, 1, &ok);
+    if (ok) addAction(number);
+}
+
+void MainWindow::addAction(int number) {
+    for (const auto& action : actions_)
+        if (action.number == number) {
+            // The game would only ever play the first of the two.
+            statusBar()->showMessage(tr("Action %1 is already there").arg(number), 6000);
+            return;
+        }
+    edit(tr("Add action"), [&](AirDocument& doc) {
+        size_t line = doc.addAction(number);
+        doc.addElement(line, "0,0, 0,0, -1");
+    });
+    for (int i = static_cast<int>(actions_.size()) - 1; i >= 0; --i)
+        if (actions_[i].number == number) {
+            actionList_->setCurrentRow(i);
+            break;
+        }
+}
+
+void MainWindow::removeAction() {
+    if (current_ < 0) return;
+    size_t line = actions_[current_].line;
+    int index = current_;
+    edit(tr("Remove action"), [&](AirDocument& doc) { doc.removeAction(line); });
+    // The row may keep its number, which wouldn't tell the list's signal: show the action in it here.
+    int row = std::min(index, static_cast<int>(actions_.size()) - 1);
+    {
+        QSignalBlocker block(actionList_);
+        actionList_->setCurrentRow(row);
+    }
+    current_ = -2;
+    showAction(row);
 }
 
 void MainWindow::selectAction(int number) {

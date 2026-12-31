@@ -4,6 +4,7 @@
 
 #include <algorithm>
 #include <cctype>
+#include <cmath>
 #include <cstdlib>
 #include <stdexcept>
 
@@ -166,6 +167,10 @@ void AirDocument::removeAction(size_t line) {
     if (line >= ini_.lines().size() || !actionTitle(ini_.lines()[line], number))
         throw std::invalid_argument("not an action: line " + std::to_string(line));
     for (size_t i = lastContent(line) + 1; i-- > line;) ini_.remove(i);
+    // No two blank lines, nor a blank line at the end, where the action was: as addAction found the file.
+    const auto& lines = ini_.lines();
+    if (line > 0 && lines[line - 1].kind == Kind::Blank && (line == lines.size() || lines[line].kind == Kind::Blank))
+        ini_.remove(line - 1);
 }
 
 size_t AirDocument::addElement(size_t actionLine, std::string_view text) {
@@ -173,6 +178,15 @@ size_t AirDocument::addElement(size_t actionLine, std::string_view text) {
     if (actionLine >= ini_.lines().size() || !actionTitle(ini_.lines()[actionLine], number))
         throw std::invalid_argument("not an action: line " + std::to_string(actionLine));
     return ini_.insert(lastContent(actionLine) + 1, text);
+}
+
+size_t AirDocument::insertElement(size_t elementLine, std::string_view text) {
+    std::vector<Action> all = actions();
+    const Action* action = actionOf(elementLine, all);
+    if (!action ||
+        std::find(action->elementLines.begin(), action->elementLines.end(), elementLine) == action->elementLines.end())
+        throw std::invalid_argument("not an element: line " + std::to_string(elementLine));
+    return ini_.insert(elementLine + 1, text);
 }
 
 void AirDocument::removeElement(size_t line) {
@@ -193,6 +207,153 @@ void AirDocument::removeElement(size_t line) {
     }
     gone.push_back(line);
     for (auto it = gone.rbegin(); it != gone.rend(); ++it) ini_.remove(*it);
+}
+
+// The action a line is in, from all its actions.
+const AirDocument::Action* AirDocument::actionOf(size_t line, std::vector<Action>& all) const {
+    const Action* found = nullptr;
+    for (const Action& a : all)
+        if (a.line < line) found = &a;
+    if (!found) return nullptr;
+    for (size_t i = found->line + 1; i < line; ++i)
+        if (ini_.lines()[i].kind == Kind::Section) return nullptr;
+    return found;
+}
+
+// The blocks of an action and which ones each element takes, following parseAction: a header starts a block and
+// the box lines after it go to it, a default block stays in effect across elements, and an element's own block,
+// written since the element before, is used by that element only (boxes written after it, before another header,
+// go nowhere).
+AirDocument::Scan AirDocument::scan(const Action& action) const {
+    Scan out;
+    const auto& lines = ini_.lines();
+    int defaults[2] = {-1, -1};  // attack, body
+    int own[2] = {-1, -1};
+    int target = -1;
+    bool deadTarget = false;
+    size_t next = 0;  // in action.elementLines
+    for (size_t i = action.line + 1; i < lines.size() && lines[i].kind != Kind::Section; ++i) {
+        if (next < action.elementLines.size() && action.elementLines[next] == i) {
+            out.uses[i] = {own[0] >= 0 ? own[0] : defaults[0], own[1] >= 0 ? own[1] : defaults[1]};
+            own[0] = own[1] = -1;
+            if (target >= 0 && !out.blocks[target].isDefault) deadTarget = true;
+            ++next;
+            continue;
+        }
+        if (!clsn(lines[i])) continue;
+        if (lines[i].kind == Kind::Entry) {
+            if (target >= 0 && !deadTarget) out.blocks[target].boxes.push_back(i);
+            continue;
+        }
+        std::string key = lower(std::string(lines[i].content()));
+        BoxBlock block;
+        block.attack = key.size() > 4 && key[4] == '1';
+        block.isDefault = key.find("default") != std::string::npos;
+        block.header = i;
+        out.blocks.push_back(block);
+        target = static_cast<int>(out.blocks.size()) - 1;
+        deadTarget = false;
+        int kind = block.attack ? 0 : 1;
+        (block.isDefault ? defaults : own)[kind] = target;
+    }
+    return out;
+}
+
+std::vector<AirDocument::BoxBlock> AirDocument::boxBlocks(size_t elementLine) const {
+    std::vector<Action> all = actions();
+    const Action* action = actionOf(elementLine, all);
+    if (!action) return {};
+    Scan found = scan(*action);
+    auto it = found.uses.find(elementLine);
+    if (it == found.uses.end()) return {};
+    std::vector<BoxBlock> out;
+    for (int index : {it->second.first, it->second.second}) {
+        if (index < 0) continue;
+        // The engine copies a block's boxes when it reads the element: those written after it are for later ones.
+        BoxBlock block = found.blocks[index];
+        std::erase_if(block.boxes, [&](size_t line) { return line > elementLine; });
+        out.push_back(std::move(block));
+    }
+    return out;
+}
+
+void AirDocument::setBox(size_t boxLine, const Box& box) {
+    if (boxLine >= ini_.lines().size() || ini_.lines()[boxLine].kind != Kind::Entry || !clsn(ini_.lines()[boxLine]))
+        throw std::invalid_argument("not a box: line " + std::to_string(boxLine));
+    const double corners[] = {box.x1, box.y1, box.x2, box.y2};
+    for (size_t i = 0; i < 4; ++i) setField(boxLine, i, std::to_string(std::lround(corners[i])));
+}
+
+// Rewrites the number after the colon of a ClsnN: header.
+void AirDocument::setCount(size_t header, size_t count) {
+    const IniDocument::Line& line = ini_.lines()[header];
+    size_t colon = line.text.find(':', line.contentAt);
+    size_t end = line.contentAt + line.contentLength;
+    if (colon == std::string::npos || colon >= end) return;
+    size_t at = colon + 1;
+    while (at < end && std::isspace(static_cast<unsigned char>(line.text[at]))) ++at;
+    std::string text = line.text;
+    text.replace(at, end - at, std::to_string(count));
+    if (at == colon + 1) text.insert(at, " ");
+    ini_.setText(header, text);
+}
+
+size_t AirDocument::addBox(size_t elementLine, bool attack, const Box& box) {
+    std::vector<Action> all = actions();
+    const Action* action = actionOf(elementLine, all);
+    if (!action) throw std::invalid_argument("not an element: line " + std::to_string(elementLine));
+    Scan found = scan(*action);
+    auto it = found.uses.find(elementLine);
+    if (it == found.uses.end()) throw std::invalid_argument("not an element: line " + std::to_string(elementLine));
+    char kind = attack ? '1' : '2';
+    auto boxText = [&](const std::string& indent, size_t index) {
+        return indent + "Clsn" + kind + "[" + std::to_string(index) + "] = " + std::to_string(std::lround(box.x1)) +
+               ", " + std::to_string(std::lround(box.y1)) + ", " + std::to_string(std::lround(box.x2)) + ", " +
+               std::to_string(std::lround(box.y2));
+    };
+    int index = attack ? it->second.first : it->second.second;
+    if (index < 0) {
+        // A block of its own, right before the element.
+        ini_.insert(elementLine, std::string("Clsn") + kind + ": 1");
+        return ini_.insert(elementLine + 1, boxText(" ", 0));
+    }
+    const BoxBlock& block = found.blocks[index];
+    // After the block's last box written before the element, so that it has it too.
+    size_t after = block.header;
+    for (size_t line : block.boxes)
+        if (line < elementLine) after = line;
+    std::string indent =
+        after == block.header ? " " : ini_.lines()[after].text.substr(0, ini_.lines()[after].contentAt);
+    size_t added = ini_.insert(after + 1, boxText(indent, block.boxes.size()));
+    setCount(block.header, block.boxes.size() + 1);
+    return added;
+}
+
+void AirDocument::removeBox(size_t boxLine) {
+    std::vector<Action> all = actions();
+    const Action* action = actionOf(boxLine, all);
+    if (!action) throw std::invalid_argument("not a box: line " + std::to_string(boxLine));
+    Scan found = scan(*action);
+    for (const BoxBlock& block : found.blocks) {
+        auto at = std::find(block.boxes.begin(), block.boxes.end(), boxLine);
+        if (at == block.boxes.end()) continue;
+        // The boxes after it take the index before theirs: ClsnN[i] keeps its key, with i one less.
+        for (auto later = at + 1; later != block.boxes.end(); ++later) {
+            const IniDocument::Line& line = ini_.lines()[*later];
+            size_t open = line.text.find('[', line.nameAt);
+            size_t close = line.text.find(']', line.nameAt);
+            if (open == std::string::npos || close == std::string::npos || close > line.nameAt + line.nameLength)
+                continue;
+            std::string text = line.text;
+            text.replace(open + 1, close - open - 1, std::to_string(later - block.boxes.begin() - 1));
+            ini_.setText(*later, text);
+        }
+        ini_.remove(boxLine);
+        if (block.boxes.size() == 1) ini_.remove(block.header);
+        else setCount(block.header, block.boxes.size() - 1);
+        return;
+    }
+    throw std::invalid_argument("not an element's box: line " + std::to_string(boxLine));
 }
 
 }

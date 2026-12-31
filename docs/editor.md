@@ -21,7 +21,7 @@ The `editor` ctest opens a copy of Kung Fu Man without a display (`QT_QPA_PLATFO
 
 ## Using it
 
-Open a character's `.def` (`File > Open character`, or on the command line). Its actions are listed on the left with their number of elements; the one chosen plays in the middle, around the character's position (the cross on the ground line), with its collision boxes: body in blue, attack in red.
+Open a character's `.def` (`File > Open character`, or on the command line). Its actions are listed on the left with their number of elements; the one chosen plays in the middle, around the character's position (the cross on the ground line), with its collision boxes: body in blue, attack in red, dashed when they are default boxes (`ClsnNDefault`), shared by every element without boxes of its own.
 
 | Control | Does |
 |---------|------|
@@ -30,6 +30,11 @@ Open a character's `.def` (`File > Open character`, or on the command line). Its
 | Click a row | Show that element, paused |
 | Edit a cell | Change that field of the element: group, number, x, y, time, flip, blending, scale, angle |
 | Drag the sprite | Move the element shown (its x and y) |
+| Click a box, drag it | Choose a box and move it; drag a corner to resize it |
+| Insert element, Remove element | Add a copy of the element shown after it, or remove it with its own boxes |
+| Add body box, Add attack box | Add a box to the element shown: to the default boxes when it uses them, so to every element sharing them, otherwise to its own, which it gets if it has none |
+| Remove box | Remove the box chosen |
+| Add action, Remove action | Add an action with one element (a number already used is refused), or remove the one shown |
 | Mouse wheel | Zoom |
 | The system's undo and redo keys | Undo, redo (Edit menu) |
 | `Ctrl+S` | Save the AIR file |
@@ -40,8 +45,7 @@ A value that would break the line, such as one with a comma, is refused and the 
 
 ## What it doesn't do yet
 
-- Adding or removing elements, actions and collision boxes from the window: libmugen can (`addElement`, `removeElement`, `addAction`, `removeAction`), the window doesn't offer it yet.
-- Editing boxes by dragging them.
+- Giving an element boxes of its own from default ones it shares (a copy to edit apart), and choosing where a new element or action goes.
 - Other palettes than the character's first one, and subtractive blending in the preview (drawn as normal).
 - The character's other files: DEF, CNS, CMD, SFF and SND.
 - Linux, Windows and web builds are not tested yet: only macOS with Homebrew's Qt.
