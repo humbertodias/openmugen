@@ -50,15 +50,11 @@ jobs:
           ctest --test-dir build --output-on-failure
 
       - name: Package (Linux)
-        # SDL is built into the game; it opens the system's X11 or Wayland and sound libraries when it starts.
+        # SDL is built into the game, which opens the system's X11 or Wayland and sound libraries when it starts.
+        # It also checks SDL's backends and starts the packaged game.
         if: runner.os == 'Linux'
-        run: |
-          tools/check_linux_sdl.sh
-          package=openmugen-$TAG-${{ matrix.name }}
-          mkdir -p $package
-          cp build/openmugen LICENSE README.md CREDITS.md $package/
-          cp -R data $package/
-          tar -czf $package.tar.gz $package
+        timeout-minutes: 10
+        run: tools/package_linux.sh $TAG
 
       - name: Package (macOS)
         # The SDL library goes next to the executable; it also starts the packaged game.

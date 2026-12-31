@@ -26,14 +26,22 @@ jobs:
           cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DCMAKE_COMPILE_WARNING_AS_ERROR=ON
           cmake --build build -j
 
-      - name: Check SDL's backends
-        run: tools/check_linux_sdl.sh
-
       - name: Test
         run: ctest --test-dir build --output-on-failure
 
       - name: Smoke test
         run: SDL_VIDEODRIVER=dummy SDL_AUDIODRIVER=dummy ./build/openmugen --headless --frames 300 --p1 kfm --stage dojo
+
+      - name: Package
+        # Packages it as the release does and starts the packaged game, so a missing library shows before a release.
+        timeout-minutes: 10
+        run: tools/package_linux.sh ci
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: openmugen-linux-x86_64
+          path: openmugen-ci-linux-*.tar.gz
+          retention-days: 7
 
   sanitizers:
     # AddressSanitizer and UndefinedBehaviorSanitizer: out-of-bounds reads and undefined behavior while
