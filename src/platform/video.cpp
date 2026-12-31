@@ -1,6 +1,9 @@
 // SPDX-License-Identifier: MIT
 
 #include "video.hpp"
+#ifdef OM_GPU
+#include "gpu.hpp"
+#endif
 
 #include <algorithm>
 #include <cmath>
@@ -41,6 +44,9 @@ Video::Video(bool headless, bool fullscreen) {
 }
 
 Video::~Video() {
+#ifdef OM_GPU
+    gpu_.reset();
+#endif
     SDL_DestroyTexture(screen_);
     SDL_DestroyRenderer(renderer_);
     SDL_DestroyWindow(window_);
@@ -294,7 +300,39 @@ void Video::layers(const SpriteFile& sprites, const std::vector<Layer>& list, do
     }
 }
 
+void Video::useGpu([[maybe_unused]] bool on) {
+#ifdef OM_GPU
+    gpuOn_ = on;
+    if (on && !gpu_) gpu_ = std::make_unique<Gpu>();
+#endif
+}
+
+#ifdef OM_GPU
+bool Video::gpuDots(const std::vector<Dot>& dots) {
+    std::vector<Dot> placed = dots;
+    for (Dot& d : placed) {
+        d.x = (d.x + shift_) * detail_;
+        d.y *= detail_;
+        d.size *= detail_;
+    }
+    if (!gpu_->draw(placed, width * detail_, height * detail_, drawn_)) return false;
+    for (size_t i = 0; i < pixels_.size(); ++i) {
+        const uint8_t* from = &drawn_[i * 4];
+        if (!(from[0] | from[1] | from[2])) continue;
+        uint32_t out = pixels_[i];
+        uint32_t red = std::min(255u, ((out >> 16) & 255) + from[0]);
+        uint32_t green = std::min(255u, ((out >> 8) & 255) + from[1]);
+        uint32_t blue = std::min(255u, (out & 255) + from[2]);
+        pixels_[i] = 0xFF000000u | (red << 16) | (green << 8) | blue;
+    }
+    return true;
+}
+#endif
+
 void Video::dots(const std::vector<Dot>& dots) {
+#ifdef OM_GPU
+    if (gpuOn_ && !dots.empty() && gpuDots(dots)) return;
+#endif
     for (const Dot& d : dots) {
         int size = std::max(1, static_cast<int>(std::lround(d.size)));
         int alpha = std::clamp(static_cast<int>(d.alpha * 255), 0, 255);

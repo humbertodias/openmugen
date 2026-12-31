@@ -452,6 +452,7 @@ void Game::step(Keys keys) {
 }
 
 void Game::draw(Video& video, bool boxes) {
+    video.useGpu(settings.gpu);
     bool fighting = screen_ == Screen::Fight;
     int wide = fighting ? canvasHeight() * stage_->screenWidth / 240 : canvasWidth();
     video.resize(wide, canvasHeight(), fighting && settings.hdMod ? detailFor(*match_, *stage_) : 1);

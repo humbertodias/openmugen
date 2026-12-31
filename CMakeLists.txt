@@ -98,6 +98,11 @@ add_executable(openmugen
 # SDL_main. startApp calls SDL_SetMainReady instead.
 target_compile_definitions(openmugen PRIVATE SDL_MAIN_HANDLED)
 target_include_directories(openmugen PRIVATE src/platform src/app)
+option(OM_GPU "Optional renderer on SDL_GPU, using Vulkan" OFF)
+if(OM_GPU AND NOT EMSCRIPTEN)
+    target_sources(openmugen PRIVATE src/platform/gpu.cpp)
+    target_compile_definitions(openmugen PRIVATE OM_GPU)
+endif()
 if(EMSCRIPTEN)
     # Produces index.js, index.wasm and index.data (the data folder), next to web/index.html.
     set_target_properties(openmugen PROPERTIES OUTPUT_NAME index SUFFIX .js)
