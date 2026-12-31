@@ -60,30 +60,73 @@ QRectF Preview::draggedRect() const {
     return QRectF(corner, other).normalized();
 }
 
+void blendLayer(QImage& target, const QImage& layer, const Frame& frame) {
+    const int alpha = std::clamp(frame.alpha, 0, 255);
+    for (int y = 0; y < std::min(target.height(), layer.height()); ++y) {
+        auto* out = reinterpret_cast<QRgb*>(target.scanLine(y));
+        const auto* in = reinterpret_cast<const QRgb*>(layer.constScanLine(y));
+        for (int x = 0; x < std::min(target.width(), layer.width()); ++x) {
+            int covered = qAlpha(in[x]);
+            if (covered == 0) continue;
+            // A pixel the sprite covers in part (a turned edge) counts as that much less alpha.
+            QRgb color = covered == 255 ? in[x] : qUnpremultiply(in[x]);
+            int a = alpha * covered / 255;
+            if (!frame.additive && !frame.subtractive && a >= 255) {
+                out[x] = color | 0xFF000000u;
+                continue;
+            }
+            // As Video::plot: the source weighed by alpha, then added, subtracted or mixed with what is there.
+            auto channel = [&](int source, int target) {
+                source = source * a / 255;
+                int value = frame.additive      ? target + source
+                            : frame.subtractive ? target - source
+                                                : source + target * (255 - a) / 255;
+                return std::clamp(value, 0, 255);
+            };
+            out[x] = qRgb(channel(qRed(color), qRed(out[x])), channel(qGreen(color), qGreen(out[x])),
+                          channel(qBlue(color), qBlue(out[x])));
+        }
+    }
+}
+
 void Preview::paintEvent(QPaintEvent*) {
-    QPainter p(this);
-    p.fillRect(rect(), QColor(40, 42, 48));
+    // The background and the sprite are put together in an image first: the sprite is blended onto what is
+    // under it as the game blends it, subtracting included, which QPainter has no mode for.
+    const qreal ratio = devicePixelRatioF();
+    QImage canvas(size() * ratio, QImage::Format_ARGB32_Premultiplied);
+    canvas.setDevicePixelRatio(ratio);
     QPointF o = origin();
-    p.setPen(QColor(90, 94, 104));
-    p.drawLine(QPointF(0, o.y()), QPointF(width(), o.y()));
-    p.drawLine(QPointF(o.x(), 0), QPointF(o.x(), height()));
+    {
+        QPainter c(&canvas);
+        c.fillRect(rect(), QColor(40, 42, 48));
+        c.setPen(QColor(90, 94, 104));
+        c.drawLine(QPointF(0, o.y()), QPointF(width(), o.y()));
+        c.drawLine(QPointF(o.x(), 0), QPointF(o.x(), height()));
+    }
+    if (hasFrame_ && !sprite_.isNull()) {
+        QImage layer(canvas.size(), QImage::Format_ARGB32_Premultiplied);
+        layer.setDevicePixelRatio(ratio);
+        layer.fill(Qt::transparent);
+        {
+            QPainter l(&layer);
+            l.translate(o);
+            l.scale(zoom_, zoom_);
+            // As Video::draw: the axis lands on the position plus the offset, flips mirror around it, and a
+            // positive angle turns counterclockwise on screen.
+            QPoint offset = drag_ == Drag::Sprite ? moved_ : QPoint();
+            l.translate(frame_.x + offset.x(), frame_.y + offset.y());
+            l.rotate(-frame_.angle);
+            l.scale(frame_.scaleX * (frame_.flipH ? -1 : 1), frame_.scaleY * (frame_.flipV ? -1 : 1));
+            l.drawImage(QPointF(-axis_.x(), -axis_.y()), sprite_);
+        }
+        blendLayer(canvas, layer, frame_);
+    }
+    QPainter p(this);
+    p.drawImage(QPointF(0, 0), canvas);
     if (!hasFrame_) return;
 
     p.translate(o);
     p.scale(zoom_, zoom_);
-    if (!sprite_.isNull()) {
-        p.save();
-        // As Video::draw: the axis lands on the position plus the offset, flips mirror around it, and a positive
-        // angle turns counterclockwise on screen.
-        QPoint offset = drag_ == Drag::Sprite ? moved_ : QPoint();
-        p.translate(frame_.x + offset.x(), frame_.y + offset.y());
-        p.rotate(-frame_.angle);
-        p.scale(frame_.scaleX * (frame_.flipH ? -1 : 1), frame_.scaleY * (frame_.flipV ? -1 : 1));
-        if (frame_.additive) p.setCompositionMode(QPainter::CompositionMode_Plus);
-        p.setOpacity(std::clamp(frame_.alpha, 0, 255) / 255.0);
-        p.drawImage(QPointF(-axis_.x(), -axis_.y()), sprite_);
-        p.restore();
-    }
     if (!showBoxes_) return;
     // As the match places them: around the position, not the offset, mirrored by the element's H flip.
     for (size_t i = 0; i < boxes_.size(); ++i) {

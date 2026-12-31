@@ -41,7 +41,7 @@ public:
     // Opens a character's DEF; false, after telling why, when it can't be read.
     bool openCharacter(const QString& def);
     void selectAction(int number);  // the first action of that number, if any
-    void addAction(int number);     // a new, empty action, chosen
+    void addAction(int number);     // a new, empty action, chosen: in number order, before the first one higher
     void choosePalette(int number);  // as the game: the DEF's palN ACT, otherwise the SFF's palette number
     void setTick(int tick);
     bool saveScreenshot(const QString& file);

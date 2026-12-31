@@ -1,6 +1,6 @@
 # Character editor
 
-`openmugen-editor` edits a character's animations (its AIR file) and shows them as the game plays them. It is built on [libmugen](architecture.md): the AIR file is kept as written (`AirDocument`), so saving changes only what was edited, and the actions are read by the same code as the game's.
+`openmugen-editor` edits a character's animations (its AIR file) and shows them as the game plays them, blending each frame (translucent, additive or subtractive) with the game's own arithmetic. It is built on [libmugen](architecture.md): the AIR file is kept as written (`AirDocument`), so saving changes only what was edited, and the actions are read by the same code as the game's.
 
 - [Building](#building)
 - [Using it](#using-it)
@@ -37,7 +37,7 @@ Open a character's `.def` (`File > Open character`, or on the command line). Its
 | Remove box | Remove the box chosen |
 | Own boxes | Copy the default boxes the element shows into a block of its own, written just before it, to edit them for it alone; the game reads the same boxes until one is changed |
 | Palette | Show the character in another palette: the DEF's `pal1` to `pal12` ACT files, or those an SFF v2 brings, as the game chooses them |
-| Add action, Remove action | Add an action with one element (a number already used is refused), or remove the one shown |
+| Add action, Remove action | Add an action with one element (a number already used is refused), or remove the one shown. A new action goes before the first action in the file with a higher number, above the comments over its header, or at the end when there is none |
 | Mouse wheel | Zoom |
 | The system's undo and redo keys | Undo, redo (Edit menu) |
 | `Ctrl+S` | Save the AIR file |
@@ -48,7 +48,5 @@ A value that would break the line, such as one with a comma, is refused and the 
 
 ## What it doesn't do yet
 
-- Choosing where a new action goes (it is added at the end of the file).
-- Subtractive blending in the preview (drawn as normal).
 - The character's other files: DEF, CNS, CMD, SFF and SND.
 - Linux, Windows and web builds are not tested yet: only macOS with Homebrew's Qt.

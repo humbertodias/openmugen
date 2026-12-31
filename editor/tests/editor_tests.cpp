@@ -13,6 +13,7 @@
 #include <QTableWidget>
 #include <QTest>
 #include <QTimer>
+#include <algorithm>
 #include <filesystem>
 #include <string>
 
@@ -301,6 +302,83 @@ private slots:
         window.setTick(0);
         window.findChild<QPushButton*>("moveElementUp")->click();
         save();
+        QCOMPARE(om::readFile(folder / "kfm.air"), original);
+        std::filesystem::remove_all(folder);
+    }
+
+    void blendsAsTheGame() {
+        // A 4 x 4 sprite of one color, its axis in the middle, drawn 50 pixels above the position: at 400 x 300 and
+        // twice the size it covers (196, 121) to (204, 129).
+        om::editor::Preview preview;
+        preview.resize(400, 300);
+        QImage sprite(4, 4, QImage::Format_ARGB32);
+        sprite.fill(qRgb(30, 10, 20));
+        const QRgb background = qRgb(40, 42, 48);
+        bool backgroundKept = true;  // away from the sprite, the background as it was
+        auto drawn = [&](bool additive, bool subtractive, int alpha) {
+            om::Frame frame;
+            frame.y = -50;
+            frame.additive = additive;
+            frame.subtractive = subtractive;
+            frame.alpha = alpha;
+            preview.setFrame(sprite, QPoint(2, 2), frame, {});
+            QImage shot = preview.grab().toImage();
+            backgroundKept = backgroundKept && shot.pixel(20, 20) == background;
+            return shot.pixel(198, 125) & 0xFFFFFFu;  // off the vertical line through the position
+        };
+        // Video::plot's arithmetic, channel by channel, with the sprite's color c over the background's t.
+        auto game = [&](bool additive, bool subtractive, int alpha) {
+            auto channel = [&](int c, int t) {
+                if (!additive && !subtractive && alpha >= 255) return c;
+                int source = c * alpha / 255;
+                return std::clamp(additive      ? t + source
+                                  : subtractive ? t - source
+                                                : source + t * (255 - alpha) / 255,
+                                  0, 255);
+            };
+            return qRgb(channel(30, 40), channel(10, 42), channel(20, 48)) & 0xFFFFFFu;
+        };
+        QCOMPARE(drawn(false, false, 255), qRgb(30, 10, 20) & 0xFFFFFFu);
+        QCOMPARE(drawn(true, false, 255), qRgb(70, 52, 68) & 0xFFFFFFu);
+        QCOMPARE(drawn(false, true, 255), qRgb(10, 32, 28) & 0xFFFFFFu);
+        QCOMPARE(drawn(false, false, 128), game(false, false, 128));
+        QCOMPARE(drawn(true, false, 128), game(true, false, 128));
+        QCOMPARE(drawn(false, true, 64), game(false, true, 64));
+        QVERIFY(backgroundKept);
+    }
+
+    void addsActionsInNumberOrder() {
+        std::filesystem::path folder = std::filesystem::temp_directory_path() / "om_editor_kfm_order";
+        std::filesystem::remove_all(folder);
+        std::filesystem::copy("data/kfm", folder, std::filesystem::copy_options::recursive);
+        om::editor::MainWindow window;
+        QVERIFY(window.openCharacter(QString::fromStdString((folder / "kfm.def").string())));
+        const std::string original = om::readFile(folder / "kfm.air");
+        auto* actions = window.findChild<QListWidget*>();
+
+        // 106 goes before the first action numbered higher in the file, 170, after 105 and above 170's comments;
+        // 99999 at the end.
+        window.addAction(106);
+        int row = actions->currentRow();
+        QVERIFY(actions->item(row)->text().startsWith("106 "));
+        QVERIFY(actions->item(row - 1)->text().startsWith("105 "));
+        QVERIFY(actions->item(row + 1)->text().startsWith("170 "));
+        window.addAction(99999);
+        QCOMPARE(actions->currentRow(), actions->count() - 1);
+        actionWith(window, QKeySequence::Save)->trigger();
+        om::AirDocument saved = om::AirDocument::load(folder / "kfm.air");
+        QVERIFY(saved.action(105)->line < saved.action(106)->line);
+        QVERIFY(saved.action(106)->line < saved.action(170)->line);
+        auto animations = saved.animations();
+        QCOMPARE(animations.erase(106) + animations.erase(99999), size_t(2));
+        QVERIFY(animations == om::loadAnimations("data/kfm/kfm.air"));
+
+        // Removing both gives back the file.
+        window.selectAction(106);
+        window.findChild<QPushButton*>("removeAction")->click();
+        window.selectAction(99999);
+        window.findChild<QPushButton*>("removeAction")->click();
+        actionWith(window, QKeySequence::Save)->trigger();
         QCOMPARE(om::readFile(folder / "kfm.air"), original);
         std::filesystem::remove_all(folder);
     }

@@ -22,6 +22,10 @@ struct PreviewBox {
     size_t line = 0;
 };
 
+// Puts the pixels a sprite covers in layer onto target as the game does (Video::plot): with the frame's alpha,
+// added, subtracted or mixed. Both are QImage::Format_ARGB32_Premultiplied; target is opaque.
+void blendLayer(QImage& target, const QImage& layer, const Frame& frame);
+
 // Draws one frame of an action: its sprite placed by its axis and offset, flipped, scaled and turned as the game
 // does, and its collision boxes, around the character's position (the cross on the ground line). Clicking a box
 // selects it; dragging it moves it, and dragging its corner resizes it. Dragging the sprite elsewhere moves its

@@ -157,9 +157,19 @@ size_t AirDocument::lastContent(size_t actionLine) const {
     return last;
 }
 
-size_t AirDocument::addAction(int number) {
+size_t AirDocument::addAction(int number, std::optional<size_t> before) {
+    std::string title = "[Begin Action " + std::to_string(number) + "]";
+    if (before) {
+        int other = 0;
+        if (*before >= ini_.lines().size() || !actionTitle(ini_.lines()[*before], other))
+            throw std::invalid_argument("not an action: line " + std::to_string(*before));
+        size_t at = *before;
+        while (at > 0 && ini_.lines()[at - 1].kind == Kind::Comment) --at;
+        ini_.insert(at, "");
+        return ini_.insert(at, title);
+    }
     if (!ini_.lines().empty() && ini_.lines().back().kind != Kind::Blank) ini_.insert(ini_.lines().size(), "");
-    return ini_.insert(ini_.lines().size(), "[Begin Action " + std::to_string(number) + "]");
+    return ini_.insert(ini_.lines().size(), title);
 }
 
 void AirDocument::removeAction(size_t line) {
@@ -171,6 +181,8 @@ void AirDocument::removeAction(size_t line) {
     const auto& lines = ini_.lines();
     if (line > 0 && lines[line - 1].kind == Kind::Blank && (line == lines.size() || lines[line].kind == Kind::Blank))
         ini_.remove(line - 1);
+    // Nor one at the start, where an action added before the first one was.
+    else if (line == 0 && !lines.empty() && lines[0].kind == Kind::Blank) ini_.remove(0);
 }
 
 size_t AirDocument::addElement(size_t actionLine, std::string_view text) {
