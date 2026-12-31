@@ -14,7 +14,16 @@
 
 Tap forward twice to run (hold forward to keep running, up to jump further) and back twice to hop back.
 
-Gamepads are supported soon.
+Gamepads work too: the first one connected plays as player 1, the second as player 2, alongside the keyboard. They can be plugged in while the game runs. Their buttons are fixed; the Options screen only changes keyboard keys.
+
+| Action            | Gamepad                          |
+|-------------------|----------------------------------|
+| Movement          | D-pad or left stick              |
+| Punches (x, y, z) | `X`, `Y`, left shoulder          |
+| Kicks (a, b, c)   | `A`, `B`, right shoulder         |
+| Start             | `Start`                          |
+
+The names are those of an Xbox controller; other gamepads use the button in the same place.
 
 | Key   | Function                              |
 |-------|---------------------------------------|
