@@ -17,6 +17,7 @@
 | `mugen::testing` | `libmugen/testing` | The scripted fighter tests. Links `game`. |
 | `mugen::mugen` | | `formats`, `music`, `document`, `game` and `screens` together. |
 | `openmugen` | `src/app`, `src/platform` | The executable: screens, menus, drawing, options, and SDL's window, audio and input, on top of libmugen. |
+| `openmugen-editor` | `editor` | The character editor, in Qt 6 Widgets, on `formats` and `document` (see [Character editor](editor.md)). Built with `-DOM_EDITOR=ON`. |
 | `om_tests` | `tests` | Unit tests in areas, one ctest each (see [Testing](testing.md)). |
 | `om_fighter_tests` | `tests` | Runs the scripted move tests of `tests/fighters`. |
 

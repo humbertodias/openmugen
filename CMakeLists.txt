@@ -162,7 +162,7 @@ add_executable(om_tests
 target_include_directories(om_tests PRIVATE tests src/app)
 target_link_libraries(om_tests PRIVATE mugen::mugen mugen::testing)
 set(OM_TEST_AREAS
-    random expressions commands palfx screenpack select options png hostile_files
+    random expressions commands palfx screenpack select sprite_colors options png hostile_files
     kfm_files kfm_moves juggle palm hd_characters
     controllers controllers_known triggers_known explods helpers projectiles targets ai simul
     stage_layers zoom hd_stages
@@ -173,6 +173,14 @@ if(OM_LUA)
 endif()
 
 enable_testing()
+
+# The character editor (editor/), on libmugen and Qt 6 Widgets, with its test. Off by default: the game doesn't need
+# Qt. Not in the web build yet.
+option(OM_EDITOR "Build openmugen-editor, the character editor (needs Qt 6)" OFF)
+if(OM_EDITOR)
+    add_subdirectory(editor)
+endif()
+
 foreach(area ${OM_TEST_AREAS})
     add_test(NAME engine_${area} COMMAND om_tests ${area} WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR})
 endforeach()
