@@ -5,7 +5,7 @@
 #
 #   tools/fuzz.sh [seconds per target] [target...]
 #
-# Targets: png music expr command sff air snd fnt (all by default), 60 seconds each by default. Seeds come
+# Targets: png music expr command sff air snd fnt ini (all by default), 60 seconds each by default. Seeds come
 # from the repository's own files. Inputs that crash, hang or run out of memory are kept in
 # build-fuzz/findings/<target>, and the script then exits with 1.
 
@@ -14,7 +14,7 @@ cd "$(dirname "$0")/.."
 
 seconds=${1:-60}
 shift || true
-targets=${*:-png music expr command sff air snd fnt}
+targets=${*:-png music expr command sff air snd fnt ini}
 build=build-fuzz
 
 CC=${CC:-clang} CXX=${CXX:-clang++} cmake -S . -B "$build" -DCMAKE_BUILD_TYPE=RelWithDebInfo -DOM_FUZZ=ON >/dev/null
@@ -42,6 +42,7 @@ seed sff tests/png/png_sprites.sff data/stages/dojo.sff data/fight.sff data/figh
 seed air data/fightfx.air data/kfm/kfm.air
 seed snd data/system.snd data/kfm/kfm.snd
 seed fnt data/*.fnt
+seed ini data/kfm/kfm.def data/kfm/kfm.cmd data/common1.cns data/fight.def
 lines expr '^[[:space:]]*trigger(all|[0-9]+)[[:space:]]*=' data/kfm/kfm.cns data/common1.cns
 lines command '^[[:space:]]*command[[:space:]]*=' data/kfm/kfm.cmd
 

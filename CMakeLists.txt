@@ -156,6 +156,7 @@ add_executable(om_tests
     tests/test_stage.cpp
     tests/test_media.cpp
     tests/test_lua.cpp
+    tests/test_document.cpp
     src/app/settings.cpp)
 # The options file and the select grid are the app's, tested here too.
 target_include_directories(om_tests PRIVATE tests src/app)
@@ -165,7 +166,8 @@ set(OM_TEST_AREAS
     kfm_files kfm_moves juggle palm hd_characters
     controllers controllers_known triggers_known explods helpers projectiles targets ai simul
     stage_layers zoom hd_stages
-    storyboards music)
+    storyboards music
+    documents)
 if(OM_LUA)
     list(APPEND OM_TEST_AREAS lua)
 endif()
@@ -193,7 +195,7 @@ add_test(NAME check_command
          WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR})
 
 if(OM_FUZZ)
-    foreach(target png music expr command sff air snd fnt)
+    foreach(target png music expr command sff air snd fnt ini)
         string(TOUPPER ${target} upper)
         add_executable(om_fuzz_${target} tests/fuzz/fuzz.cpp)
         target_compile_definitions(om_fuzz_${target} PRIVATE OM_FUZZ_${upper})

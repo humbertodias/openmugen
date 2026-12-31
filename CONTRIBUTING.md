@@ -23,6 +23,7 @@ To build the engine, see [Building and running](docs/building.md). To run and wr
 |---------|----------|
 | `libmugen/formats` | File formats: SFF, PNG, AIR, SND, FNT, music cues, and the INI reader (`text.hpp`) |
 | `libmugen/music`   | Decoding WAV, MP3 and Ogg music |
+| `libmugen/document` | DEF, CNS, CMD and AIR text kept as written, to edit and save |
 | `libmugen/game`    | The fight: characters, fighters, match, CNS expressions and commands, stages |
 | `libmugen/screens` | Screenpack (`system.def`, `fight.def`), storyboards and `select.def` |
 | `libmugen/testing` | The scripted fighter tests (`.test` files) |

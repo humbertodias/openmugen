@@ -6,6 +6,7 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <cstdlib>
 #include <exception>
 #include <filesystem>
 #include <fstream>
@@ -13,6 +14,7 @@
 
 #include <unistd.h>
 
+#include <mugen/document/ini.hpp>
 #include <mugen/formats/font.hpp>
 #include <mugen/formats/formats.hpp>
 #include <mugen/formats/png.hpp>
@@ -50,6 +52,9 @@ void run(const std::string& bytes) {
 #elif defined(OM_FUZZ_FNT)
     om::Font font;
     font.load(asFile(bytes, ".fnt"));
+#elif defined(OM_FUZZ_INI)
+    // Any text, made by others or not, is given back byte for byte.
+    if (om::IniDocument::parse(bytes).text() != bytes) std::abort();
 #else
 #error "define one OM_FUZZ_<target>"
 #endif
