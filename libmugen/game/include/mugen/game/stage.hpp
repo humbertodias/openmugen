@@ -41,6 +41,7 @@ struct Layer {
     double widthTop = 0;
     double widthBottom = 0;
     double scale = 1;  // sprite pixels to world pixels: 320 over the width of the stage's localcoord
+    std::string name;
 };
 
 struct Section;

@@ -11,6 +11,7 @@ Layer parseLayer(const Section& s) {
         return numberAt(splitList(s.get(key)), index, fallback);
     };
     Layer layer;
+    if (size_t space = s.title.find(' '); space != std::string::npos) layer.name = lower(s.title.substr(space + 1));
     layer.group = toInt(number("spriteno", 0, 0));
     layer.number = toInt(number("spriteno", 1, 0));
     layer.startX = number("start", 0, 0);
