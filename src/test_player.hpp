@@ -10,7 +10,7 @@
 
 #include "character.hpp"
 #include "fighter_test.hpp"
-#include "menu.hpp"
+#include "game.hpp"
 #include "video.hpp"
 
 namespace om {

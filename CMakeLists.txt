@@ -57,7 +57,10 @@ add_executable(openmugen
     src/audio.cpp
     src/render.cpp
     src/round.cpp
-    src/menu.cpp src/debug.cpp
+    src/game.cpp
+    src/roster.cpp
+    src/menu.cpp
+    src/debug.cpp
     src/input.cpp
     src/test_player.cpp)
 # Keep our own main: otherwise SDL.h renames it to SDL_main on Windows and SDL2main must provide

@@ -24,6 +24,9 @@
 
 namespace om {
 
+// Any button that confirms a choice in a menu.
+inline constexpr uint16_t confirm = KeyA | KeyB | KeyC | KeyX | KeyY | KeyZ | KeyStart;
+
 enum class Mode { Arcade, Versus, Training, Watch, Survival };
 
 enum class TeamMode { Single, Simul, Turns };
@@ -38,6 +41,8 @@ struct Team {
     int life[2] = {0, 0};      // life carried into the next turn by the leader and partner; 0: full
 };
 
+// The whole game: the screens and the way between them (game.cpp), the roster (roster.cpp) and the menus
+// (menu.cpp).
 class Game {
 public:
     Game(Settings settings);

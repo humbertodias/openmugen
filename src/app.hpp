@@ -13,7 +13,7 @@
 #include <vector>
 
 #include "audio.hpp"
-#include "menu.hpp"
+#include "game.hpp"
 #include "test_player.hpp"
 #include "video.hpp"
 
