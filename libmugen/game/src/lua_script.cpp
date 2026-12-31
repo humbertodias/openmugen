@@ -27,7 +27,6 @@ void stopRunaway(lua_State* L, lua_Debug*) { luaL_error(L, "the script ran too l
 const char* sourcyRuntime = R"lua(
 function BaseClass() return {} end
 FightActor = { reloadScripts = function(class) om_class = class end }
-function require(name) assert(name == "debug", "require is not available") end
 debug = { getinfo = function() return { source = "" } end }
 om_probe = { setStateParams = function(_, params) error(params, 0) end }
 Utils = {}
@@ -80,6 +79,38 @@ std::string truthTests(std::string source) {
     }
     out += source.substr(done);
     return std::regex_replace(out, bare, "$1($2 ~= 0)");
+}
+
+int requireModule(lua_State* L) {
+    std::string name = luaL_checkstring(L, 1);
+    if (name == "debug") return 0;
+    lua_pushvalue(L, 1);
+    if (lua_rawget(L, lua_upvalueindex(2)) != LUA_TNIL) return 1;
+    lua_pop(L, 1);
+    bool loaded = false;
+    {
+        const char* safe = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_-";
+        std::filesystem::path file =
+            resolveFile(std::filesystem::path(lua_tostring(L, lua_upvalueindex(1))), name + ".lua");
+        if (!name.empty() && name.find_first_not_of(safe) == name.npos && std::filesystem::is_regular_file(file)) {
+            std::string source = truthTests(readFile(file));
+            if (lower(source).find("ignorehitpause") != std::string::npos)
+                *static_cast<bool*>(lua_touserdata(L, lua_upvalueindex(3))) = true;
+            std::string chunk = "@" + name + ".lua";
+            loaded = luaL_loadbufferx(L, source.data(), source.size(), chunk.c_str(), "t") == LUA_OK;
+            if (!loaded) lua_error(L);
+        }
+    }
+    if (!loaded) return luaL_error(L, "no module '%s' in the character's folder", lua_tostring(L, 1));
+    lua_pushvalue(L, 1);
+    lua_pushboolean(L, 1);
+    lua_rawset(L, lua_upvalueindex(2));
+    lua_call(L, 0, 1);
+    if (lua_isnil(L, -1)) return 0;
+    lua_pushvalue(L, 1);
+    lua_pushvalue(L, -2);
+    lua_rawset(L, lua_upvalueindex(2));
+    return 1;
 }
 
 std::string functionName(const char* prefix, int state) {
@@ -327,6 +358,11 @@ LuaScript::LuaScript(const std::filesystem::path& path) {
     pushSelf(lua_);
     lua_setfield(lua_, LUA_REGISTRYINDEX, "om.self");
     countBooleans(lua_);
+    lua_pushstring(lua_, path.parent_path().string().c_str());
+    lua_newtable(lua_);
+    lua_pushlightuserdata(lua_, &hitPause_);
+    lua_pushcclosure(lua_, requireModule, 3);
+    lua_setglobal(lua_, "require");
 
     lua_sethook(lua_, stopRunaway, LUA_MASKCOUNT, instructionLimit);
     try {
