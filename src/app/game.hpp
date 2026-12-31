@@ -8,6 +8,7 @@
 #include <iosfwd>
 #include <map>
 #include <memory>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -20,6 +21,7 @@
 #include <mugen/game/stage.hpp>
 #include <mugen/screens/screenpack.hpp>
 #include <mugen/screens/storyboard.hpp>
+#include "char_sheet.hpp"
 #include "grid.hpp"
 #include "input.hpp"
 #include "round.hpp"
@@ -66,12 +68,16 @@ public:
     bool bindingKey() const { return binding_; }
     void bindKey(const std::string& name);
     void restart();
+    bool typing() const { return typing_; }
+    void typeText(const std::string& text);
+    void eraseText();
+    void endTyping(bool keep);
     Match* match() { return match_.get(); }
     // Draws a match this game does not own (openmugen --test) on the named stage, ticks frames in.
     void drawMatch(Video& video, Match& match, const std::string& stage, int ticks, bool boxes);
     const SoundFile* commonSounds() const { return fight_.common.waves.empty() ? nullptr : &fight_.common; }
     const char* screenName() const {
-        const char* names[] = {"TITLE", "SELECT", "VERSUS", "FIGHT", "OPTIONS", "STORY"};
+        const char* names[] = {"TITLE", "SELECT", "VERSUS", "FIGHT", "OPTIONS", "STORY", "EDITOR"};
         return names[static_cast<int>(screen_)];
     }
     int canvasWidth() const { return system_.width(); }
@@ -79,7 +85,7 @@ public:
     Settings settings;
 
 private:
-    enum class Screen { Title, Select, Versus, Fight, Options, Story };
+    enum class Screen { Title, Select, Versus, Fight, Options, Story, Editor };
     struct Entry {
         std::string name;
         std::filesystem::path def;
@@ -101,6 +107,10 @@ private:
     void stepModsPage(uint16_t pressed);
     void drawModsPage(Video& video);
     bool gpuActive() const;
+    void openEditor();
+    void closeEditor();
+    void stepEditor(uint16_t pressed);
+    void drawEditor(Video& video);
     std::string itemName(const std::string& key, const std::string& fallback) const;
     void drawTitle(Video& video);
     void drawSelect(Video& video);
@@ -148,6 +158,12 @@ private:
     int option_ = 0;
     bool experimental_ = false;  // Options shows its Experimental page
     bool modsPage_ = false;
+    std::optional<CharSheet> sheet_;
+    std::string editorNote_;
+    std::string typedBefore_;
+    int editorPick_ = 0;
+    bool typing_ = false;
+    bool skipPress_ = false;
     std::vector<ModInfo> modList_;
     int keysPlayer_ = -1;  // the player whose keys Options shows, or -1 for the options themselves
     bool binding_ = false;

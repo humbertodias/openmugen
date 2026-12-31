@@ -49,6 +49,7 @@ Game::Game(Settings s) : settings(std::move(s)) {
 MusicCue Game::music() const {
     switch (screen_) {
         case Screen::Title:
+        case Screen::Editor:
         case Screen::Options: return menuMusic_[0];
         case Screen::Select: return menuMusic_[1];
         case Screen::Versus: return menuMusic_[2];
@@ -340,6 +341,11 @@ void Game::back() {
         quit_ = true;
         return;
     }
+    if (screen_ == Screen::Editor) {
+        sound("title info.cancel.snd");
+        closeEditor();
+        return;
+    }
     if (screen_ == Screen::Options && keysPlayer_ >= 0) {
         sound("title info.cancel.snd");
         if (binding_) {
@@ -435,6 +441,7 @@ void Game::step(Keys keys) {
     switch (screen_) {
         case Screen::Title: stepTitle(pressed[0] | pressed[1]); break;
         case Screen::Options: stepOptions(pressed[0] | pressed[1]); break;
+        case Screen::Editor: stepEditor(pressed[0] | pressed[1]); break;
         case Screen::Select: stepSelect(pressed[0], pressed[1]); break;
         case Screen::Versus:
             if (ticks_ >= system_.number("vs screen.time", 0, 150) ||
@@ -475,6 +482,7 @@ void Game::draw(Video& video, bool boxes) {
         case Screen::Title: drawTitle(video); break;
         case Screen::Story: drawStory(video); break;
         case Screen::Options: drawOptions(video); break;
+        case Screen::Editor: drawEditor(video); break;
         case Screen::Select: drawSelect(video); break;
         case Screen::Versus: drawVersus(video); break;
         case Screen::Fight:

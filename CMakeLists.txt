@@ -95,7 +95,8 @@ add_executable(openmugen
     src/app/test_player.cpp
     src/app/settings.cpp
     src/app/i18n.cpp
-    src/app/char_sheet.cpp)
+    src/app/char_sheet.cpp
+    src/app/editor_menu.cpp)
 # Keep our own main: app.cpp includes SDL_main.h for SDL_SetMainReady, which without this would rename main to
 # SDL_main. startApp calls SDL_SetMainReady instead.
 target_compile_definitions(openmugen PRIVATE SDL_MAIN_HANDLED)

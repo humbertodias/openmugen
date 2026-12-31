@@ -31,6 +31,7 @@ const std::vector<Item> items = {{"arcade", "ARCADE"},
                                  {"survivalcoop", "SURVIVAL CO-OP"},
                                  {"training", "TRAINING"},
                                  {"watch", "WATCH"},
+                                 {"editor", "EDITOR"},
                                  {"options", "OPTIONS"},
                                  {"exit", "EXIT"}};
 
@@ -72,6 +73,8 @@ void Game::stepTitle(uint16_t pressed) {
     sound("title info.cursor.done.snd");
     if (key == "exit") {
         quit_ = true;
+    } else if (key == "editor") {
+        go([this] { openEditor(); });
     } else if (key == "options") {
         go([this] {
             screen_ = Screen::Options;
