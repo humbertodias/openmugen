@@ -24,7 +24,7 @@ Expressions, commands, file loading, controllers and match situations, in `om_te
 |------|-------|
 | [`test_core.cpp`](../tests/test_core.cpp) | random, expressions, commands, palfx, screenpack, options, png, hostile_files |
 | [`test_kfm.cpp`](../tests/test_kfm.cpp) | kfm_files, kfm_moves, juggle, palm, hd_characters |
-| [`test_controllers.cpp`](../tests/test_controllers.cpp) | controllers, controllers_known, explods, helpers, projectiles, targets, ai, simul |
+| [`test_controllers.cpp`](../tests/test_controllers.cpp) | controllers, controllers_known, triggers_known, explods, helpers, projectiles, targets, ai, simul |
 | [`test_stage.cpp`](../tests/test_stage.cpp) | stage_layers, zoom, hd_stages |
 | [`test_media.cpp`](../tests/test_media.cpp) | storyboards, music |
 | [`test_lua.cpp`](../tests/test_lua.cpp) | lua, only built with `-DOM_LUA=ON` |

@@ -5,6 +5,7 @@
 #include <iterator>
 
 #include "controllers.hpp"
+#include "triggers.hpp"
 #ifdef OM_LUA
 #include "lua_script.hpp"
 #endif
@@ -21,6 +22,13 @@ ExprPtr tryCompile(const std::string& source, std::set<std::string>* problems) {
         if (problems) problems->insert("expression: " + source);
         return nullptr;
     }
+}
+
+// Only trigger lines: many parameters are words rather than expressions (attr = SA, NA; postype = p1), which
+// would read as unknown triggers.
+void reportTriggers(const std::vector<ExprPtr>& exprs, std::set<std::string>& problems) {
+    for (const ExprPtr& e : exprs)
+        if (e) reportUnknownTriggers(*e, problems);
 }
 
 // "parent", "root", "helper(5)"... alone: the start of a redirect, whose trigger follows the comma.
@@ -105,6 +113,8 @@ void Character::loadStates(const std::filesystem::path& path) {
         if (c.name.empty()) continue;
         c.type = controllerType(c.name);
         if (c.type == ControllerType::Unknown) problems.insert("controller " + c.name);
+        reportTriggers(c.all, problems);
+        for (const auto& [number, group] : c.groups) reportTriggers(group, problems);
         states[current].controllers.push_back(std::move(c));
     }
 }
