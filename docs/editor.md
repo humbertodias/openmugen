@@ -8,16 +8,23 @@
 
 ## Building
 
-It needs Qt 6 (Widgets), and is left out of the game's build unless asked for:
+It needs Qt 6.5 or later (Widgets), and is left out of the game's build unless asked for. Qt comes from:
+
+| System | Packages |
+|---|---|
+| macOS | `brew install qt` |
+| Ubuntu 26.04 | `sudo apt-get install qt6-base-dev qt6-qpa-plugins`, after `tools/linux_deps.sh` |
+| Windows (MSYS2 UCRT64) | `pacman -S mingw-w64-ucrt-x86_64-qt6-base`, with the game's MSYS2 packages |
+
+Then:
 
 ```bash
-brew install qt                     # macOS; elsewhere, Qt 6 from your system or qt.io
 cmake -S . -B build -DOM_EDITOR=ON
 cmake --build build --target openmugen-editor
 ./build/editor/openmugen-editor data/kfm/kfm.def
 ```
 
-The `editor` ctest opens a copy of Kung Fu Man without a display (`QT_QPA_PLATFORM=offscreen`), edits it through the window, undoes, redoes and saves, and checks the file. CI builds and tests it on macOS with Homebrew's Qt.
+The `editor` ctest opens a copy of Kung Fu Man without a display (`QT_QPA_PLATFORM=offscreen`), edits it through the window, undoes, redoes and saves, and checks the file. CI builds and tests it on macOS with Homebrew's Qt, on Ubuntu with its own (Qt 6.10 on Ubuntu 26.04) and on Windows with MSYS2's (Qt 6.12), and keeps a screenshot of the window drawn there.
 
 ## Using it
 
@@ -49,4 +56,4 @@ A value that would break the line, such as one with a comma, is refused and the 
 ## What it doesn't do yet
 
 - The character's other files: DEF, CNS, CMD, SFF and SND.
-- Linux, Windows and web builds are not tested yet: only macOS with Homebrew's Qt.
+- A web build (Qt for WebAssembly).

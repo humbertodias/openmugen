@@ -22,8 +22,11 @@ CharacterFiles findCharacterFiles(const std::filesystem::path& def) {
     files.def = def;
     files.sprite = file("sprite");
     files.anim = file("anim");
-    if (files.sprite.empty() || files.anim.empty())
-        throw std::runtime_error(def.string() + " names no sprite or anim file in [Files]");
+    if (files.sprite.empty() || files.anim.empty()) {
+        // In UTF-8, as the window shows the message: string() could fail on Windows for a name in another script.
+        std::u8string name = def.u8string();
+        throw std::runtime_error(std::string(name.begin(), name.end()) + " names no sprite or anim file in [Files]");
+    }
     // As Character::load picks palette 1.
     files.palette = toInt(numberAt(splitList(doc.get("info", "pal.defaults").value_or("")), 0, 1));
     for (int number = 1; number <= 12; ++number) {

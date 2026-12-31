@@ -10,6 +10,7 @@
 #include <QMouseEvent>
 #include <QPushButton>
 #include <QSignalSpy>
+#include <QStatusBar>
 #include <QTableWidget>
 #include <QTest>
 #include <QTimer>
@@ -21,6 +22,7 @@
 #include <mugen/formats/text.hpp>
 
 #include "main_window.hpp"
+#include "paths.hpp"
 #include "preview.hpp"
 
 namespace {
@@ -380,6 +382,21 @@ private slots:
         window.findChild<QPushButton*>("removeAction")->click();
         actionWith(window, QKeySequence::Save)->trigger();
         QCOMPARE(om::readFile(folder / "kfm.air"), original);
+        std::filesystem::remove_all(folder);
+    }
+
+    void opensAFolderNamedInAnyScript() {
+        // Greek and Japanese are in no Windows ANSI code page of a Western system: the folder opens all the same.
+        std::filesystem::path folder = std::filesystem::temp_directory_path() / u8"om_editor_kfm_ελληνικά_テスト";
+        std::filesystem::remove_all(folder);
+        std::filesystem::copy("data/kfm", folder, std::filesystem::copy_options::recursive);
+        om::editor::MainWindow window;
+        QVERIFY(window.openCharacter(om::editor::textOf(folder / "kfm.def")));
+        window.selectAction(200);
+        QCOMPARE(window.findChild<QTableWidget*>()->rowCount(), 5);
+        QVERIFY(window.statusBar()->currentMessage().contains(QString::fromUtf8("ελληνικά_テスト")));
+        actionWith(window, QKeySequence::Save)->trigger();
+        QCOMPARE(om::readFile(folder / "kfm.air"), om::readFile("data/kfm/kfm.air"));
         std::filesystem::remove_all(folder);
     }
 
