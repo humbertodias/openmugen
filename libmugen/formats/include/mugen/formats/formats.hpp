@@ -31,6 +31,10 @@ struct Sprite {
 
 Sprite decodeImage(const std::string& pcx);
 
+// A sprite's colors, row by row, as 0xAARRGGBB with alpha 0 for transparent (QImage's ARGB32): its own, or its
+// pixels through palette, or through its own palette when palette is null. Empty when it can't be drawn.
+std::vector<uint32_t> spriteColors(const Sprite& sprite, const Palette* palette = nullptr);
+
 class SpriteFile {
 public:
     void load(const std::filesystem::path& path);

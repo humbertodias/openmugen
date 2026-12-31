@@ -99,6 +99,23 @@ jobs:
           path: build/package/openmugen-ci-macos-*.tar.gz
           retention-days: 7
 
+  editor:
+    # The character editor, with Homebrew's Qt 6; its test edits a copy of Kung Fu Man without a display.
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Install Qt
+        run: brew install qt
+
+      - name: Build
+        run: |
+          cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DCMAKE_COMPILE_WARNING_AS_ERROR=ON -DOM_EDITOR=ON
+          cmake --build build -j --target openmugen-editor om_editor_tests
+
+      - name: Test
+        run: ctest --test-dir build -R '^editor$' --output-on-failure
+
   windows:
     runs-on: windows-latest
     defaults:
@@ -154,6 +171,7 @@ jobs:
 
       - name: Check formatting
         run: |
-          git ls-files 'libmugen/*.cpp' 'libmugen/*.hpp' 'src/*.cpp' 'src/*.hpp' 'tests/*.cpp' 'tests/*.hpp' |
+          git ls-files 'libmugen/*.cpp' 'libmugen/*.hpp' 'src/*.cpp' 'src/*.hpp' 'tests/*.cpp' 'tests/*.hpp' \
+            'editor/*.cpp' 'editor/*.hpp' |
             grep -v '^libmugen/music/src/decoders.cpp$' |
             xargs "$RUNNER_TEMP/format/bin/clang-format" --dry-run --Werror

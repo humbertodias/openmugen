@@ -279,6 +279,15 @@ void SpriteFile::loadSecond(const std::string& data) {
     }
 }
 
+std::vector<uint32_t> spriteColors(const Sprite& sprite, const Palette* palette) {
+    if (sprite.truecolor()) return sprite.rgba;
+    if (!palette) palette = sprite.palette.get();
+    if (!palette) return {};
+    std::vector<uint32_t> out(sprite.pixels.size());
+    for (size_t i = 0; i < out.size(); ++i) out[i] = (*palette)[sprite.pixels[i]];
+    return out;
+}
+
 void SpriteFile::selectPalette(int number) {
     auto it = choices_.find(number);
     if (it == choices_.end()) return;

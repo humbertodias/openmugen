@@ -53,6 +53,7 @@ See [Lua states](docs/lua.md) for everything a script can do and [data/mods](dat
 | [Building and running](docs/building.md) | Requirements, desktop and web builds, command line options, loading your own M.U.G.E.N folder |
 | [Playing](docs/playing.md) | Controls, debug keys and game modes |
 | [Status and roadmap](docs/status.md) | What works, what is missing and what comes next |
+| [Character editor](docs/editor.md) | Building and using `openmugen-editor`, which edits characters' animations |
 | [Lua states](docs/lua.md) | Writing a character's states in Lua (optional) |
 | [Testing](docs/testing.md) | Unit tests and the scripted move tests for each fighter |
 | [Architecture](docs/architecture.md) | Libraries and folders, one frame, one match tick, where each file is read |

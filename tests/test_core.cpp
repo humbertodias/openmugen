@@ -1,10 +1,12 @@
 // SPDX-License-Identifier: MIT
 
+#include <algorithm>
 #include <chrono>
 #include <climits>
 #include <cmath>
 #include <filesystem>
 #include <fstream>
+#include <memory>
 #include <stdexcept>
 #include <string>
 
@@ -125,6 +127,34 @@ OM_TEST(screenpack) {
     om::Screenpack pack;
     pack.load(sample("om_fight.def", "[Lifebar]\np1.range.x = 0,-127\n"));
     check(pack.number("lifebar.p1.range.x", 1) == -127, "screenpack values");
+}
+
+// A sprite's colors, for tools that draw it without the game: through its palette, another one, or its own colors.
+OM_TEST(sprite_colors) {
+    om::Sprite indexed;
+    indexed.width = 2;
+    indexed.height = 1;
+    indexed.pixels = {0, 1};
+    check(om::spriteColors(indexed).empty(), "sprite colors: none without a palette");
+    indexed.palette = std::make_shared<om::Palette>();
+    (*indexed.palette)[0] = 0x00000000u;
+    (*indexed.palette)[1] = 0xFF102030u;
+    check(om::spriteColors(indexed) == std::vector<uint32_t>{0x00000000u, 0xFF102030u},
+          "sprite colors through its palette, index 0 transparent");
+    om::Palette other{};
+    other[1] = 0xFFFFFFFFu;
+    check(om::spriteColors(indexed, &other)[1] == 0xFFFFFFFFu, "sprite colors through another palette");
+    om::Sprite truecolor;
+    truecolor.width = truecolor.height = 1;
+    truecolor.rgba = {0x80FF0000u};
+    check(om::spriteColors(truecolor, &other) == truecolor.rgba, "sprite colors of a PNG sprite are its own");
+    om::SpriteFile kfm;
+    kfm.load("data/chars/kfm/kfm.sff");
+    const om::Sprite* stand = kfm.find(0, 0);
+    std::vector<uint32_t> colors = stand ? om::spriteColors(*stand) : std::vector<uint32_t>{};
+    check(stand && colors.size() == static_cast<size_t>(stand->width) * stand->height &&
+              std::any_of(colors.begin(), colors.end(), [](uint32_t c) { return c >> 24 == 255; }),
+          "sprite colors of Kung Fu Man standing");
 }
 
 // select.def: characters by folder or by DEF path, their stages and the extra stages, in the file's order.
