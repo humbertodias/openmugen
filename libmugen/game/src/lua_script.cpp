@@ -3,6 +3,7 @@
 #include <mugen/game/lua_script.hpp>
 
 #include <algorithm>
+#include <cctype>
 #include <cstdio>
 #include <lua.hpp>
 #include <stdexcept>
@@ -41,8 +42,10 @@ std::string cnsText(lua_State* L, int index, int depth = 0) {
             lua_Integer count = static_cast<lua_Integer>(lua_rawlen(L, index));
             for (lua_Integer i = 1; i <= count && depth < 4; ++i) {
                 lua_rawgeti(L, index, i);
-                out += (i > 1 ? "," : "") + cnsText(L, -1, depth + 1);
+                std::string next = cnsText(L, -1, depth + 1);
                 lua_pop(L, 1);
+                bool prefix = (out == "S" || out == "F") && !next.empty() && std::isdigit(static_cast<unsigned char>(next[0]));
+                out += (i > 1 && !prefix ? "," : "") + next;
             }
             return out;
         }
