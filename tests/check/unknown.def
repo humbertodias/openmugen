@@ -3,10 +3,10 @@
 name = unknown
 
 [Files]
-cmd = ../../data/kfm/kfm.cmd
-cns = ../../data/kfm/kfm.cns
-st = ../../data/kfm/kfm.cns
+cmd = ../../data/chars/kfm/kfm.cmd
+cns = ../../data/chars/kfm/kfm.cns
+st = ../../data/chars/kfm/kfm.cns
 st1 = unknown.cns
-sprite = ../../data/kfm/kfm.sff
-anim = ../../data/kfm/kfm.air
-sound = ../../data/kfm/kfm.snd
+sprite = ../../data/chars/kfm/kfm.sff
+anim = ../../data/chars/kfm/kfm.air
+sound = ../../data/chars/kfm/kfm.snd

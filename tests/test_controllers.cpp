@@ -12,7 +12,7 @@
 // The simple controllers, from a state added to Kung Fu Man.
 OM_TEST(controllers) {
     om::Character kfm;
-    kfm.load("data/kfm/kfm.def", {"data"}, 1);
+    kfm.load("data/chars/kfm/kfm.def", {"data"}, 1);
     std::filesystem::path def =
         testerDef("controllers",
                   "[Statedef 9000]\ntype = S\nphysics = S\nctrl = 0\n"
@@ -68,7 +68,7 @@ OM_TEST(controllers) {
 // Explods: placed by player 1 or 2, moving, bound, modified, counted and removed.
 OM_TEST(explods) {
     om::Character kfm;
-    kfm.load("data/kfm/kfm.def", {"data"}, 1);
+    kfm.load("data/chars/kfm/kfm.def", {"data"}, 1);
     om::Character tester;
     tester.load(testerDef("explods",
                           "[Statedef 9100]\ntype = S\nphysics = S\nctrl = 0\n"
@@ -120,7 +120,7 @@ OM_TEST(explods) {
 // Helpers: made by the player, reached through redirects, bound to their parent, destroyed.
 OM_TEST(helpers) {
     om::Character kfm;
-    kfm.load("data/kfm/kfm.def", {"data"}, 1);
+    kfm.load("data/chars/kfm/kfm.def", {"data"}, 1);
     om::Character tester;
     tester.load(testerDef("helpers",
                           "[Statedef 9200]\ntype = S\nphysics = S\nctrl = 0\n"
@@ -278,7 +278,7 @@ OM_TEST(ai) {
     om::Character smart;
     smart.load(testerDef("ai", states), {"data"}, 1);
     om::Character kfm;
-    kfm.load("data/kfm/kfm.def", {"data"}, 1);
+    kfm.load("data/chars/kfm/kfm.def", {"data"}, 1);
     check(smart.hasAI && !kfm.hasAI, "a character reading AILevel has its own AI");
     om::Match fight(smart, smart);
     fight.fighter(1).aiLevel = 5;
@@ -334,7 +334,7 @@ OM_TEST(simul) {
 // The list of known controllers matches Fighter::execute, and the CNS's other controllers are known on load.
 OM_TEST(controllers_known) {
     om::Character kfm;
-    kfm.load("data/kfm/kfm.def", {"data"}, 1);
+    kfm.load("data/chars/kfm/kfm.def", {"data"}, 1);
     // One state per listed controller, each run once in a match of its own.
     std::string cns;
     int number = 9000;
@@ -371,7 +371,7 @@ OM_TEST(controllers_known) {
 // The list of known triggers matches Fighter::trigger, and the CNS's other triggers are reported on load.
 OM_TEST(triggers_known) {
     om::Character kfm;
-    kfm.load("data/kfm/kfm.def", {"data"}, 1);
+    kfm.load("data/chars/kfm/kfm.def", {"data"}, 1);
     om::Match fight(kfm, kfm);
     om::Fighter& p1 = fight.fighter(0);
     std::string missed;
@@ -397,4 +397,36 @@ OM_TEST(triggers_known) {
     check(!tester.problems.count("trigger abs") && !tester.problems.count("trigger vel.x") &&
               !tester.problems.count("trigger var") && !tester.problems.count("trigger time"),
           "known triggers are not");
+}
+
+OM_TEST(air_physics_lands_a_hit_state) {
+    om::Character kfm;
+    kfm.load("data/chars/kfm/kfm.def", {"data"}, 1);
+    om::Character tester;
+    tester.load(testerDef("landing", "[Statedef 9900]\ntype = A\nmovetype = H\nphysics = A\n"), {"data"}, 1);
+    om::Match fight(tester, kfm);
+    om::Fighter& f = fight.fighter(0);
+    f.changeState(9900, 0);
+    f.y = -1;
+    f.vy = 5;
+    fight.step(0, 0);
+    check(f.stateNo == 52 && f.y == 0, "lands in state 52");
+}
+
+OM_TEST(size_scales_hit_boxes) {
+    om::Character kfm;
+    kfm.load("data/chars/kfm/kfm.def", {"data"}, 1);
+    om::Match fight(kfm, kfm);
+    om::Fighter& f = fight.fighter(0);
+    kfm.constants["size.xscale"] = "2";
+    kfm.constants["size.yscale"] = "0.5";
+    check(f.scaleX() == 2 && f.scaleY() == 0.5, "xscale and yscale");
+}
+
+OM_TEST(power_max_comes_from_data) {
+    om::Character kfm;
+    kfm.load("data/chars/kfm/kfm.def", {"data"}, 1);
+    om::Match fight(kfm, kfm);
+    kfm.constants["data.power"] = "1500";
+    check(fight.fighter(0).powerMax() == 1500, "data.power");
 }

@@ -10,6 +10,7 @@
 
 #include <mugen/formats/text.hpp>
 #include <mugen/game/random.hpp>
+#include "i18n.hpp"
 #include "render.hpp"
 
 namespace om {
@@ -48,6 +49,7 @@ Game::Game(Settings s) : settings(std::move(s)) {
 MusicCue Game::music() const {
     switch (screen_) {
         case Screen::Title:
+        case Screen::Editor:
         case Screen::Options: return menuMusic_[0];
         case Screen::Select: return menuMusic_[1];
         case Screen::Versus: return menuMusic_[2];
@@ -142,6 +144,18 @@ void Game::beginFight(bool intro, bool nextTurn) {
         stage_ = &arena(stages_[arena_]);
     }
     rounds_.reset();
+    particles_.clear();
+#ifdef OM_LUA
+    mods_.clear();
+    if (settings.lua) {
+        const std::filesystem::path folder = settings.engineData / "mods";
+        const std::vector<ModInfo> found = findMods(folder);
+        std::set<std::string> skip = settings.disabledMods;
+        for (const ModInfo& mod : found)
+            if (!missingNeeds(mod, found, settings.disabledMods, gpuActive()).empty()) skip.insert(mod.folder);
+        mods_.load(folder, skip);
+    }
+#endif
     match_ = std::make_unique<Match>(*cast[0][0], *cast[1][0], stage_->bounds);
     for (int side = 0; side < 2; ++side)
         match_->fighter(side).events.turns[side] = teams_[side].mode == TeamMode::Turns;
@@ -163,6 +177,15 @@ void Game::beginFight(bool intro, bool nextTurn) {
     }
     screen_ = Screen::Fight;
     ticks_ = 0;
+}
+
+void Game::stepMods() {
+    particles_.tick();
+#ifdef OM_LUA
+    for (const Hit& hit : match_->hits)
+        for (const Burst& burst : mods_.hit(hit)) particles_.spawn(burst);
+#endif
+    match_->hits.clear();
 }
 
 const Stage& Game::arena(const std::filesystem::path& def) {
@@ -318,20 +341,31 @@ void Game::back() {
         quit_ = true;
         return;
     }
+    if (screen_ == Screen::Editor) {
+        sound("title info.cancel.snd");
+        closeEditor();
+        return;
+    }
     if (screen_ == Screen::Options && keysPlayer_ >= 0) {
         sound("title info.cancel.snd");
         if (binding_) {
             binding_ = false;
         } else {
-            option_ = 5 + keysPlayer_;
+            option_ = 6 + keysPlayer_;
             keysPlayer_ = -1;
         }
+        return;
+    }
+    if (screen_ == Screen::Options && modsPage_) {
+        sound("title info.cancel.snd");
+        modsPage_ = false;
+        option_ = 8;
         return;
     }
     if (screen_ == Screen::Options && experimental_) {
         sound("title info.cancel.snd");
         experimental_ = false;
-        option_ = 7;
+        option_ = 9;
         return;
     }
     if (screen_ == Screen::Options && !settings.config.empty()) {
@@ -390,6 +424,7 @@ uint16_t Game::think(int slot) {
 }
 
 void Game::step(Keys keys) {
+    setLanguage(settings.language);
     uint16_t pressed[2] = {static_cast<uint16_t>(keys.first & ~previous_[0]),
                            static_cast<uint16_t>(keys.second & ~previous_[1])};
     previous_[0] = keys.first;
@@ -406,6 +441,7 @@ void Game::step(Keys keys) {
     switch (screen_) {
         case Screen::Title: stepTitle(pressed[0] | pressed[1]); break;
         case Screen::Options: stepOptions(pressed[0] | pressed[1]); break;
+        case Screen::Editor: stepEditor(pressed[0] | pressed[1]); break;
         case Screen::Select: stepSelect(pressed[0], pressed[1]); break;
         case Screen::Versus:
             if (ticks_ >= system_.number("vs screen.time", 0, 150) ||
@@ -428,6 +464,7 @@ void Game::step(Keys keys) {
             match_->partnerKeys[0] = computer(2) ? think(2) : keys.second;
             match_->partnerKeys[1] = think(3);
             rounds_->step(first, second);
+            stepMods();
             sounds_.insert(sounds_.end(), match_->events.sounds.begin(), match_->events.sounds.end());
             match_->events.sounds.clear();
             if (rounds_->finished()) leaveFight();
@@ -437,6 +474,7 @@ void Game::step(Keys keys) {
 }
 
 void Game::draw(Video& video, bool boxes) {
+    video.useGpu(settings.gpu);
     bool fighting = screen_ == Screen::Fight;
     int wide = fighting ? canvasHeight() * stage_->screenWidth / 240 : canvasWidth();
     video.resize(wide, canvasHeight(), fighting && settings.hdMod ? detailFor(*match_, *stage_) : 1);
@@ -444,11 +482,12 @@ void Game::draw(Video& video, bool boxes) {
         case Screen::Title: drawTitle(video); break;
         case Screen::Story: drawStory(video); break;
         case Screen::Options: drawOptions(video); break;
+        case Screen::Editor: drawEditor(video); break;
         case Screen::Select: drawSelect(video); break;
         case Screen::Versus: drawVersus(video); break;
         case Screen::Fight:
             video.beginScene(match_->zoom, stage_->screenWidth);
-            drawScene(video, *match_, *stage_, &fight_, ticks_, boxes);
+            drawScene(video, *match_, *stage_, &fight_, ticks_, boxes, &particles_);
             video.endScene();
             video.shift((video.width - canvasWidth()) / 2);  // the HUD stays centred
             rounds_->draw(video);

@@ -3,8 +3,8 @@
 name = missing
 
 [Files]
-cmd = ../../data/kfm/kfm.cmd
-cns = ../../data/kfm/kfm.cns
-st = ../../data/kfm/kfm.cns
+cmd = ../../data/chars/kfm/kfm.cmd
+cns = ../../data/chars/kfm/kfm.cns
+st = ../../data/chars/kfm/kfm.cns
 sprite = nosuch.sff
-anim = ../../data/kfm/kfm.air
+anim = ../../data/chars/kfm/kfm.air

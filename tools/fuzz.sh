@@ -39,12 +39,12 @@ lines() {
 seed png tests/png/*.png
 seed music tests/music/*
 seed sff tests/png/png_sprites.sff data/stages/dojo.sff data/fight.sff data/fightfx.sff
-seed air data/fightfx.air data/kfm/kfm.air
-seed snd data/system.snd data/kfm/kfm.snd
+seed air data/fightfx.air data/chars/kfm/kfm.air
+seed snd data/system.snd data/chars/kfm/kfm.snd
 seed fnt data/*.fnt
-seed ini data/kfm/kfm.def data/kfm/kfm.cmd data/common1.cns data/fight.def
-lines expr '^[[:space:]]*trigger(all|[0-9]+)[[:space:]]*=' data/kfm/kfm.cns data/common1.cns
-lines command '^[[:space:]]*command[[:space:]]*=' data/kfm/kfm.cmd
+seed ini data/chars/kfm/kfm.def data/chars/kfm/kfm.cmd data/common1.cns data/fight.def
+lines expr '^[[:space:]]*trigger(all|[0-9]+)[[:space:]]*=' data/chars/kfm/kfm.cns data/common1.cns
+lines command '^[[:space:]]*command[[:space:]]*=' data/chars/kfm/kfm.cmd
 
 failed=0
 for target in $targets; do

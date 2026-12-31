@@ -17,6 +17,7 @@
 #include <mugen/formats/formats.hpp>
 #include <mugen/formats/text.hpp>
 #include <mugen/game/character.hpp>
+#include "char_sheet.hpp"
 #include "harness.hpp"
 
 namespace {
@@ -139,7 +140,7 @@ OM_TEST(documents) {
 
     // What a tool saves, the engine reads.
     std::filesystem::path file = std::filesystem::temp_directory_path() / "om_document.def";
-    doc = om::IniDocument::load("data/kfm/kfm.def");
+    doc = om::IniDocument::load("data/chars/kfm/kfm.def");
     doc.set("Info", "displayname", "\"Kung Fu Woman\"");
     doc.save(file);
     bool read = false;
@@ -393,6 +394,24 @@ OM_TEST(air_documents) {
     check(loaded == doc.animations() && loaded.count(30) && loaded.count(5) && loaded.at(0).frames.size() == 2,
           "air documents save a file the engine reads");
     std::filesystem::remove(file);
+}
+
+OM_TEST(char_sheet) {
+    const std::filesystem::path folder = std::filesystem::temp_directory_path() / "om_char_sheet";
+    std::filesystem::remove_all(folder);
+    std::filesystem::copy("data/chars/kfm", folder, std::filesystem::copy_options::recursive);
+    om::CharSheet sheet = om::loadSheet(folder / "kfm.def");
+    check(sheet.texts[0] == "Kung Fu Man" && sheet.numbers[0] == 1000 && sheet.numbers[4] == 100, "reads a character");
+    sheet.texts[2] = "A fighter";
+    sheet.numbers[0] = 1200;
+    sheet.numbers[4] = 82;
+    om::saveSheet(sheet);
+    const om::CharSheet again = om::loadSheet(folder / "kfm.def");
+    check(again.texts == sheet.texts && again.numbers == sheet.numbers, "and writes it back");
+    check(om::readFile(folder / "kfm.cns").find(";Amount of life to start with") != std::string::npos,
+          "keeping its comments");
+    check(std::filesystem::exists(folder / "kfm.cns.bak"), "and a backup");
+    std::filesystem::remove_all(folder);
 }
 
 // The states documents: every state's controllers as Character::loadStates reads them, and edits that change only

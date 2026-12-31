@@ -25,11 +25,15 @@ void Game::scan() {
         for (const SelectDef::Character& c : select.characters) addCharacter(c.name, c.def, c.stage);
         for (const std::filesystem::path& stage : select.stages) addStage(stage);
     } else {
-        if (std::filesystem::is_directory(settings.games))
-            for (const auto& folder : std::filesystem::directory_iterator(settings.games)) {
+        for (const std::filesystem::path& games : {settings.games / "chars", settings.games}) {
+            if (!std::filesystem::is_directory(games)) continue;
+            for (const auto& folder : std::filesystem::directory_iterator(games)) {
                 std::string name = folder.path().filename().string();
-                addCharacter(name, folder.path() / (name + ".def"), "");
+                bool listed =
+                    std::any_of(roster_.begin(), roster_.end(), [&](const Entry& e) { return e.name == name; });
+                if (!listed) addCharacter(name, resolveFile(folder.path(), name + ".def"), "");
             }
+        }
         std::filesystem::path scenes = settings.engineData / "stages";
         if (std::filesystem::is_directory(scenes))
             for (const auto& file : std::filesystem::directory_iterator(scenes))

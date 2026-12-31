@@ -93,11 +93,19 @@ add_executable(openmugen
     src/app/debug.cpp
     src/platform/input.cpp
     src/app/test_player.cpp
-    src/app/settings.cpp)
+    src/app/settings.cpp
+    src/app/i18n.cpp
+    src/app/char_sheet.cpp
+    src/app/editor_menu.cpp)
 # Keep our own main: app.cpp includes SDL_main.h for SDL_SetMainReady, which without this would rename main to
 # SDL_main. startApp calls SDL_SetMainReady instead.
 target_compile_definitions(openmugen PRIVATE SDL_MAIN_HANDLED)
 target_include_directories(openmugen PRIVATE src/platform src/app)
+option(OM_GPU "Optional renderer on SDL_GPU, using Vulkan" OFF)
+if(OM_GPU AND NOT EMSCRIPTEN)
+    target_sources(openmugen PRIVATE src/platform/gpu.cpp)
+    target_compile_definitions(openmugen PRIVATE OM_GPU)
+endif()
 if(EMSCRIPTEN)
     # Produces index.js, index.wasm and index.data (the data folder), next to web/index.html.
     set_target_properties(openmugen PROPERTIES OUTPUT_NAME index SUFFIX .js)
@@ -157,17 +165,18 @@ add_executable(om_tests
     tests/test_media.cpp
     tests/test_lua.cpp
     tests/test_document.cpp
-    src/app/settings.cpp)
+    src/app/settings.cpp
+    src/app/char_sheet.cpp)
 # The options file and the select grid are the app's, tested here too.
 target_include_directories(om_tests PRIVATE tests src/app)
 target_link_libraries(om_tests PRIVATE mugen::mugen mugen::testing)
 set(OM_TEST_AREAS
     random expressions commands palfx screenpack select sprite_colors options png hostile_files
     kfm_files kfm_moves juggle palm hd_characters
-    controllers controllers_known triggers_known explods helpers projectiles targets ai simul
+    controllers air_physics_lands_a_hit_state size_scales_hit_boxes power_max_comes_from_data controllers_known triggers_known explods helpers projectiles targets ai simul
     stage_layers zoom hd_stages
     storyboards music
-    documents air_documents states_documents commands_documents)
+    documents air_documents states_documents commands_documents mod_info char_sheet font_enye)
 if(OM_LUA)
     list(APPEND OM_TEST_AREAS lua)
 endif()
