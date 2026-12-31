@@ -19,39 +19,19 @@
 #include <stdexcept>
 
 #include "paths.hpp"
+#include "text_files.hpp"
 
 namespace om::editor {
 
 namespace {
 
-// An edit of one states file, as its text before and after, and what was shown on each side.
-class StatesEdit : public QUndoCommand {
-public:
-    struct Shown {
-        int state;
-        int row;
-    };
-    StatesEdit(StatesPage* page, int file, const QString& label, std::string before, std::string after, Shown then,
-               Shown now)
-        : QUndoCommand(label), page_(page), file_(file), before_(std::move(before)), after_(std::move(after)),
-          then_(then), now_(now) {}
-    void undo() override { page_->setText(file_, before_, then_.state, then_.row); }
-    void redo() override { page_->setText(file_, after_, now_.state, now_.row); }
-
-private:
-    StatesPage* page_;
-    int file_;
-    std::string before_;
-    std::string after_;
-    Shown then_;
-    Shown now_;
-};
-
 QString headerTitle(const IniDocument::Line& line) { return QString::fromStdString(std::string(line.name())); }
 
 }  // namespace
 
-StatesPage::StatesPage(QUndoStack* undo, QWidget* parent) : QWidget(parent), undo_(undo) {
+StatesPage::StatesPage(TextFiles* files, QUndoStack* undo, QWidget* parent)
+    : QWidget(parent), files_(files), undo_(undo) {
+    connect(files_, &TextFiles::changed, this, &StatesPage::changed);
     fileList_ = new QComboBox;
     fileList_->setObjectName("statesFile");
     connect(fileList_, &QComboBox::currentIndexChanged, this, &StatesPage::selectFile);
@@ -106,33 +86,41 @@ StatesPage::StatesPage(QUndoStack* undo, QWidget* parent) : QWidget(parent), und
     columns->addLayout(right, 3);
 }
 
-void StatesPage::open(const std::vector<std::filesystem::path>& files) {
-    std::vector<File> read;
-    for (const auto& path : files) {
-        StatesDocument doc = StatesDocument::load(path);
-        read.push_back({path, doc, doc.text()});
-    }
-    files_ = std::move(read);
+void StatesPage::open() {
+    docs_.clear();
+    for (int i = 0; i < files_->size(); ++i) docs_.push_back(StatesDocument::parse(files_->text(i)));
     QSignalBlocker block(fileList_);
     fileList_->clear();
-    for (const auto& file : files_) fileList_->addItem(textOf(file.path.filename()));
+    for (int i = 0; i < files_->size(); ++i) fileList_->addItem(textOf(files_->path(i).filename()));
     file_ = -1;
-    selectFile(files_.empty() ? -1 : 0);
+    selectFile(docs_.empty() ? -1 : 0);
 }
 
-bool StatesPage::save(QString& error) {
-    for (auto& file : files_) {
-        std::string text = file.doc.text();
-        if (text == file.saved) continue;
-        try {
-            file.doc.save(file.path);
-        } catch (const std::exception& e) {
-            error = e.what();
-            return false;
-        }
-        file.saved = text;
+void StatesPage::changed(int file) {
+    docs_[file] = StatesDocument::parse(files_->text(file));
+    if (file != file_) return;
+    // The same statedef and row where they still are.
+    int state = state_, row = row_;
+    fillStates();
+    state_ = std::min(state, stateList_->count() - 1);
+    {
+        QSignalBlocker block(stateList_);
+        stateList_->setCurrentRow(state_);
     }
-    return true;
+    fillControllers();
+    selectController(std::min(row, controllerList_->count() - 1));
+}
+
+void StatesPage::show(int file, int state, int row) {
+    if (file != file_) selectFile(file);
+    state_ = std::min(state, stateList_->count() - 1);
+    {
+        QSignalBlocker block(stateList_);
+        stateList_->setCurrentRow(state_);
+    }
+    fillControllers();
+    selectController(std::min(row, controllerList_->count() - 1));
+    emit edited();
 }
 
 void StatesPage::selectFile(int index) {
@@ -157,8 +145,8 @@ void StatesPage::selectState(int index) {
 }
 
 bool StatesPage::showState(int number) {
-    for (int file = 0; file < static_cast<int>(files_.size()); ++file) {
-        auto states = files_[file].doc.states();
+    for (int file = 0; file < static_cast<int>(docs_.size()); ++file) {
+        auto states = docs_[file].states();
         for (int i = 0; i < static_cast<int>(states.size()); ++i)
             if (states[i].number == number) {
                 selectFile(file);
@@ -183,15 +171,15 @@ void StatesPage::fillStates() {
     QSignalBlocker block(stateList_);
     stateList_->clear();
     if (file_ < 0) return;
-    const auto& lines = files_[file_].doc.ini().lines();
-    for (const auto& s : files_[file_].doc.states()) {
+    const auto& lines = docs_[file_].ini().lines();
+    for (const auto& s : docs_[file_].states()) {
         stateList_->addItem(headerTitle(lines[s.line]));  // as written: Statedef 200
     }
 }
 
 std::optional<StatesDocument::State> StatesPage::state() const {
     if (file_ < 0 || state_ < 0) return std::nullopt;
-    auto states = files_[file_].doc.states();
+    auto states = docs_[file_].states();
     if (state_ >= static_cast<int>(states.size())) return std::nullopt;
     return states[state_];
 }
@@ -201,7 +189,7 @@ void StatesPage::fillControllers() {
     controllerList_->clear();
     auto s = state();
     if (!s) return;
-    const auto& lines = files_[file_].doc.ini().lines();
+    const auto& lines = docs_[file_].ini().lines();
     controllerList_->addItem(tr("Statedef parameters"));
     for (const auto& c : s->controllers) {
         QString title = headerTitle(lines[c.line]);
@@ -227,7 +215,7 @@ std::vector<size_t> StatesPage::entryLines() const {
 void StatesPage::fillEntries() {
     filling_ = true;
     entries_->setRowCount(0);
-    const auto& lines = file_ >= 0 ? files_[file_].doc.ini().lines() : std::vector<IniDocument::Line>();
+    const auto& lines = file_ >= 0 ? docs_[file_].ini().lines() : std::vector<IniDocument::Line>();
     for (size_t line : entryLines()) {
         int row = entries_->rowCount();
         entries_->insertRow(row);
@@ -242,7 +230,7 @@ void StatesPage::fillEntries() {
 
 void StatesPage::edit(const QString& label, const std::function<std::optional<int>(StatesDocument&)>& change) {
     if (file_ < 0) return;
-    StatesDocument changed = files_[file_].doc;
+    StatesDocument changed = docs_[file_];
     std::optional<int> row;
     try {
         row = change(changed);
@@ -251,28 +239,13 @@ void StatesPage::edit(const QString& label, const std::function<std::optional<in
         fillEntries();
         return;
     }
-    std::string before = files_[file_].doc.text();
+    std::string before = docs_[file_].text();
     std::string after = changed.text();
     if (after == before) return;
-    undo_->push(new StatesEdit(this, file_, label, before, after, {state_, row_}, {state_, row.value_or(row_)}));
-}
-
-void StatesPage::setText(int file, const std::string& text, int state, int row) {
-    files_[file].doc = StatesDocument::parse(text);
-    if (file != file_) {
-        file_ = file;
-        QSignalBlocker block(fileList_);
-        fileList_->setCurrentIndex(file);
-    }
-    fillStates();
-    state_ = std::min(state, stateList_->count() - 1);
-    {
-        QSignalBlocker block(stateList_);
-        stateList_->setCurrentRow(state_);
-    }
-    fillControllers();
-    selectController(std::min(row, controllerList_->count() - 1));
-    emit edited();
+    int file = file_, state = state_, then = row_, now = row.value_or(row_);
+    undo_->push(new FileEdit(
+        files_, file, label, before, after, [this, file, state, then] { show(file, state, then); },
+        [this, file, state, now] { show(file, state, now); }));
 }
 
 void StatesPage::editValue(int row, int column) {
@@ -281,7 +254,7 @@ void StatesPage::editValue(int row, int column) {
     if (row >= static_cast<int>(lines.size())) return;
     size_t line = lines[row];
     std::string value = entries_->item(row, 1)->text().trimmed().toStdString();
-    const std::string key(files_[file_].doc.ini().lines()[line].name());
+    const std::string key(docs_[file_].ini().lines()[line].name());
     edit(tr("Edit %1").arg(QString::fromStdString(key)), [&](StatesDocument& doc) -> std::optional<int> {
         // The game would take it as the start of a comment, and read the value cut there.
         if (value.find(';') != std::string::npos) throw std::invalid_argument("a value can't hold ';'");

@@ -58,6 +58,7 @@ CharacterFiles characterFiles(const std::filesystem::path& def, const IniDocumen
     files.def = def;
     files.sprite = file("sprite");
     files.anim = file("anim");
+    files.cmd = file("cmd");
     if (files.sprite.empty() || files.anim.empty()) {
         // In UTF-8, as the window shows the message: string() could fail on Windows for a name in another script.
         std::u8string name = def.u8string();

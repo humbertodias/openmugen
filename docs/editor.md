@@ -51,7 +51,7 @@ Open a character's `.def` (`File > Open character`, or on the command line). Its
 
 A value that would break the line, such as one with a comma, is refused and the cell goes back. On macOS, `Ctrl` is `Cmd`.
 
-`--action n`, `--tick t`, `--palette n`, `--tab name` (animations, character or states), `--state n` and `--screenshot file.png` open an action at a tick in a palette, or a tab or a statedef, and draw the window to a PNG, then quit, for documentation: `QT_QPA_PLATFORM=offscreen ./build/editor/openmugen-editor data/kfm/kfm.def --action 200 --tick 3 --screenshot shot.png`.
+`--action n`, `--tick t`, `--palette n`, `--tab name` (animations, character, states or commands), `--state n` and `--screenshot file.png` open an action at a tick in a palette, or a tab or a statedef, and draw the window to a PNG, then quit, for documentation: `QT_QPA_PLATFORM=offscreen ./build/editor/openmugen-editor data/kfm/kfm.def --action 200 --tick 3 --screenshot shot.png`.
 
 ## The Character tab
 
@@ -74,8 +74,22 @@ The character's CNS, ST and CMD files, as the game reads them: `cns`, `st`, `st0
 
 A value or key with `;` is refused. Edits share the undo stack with the other tabs, and saving writes the files that changed.
 
+## The Commands tab
+
+The CMD's `[Command]` sections, in the file's order, as the game reads them: the name without its quotes, the keys, and the time and buffer time, the command's own or, in grey, those of the `[Defaults]` before it (15 and 1 without one). The last column says how many steps the game reads, or that the command never fires, for a key it doesn't know.
+
+| Control | What it does |
+|---|---|
+| A cell | Sets the command's `name` (quoted), `command`, `time` or `buffer.time` in place, keeping a comment after it. A time typed into a grey cell becomes the command's own; a cleared one removes it, back to the default |
+| `[Defaults]` fields | The first `[Defaults]`'s `command.time` and `command.buffer.time` |
+| Add command | `[Command]` with `name = "new"` and `command = a`, after the last one |
+| Remove command | The command chosen, with its lines; comments and blank lines after it stay |
+
+A CMD also holds states (`[Statedef -1]`): the States tab shows the same file, and both tabs edit one copy of its text, so neither saves over the other's edits.
+
 ## What it doesn't do yet
 
-- A CMD's commands (`[Command]`), the CNS's `[Data]`, `[Size]`, `[Velocity]` and `[Movement]`, and checking controllers and triggers as they are typed: the States tab edits text.
+- The CNS's `[Data]`, `[Size]`, `[Velocity]` and `[Movement]`, and checking controllers and triggers as they are typed: the States tab edits text.
+- Trying a command on the keyboard, or moving commands: the game tries them in the file's order.
 - The character's other files: SFF and SND, and DEF sections other than `[Info]` and `[Files]` (`[Arcade]`, say).
 - A web build (Qt for WebAssembly).
