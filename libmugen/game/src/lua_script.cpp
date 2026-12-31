@@ -4,6 +4,7 @@
 
 #include <algorithm>
 #include <cctype>
+#include <cmath>
 #include <cstdio>
 #include <lua.hpp>
 #include <stdexcept>
@@ -84,6 +85,19 @@ int call(lua_State* L) {
     }
     if ((name == "_const" || name == "const") && lua_type(L, 2) == LUA_TSTRING) {
         lua_pushnumber(L, fighter.constant(lower(lua_tostring(L, 2))).v);
+        return 1;
+    }
+    if (name == "ifelse") {
+        lua_settop(L, 4);
+        bool yes = lua_isboolean(L, 2) ? lua_toboolean(L, 2) : lua_tonumber(L, 2) != 0;
+        lua_pushvalue(L, yes ? 3 : 4);
+        return 1;
+    }
+    if (name == "floor" || name == "ceil" || name == "abs") {
+        double n = lua_isboolean(L, 2) ? lua_toboolean(L, 2) : lua_tonumber(L, 2);
+        double result = name == "floor" ? std::floor(n) : name == "ceil" ? std::ceil(n) : std::fabs(n);
+        if (name == "abs" && !lua_isinteger(L, 2)) lua_pushnumber(L, result);
+        else lua_pushinteger(L, static_cast<lua_Integer>(result));
         return 1;
     }
     std::replace(name.begin(), name.end(), '_', '.');
