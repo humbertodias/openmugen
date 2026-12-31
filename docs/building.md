@@ -27,6 +27,8 @@ The engine looks for its `data` folder in the current directory first, then next
 ./build/openmugen
 ```
 
+The Windows and macOS packages bring the SDL libraries with them. The Linux packages use the system's SDL2: install it with `sudo apt install libsdl2-2.0-0` or your distribution's package.
+
 Characters with [states written in Lua](lua.md) also need Lua 5.3 or later and `-DOM_LUA=ON` in the first `cmake` command. It is off by default.
 
 No M.U.G.E.N installation or files are needed: the interface, fonts, stage and sounds come with the engine.
