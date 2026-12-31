@@ -186,6 +186,7 @@ void Game::stepExperimental(uint16_t pressed) {
         stage_ = nullptr;
         characters_.clear();
         arenas_.clear();
+        loadScripts();
     }
     if (option_ == 2 && hasGpu && (change || (pressed & confirm))) {
         sound("option info.cursor.move.snd");
@@ -441,7 +442,7 @@ void Game::portrait(Video& video, const Sprite& face, double x, double y, const 
 }
 
 void Game::drawTitle(Video& video) {
-    video.layers(system_.sprites, titleLayers_, 0, ticks_, 0, &system_.animations);
+    video.layers(system_.sprites, dressed(titleLayers_), 0, ticks_, 0, &system_.animations);
     int x = static_cast<int>(system_.number("title info.menu.pos", 0, 159));
     int y = static_cast<int>(system_.number("title info.menu.pos", 1, 158));
     int spacing = static_cast<int>(system_.number("title info.menu.item.spacing", 1, 13));
@@ -469,7 +470,7 @@ void Game::drawTitle(Video& video) {
 }
 
 void Game::drawOptions(Video& video) {
-    video.layers(system_.sprites, system_.layers("optionbg"), 0, ticks_, 0, &system_.animations);
+    video.layers(system_.sprites, dressed(system_.layers("optionbg")), 0, ticks_, 0, &system_.animations);
     if (modsPage_) return drawModsPage(video);
     std::vector<std::array<std::string, 2>> rows;
     if (experimental_) {
@@ -540,7 +541,7 @@ void Game::drawMenuBox(Video& video, const std::string& title, const std::vector
 }
 
 void Game::drawSelect(Video& video) {
-    video.layers(system_.sprites, selectLayers_, 0, ticks_, 0, &system_.animations);
+    video.layers(system_.sprites, dressed(selectLayers_), 0, ticks_, 0, &system_.animations);
     SelectGrid grid = selectGrid(video.width);
     int columns = grid.columns;
     int rows = grid.rows;
@@ -664,7 +665,7 @@ void Game::drawTeam(Video& video, int side, int scale) {
 }
 
 void Game::drawVersus(Video& video) {
-    std::vector<Layer> layers = system_.layers("versusbg");
+    std::vector<Layer> layers = dressed(system_.layers("versusbg"));
     video.layers(system_.sprites, layers, 0, ticks_, 0, &system_.animations);
     int scale = video.height / 240;
     for (int p = 0; p < 2; ++p) {

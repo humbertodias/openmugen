@@ -148,7 +148,7 @@ void Game::endTyping(bool keep) {
 }
 
 void Game::drawEditor(Video& video) {
-    video.layers(system_.sprites, system_.layers("optionbg"), 0, ticks_, 0, &system_.animations);
+    video.layers(system_.sprites, dressed(system_.layers("optionbg")), 0, ticks_, 0, &system_.animations);
     std::vector<std::array<std::string, 2>> rows;
     std::string hint = editorNote_.empty() ? "" : tr(editorNote_);
     const int cursor = option_;

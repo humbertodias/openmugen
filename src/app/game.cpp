@@ -31,6 +31,7 @@ Game::Game(Settings s) : settings(std::move(s)) {
         if (!std::filesystem::exists(fight)) fight = settings.mugen / "data" / "fight.def";
     }
     fight_.load(fight);
+    loadScripts();
     titleLayers_ = system_.layers("titlebg");
     selectLayers_ = system_.layers("selectbg");
     std::filesystem::path folder = system.parent_path();
@@ -175,6 +176,7 @@ void Game::beginFight(bool intro, bool nextTurn) {
         if (teams_[side].life[0] > 0) match_->fighter(side).life = teams_[side].life[0];
         if (Fighter* p = match_->partner(side); p && teams_[side].life[1] > 0) p->life = teams_[side].life[1];
     }
+    loadScripts();
     screen_ = Screen::Fight;
     ticks_ = 0;
 }
@@ -478,6 +480,7 @@ void Game::draw(Video& video, bool boxes) {
     bool fighting = screen_ == Screen::Fight;
     int wide = fighting ? canvasHeight() * stage_->screenWidth / 240 : canvasWidth();
     video.resize(wide, canvasHeight(), fighting && settings.hdMod ? detailFor(*match_, *stage_) : 1);
+    runScripts(video);
     switch (screen_) {
         case Screen::Title: drawTitle(video); break;
         case Screen::Story: drawStory(video); break;
@@ -485,15 +488,19 @@ void Game::draw(Video& video, bool boxes) {
         case Screen::Editor: drawEditor(video); break;
         case Screen::Select: drawSelect(video); break;
         case Screen::Versus: drawVersus(video); break;
-        case Screen::Fight:
+        case Screen::Fight: {
+            const std::vector<Layer> background = dressed(stage_->layers);
             video.beginScene(match_->zoom, stage_->screenWidth);
-            drawScene(video, *match_, *stage_, &fight_, ticks_, boxes, &particles_);
+            drawScene(video, *match_, *stage_, &fight_, ticks_, boxes, &particles_, &background);
             video.endScene();
             video.shift((video.width - canvasWidth()) / 2);  // the HUD stays centred
             rounds_->draw(video);
+            overlay(video, fight_);
             video.shift(0);
             return;
+        }
     }
+    overlay(video, system_);
     if (pending_) video.fade((leaving_ + 1.0) / std::max(1, fadeTime("fadeout")));
     else if (ticks_ < fadeTime("fadein")) video.fade(1.0 - ticks_ / static_cast<double>(fadeTime("fadein")));
 }
