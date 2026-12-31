@@ -366,6 +366,27 @@ private:
     void runState(int number, bool frozen);
     bool triggered(const Controller& controller);
     void execute(const Controller& controller);
+    // The controllers too long for a line or two in execute's switch, one per type or per related types.
+    void playSound(const Controller& c);
+    void stopOrPanSound(const Controller& c);
+    void setStateType(const Controller& c);
+    void setVars(const Controller& c);
+    void setVarRandom(const Controller& c);
+    void setVarRange(const Controller& c);
+    void bindTarget(const Controller& c);
+    void setTargetVelocity(const Controller& c);
+    void bindToTarget(const Controller& c);
+    void bindToParentOrRoot(const Controller& c);
+    void setPalFx(const Controller& c);
+    void startAfterImage(const Controller& c);
+    void explod(const Controller& c);
+    void addProjectile(const Controller& c);
+    void addHelper(const Controller& c);
+    void setReversal(const Controller& c);
+    void setHitOverride(const Controller& c);
+    void makeDust(const Controller& c);
+    bool has(const Controller& c, const char* key) const;
+    int integer(const Controller& c, const char* key, int fallback);
     void startHitDef(const Controller& controller);
     HitDef readHitDef(const Controller& controller);
     double number(const Controller& controller, const std::string& key, size_t index, double fallback);
