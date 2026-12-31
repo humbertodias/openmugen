@@ -13,6 +13,8 @@
 #include <mugen/document/air.hpp>
 #include <mugen/document/commands.hpp>
 #include <mugen/document/ini.hpp>
+#include <mugen/document/stage.hpp>
+#include <mugen/game/stage.hpp>
 #include <mugen/document/states.hpp>
 #include <mugen/formats/formats.hpp>
 #include <mugen/formats/text.hpp>
@@ -678,4 +680,39 @@ OM_TEST(commands_documents) {
     check(throws([&] { doc.set(1, "time", "3"); }) && throws([&] { doc.set(header, "command", "a; b"); }) &&
               throws([&] { doc.removeCommand(0); }) && doc.text() == text,
           "commands documents refuse edits on other lines, and values with ';', changing nothing");
+}
+
+OM_TEST(stage_documents) {
+    int files = 0;
+    bool kept = true, same = true;
+    for (const char* folder : {"data", "tests"})
+        for (const auto& item : std::filesystem::recursive_directory_iterator(folder)) {
+            if (!item.is_regular_file() || om::lower(item.path().extension().string()) != ".def") continue;
+            const om::StageDocument doc = om::StageDocument::load(item.path());
+            if (!doc.isStage()) continue;
+            ++files;
+            kept = kept && doc.text() == om::readFile(item.path());
+            om::Stage stage;
+            stage.load(item.path());
+            same = same && doc.layers().size() == stage.layers.size();
+        }
+    check(files >= 1 && kept, "stage documents give back every stage byte for byte");
+    check(same, "stage documents find the layers Stage::load reads");
+
+    const std::string text =
+        "[StageInfo]\nzoffset = 200\n\n[BG a]\nspriteno = 0, 0 ; sky\n\n[BG a]\ntype = dummy\n\n"
+        "[bg b]\ntype = Parallax\n";
+    om::StageDocument doc = om::StageDocument::parse(text);
+    auto layers = doc.layers();
+    check(layers.size() == 2 && layers[0].name == "a" && layers[1].name == "b" && layers[1].type == "parallax",
+          "stage documents leave out the layers the engine skips");
+    doc.set(layers[0].line, "spriteno", "1, 2");
+    check(doc.ini().lines()[layers[0].line + 1].text == "spriteno = 1, 2 ; sky",
+          "stage documents change a value only, keeping its comment");
+    size_t added = doc.set(layers[0].line, "start", "0, 5");
+    check(added == layers[0].line + 2 && doc.ini().lines()[added].text == "start = 0, 5",
+          "stage documents add an entry after the layer's last one");
+    doc.ini().remove(added);
+    doc.set(layers[0].line, "spriteno", "0, 0");
+    check(doc.text() == text, "stage documents give back the file after the edits are undone by hand");
 }
