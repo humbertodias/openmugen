@@ -23,6 +23,7 @@ public:
 
     // The states it has a function for, each with its statedef_N table as CNS text (empty without one).
     const std::map<int, std::map<std::string, std::string>>& states() const { return states_; }
+    bool replacesCns() const { return sourcy_; }
     // Calls the state's function for fighter. Returns the Lua error, or an empty string.
     std::string run(int state, Fighter& fighter);
 
