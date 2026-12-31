@@ -25,6 +25,7 @@ add_library(om_core STATIC
     src/formats.cpp
     src/expr.cpp
     src/command.cpp
+    src/controllers.cpp
     src/character.cpp
     src/fighter.cpp
     src/match.cpp
@@ -101,7 +102,7 @@ target_link_libraries(om_tests PRIVATE om_core)
 set(OM_TEST_AREAS
     random expressions commands palfx screenpack options png
     kfm_files kfm_moves juggle palm hd_characters
-    controllers explods helpers projectiles targets ai simul
+    controllers controllers_known explods helpers projectiles targets ai simul
     stage_layers zoom hd_stages
     storyboards music)
 if(OM_LUA)

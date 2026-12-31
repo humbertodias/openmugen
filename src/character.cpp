@@ -6,6 +6,7 @@
 
 #include <iterator>
 
+#include "controllers.hpp"
 #ifdef OM_LUA
 #include "lua_script.hpp"
 #endif
@@ -103,7 +104,9 @@ void Character::loadStates(const std::filesystem::path& path) {
                 c.params.emplace(e.first, makeParam(e.second));
             }
         }
-        if (!c.type.empty()) states[current].controllers.push_back(std::move(c));
+        if (c.type.empty()) continue;
+        if (!knownController(c.type)) problems.insert("controller " + c.type);
+        states[current].controllers.push_back(std::move(c));
     }
 }
 

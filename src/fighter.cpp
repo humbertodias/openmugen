@@ -15,7 +15,12 @@
 
 namespace om {
 
-Fighter::Fighter(const Character& c, Events& e) : character(c), events(e) { reset(0, 1); }
+Fighter::Fighter(const Character& c, Events& e) : character(c), events(e) {
+    // Controllers the engine doesn't run are known from the CNS: list them before their states run.
+    for (const std::string& problem : character.problems)
+        if (problem.rfind("controller ", 0) == 0) unsupported.insert(problem);
+    reset(0, 1);
+}
 
 void Fighter::reset(double startX, int startFacing) {
     x = startX;
