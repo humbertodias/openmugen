@@ -80,7 +80,8 @@ jobs:
           retention-days: 7
 
   deploy:
-    # GitHub Pages: the game at the site's root, the editor in editor/ (its page as editor/index.html).
+    # GitHub Pages: a front page (web/home.html), the game in game/ and the editor in editor/ (its page as
+    # editor/index.html).
     if: startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch'
     needs: [ web, editor-web ]
     runs-on: ubuntu-latest
@@ -91,15 +92,17 @@ jobs:
       - uses: actions/download-artifact@v8
         with:
           name: game-web
-          path: site
+          path: site/game
 
       - uses: actions/download-artifact@v8
         with:
           name: editor-web
           path: site/editor
 
-      - name: Name the editor's page
-        run: mv site/editor/openmugen-editor.html site/editor/index.html
+      - name: Front page
+        run: |
+          mv site/editor/openmugen-editor.html site/editor/index.html
+          cp web/home.html site/index.html
 
       - name: Deploy 🚀
         uses: JamesIves/github-pages-deploy-action@v4

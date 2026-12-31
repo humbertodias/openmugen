@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<!-- SPDX-License-Identifier: MIT -->
+<!-- The GitHub Pages site's front page: the game is in game/, the character and stage editor in editor/. -->
+<html lang="en">
+<head>
+	<title>OpenMugen</title>
+	<meta charset="utf-8">
+	<meta name="description" content="OpenMugen, a free 2D fighting game engine inspired by M.U.G.E.N: play it in the browser, or edit characters">
+	<meta name="viewport" content="width=device-width, initial-scale=1.0">
+	<style>
+	body {
+		color: #ccc;
+		font-family: monospace;
+		font-size: 16px;
+		line-height: 1.5;
+		background-color: black;
+		margin: 0;
+		min-height: 100vh;
+		display: flex;
+		align-items: center;
+		justify-content: center;
+	}
+	main {
+		max-width: 40rem;
+		padding: 2rem 1.5rem;
+	}
+	h1 {
+		color: #fff;
+		font-size: 2.5rem;
+		margin: 0 0 0.5rem;
+	}
+	p {
+		margin: 0 0 1.5rem;
+	}
+	a {
+		color: #867ae0;
+		text-decoration: none;
+	}
+	a:hover, a:focus-visible {
+		text-decoration: underline;
+	}
+	.choices {
+		display: grid;
+		gap: 1rem;
+		margin-bottom: 2rem;
+	}
+	.choice {
+		display: block;
+		padding: 1rem 1.25rem;
+		border: 2px solid #333;
+		border-radius: 6px;
+		color: #ccc;
+	}
+	.choice:hover, .choice:focus-visible {
+		border-color: #867ae0;
+		text-decoration: none;
+	}
+	.choice strong {
+		display: block;
+		color: #fff;
+		font-size: 1.25rem;
+		margin-bottom: 0.25rem;
+	}
+	.choice.main {
+		border-color: #867ae0;
+	}
+	.choice.main strong {
+		font-size: 1.5rem;
+	}
+	footer {
+		color: #888;
+	}
+	</style>
+</head>
+<body>
+	<main>
+		<h1>OpenMugen</h1>
+		<p>A free 2D fighting game engine inspired by M.U.G.E.N.</p>
+		<div class="choices">
+			<a class="choice main" href="game/">
+				<strong>▶ Play in the browser</strong>
+				The game, running in your browser: nothing to install.
+			</a>
+			<a class="choice" href="editor/">
+				<strong>Character editor</strong>
+				Animations, collision boxes, states, commands and constants. It opens Kung Fu Man; open your own
+				character's folder, and saving downloads the files that changed.
+			</a>
+		</div>
+		<footer>
+			<a href="https://github.com/humbertodias/openmugen/releases/latest">Download</a> for Linux, macOS and Windows
+			· <a href="https://github.com/humbertodias/openmugen">Source on GitHub</a>
+		</footer>
+	</main>
+</body>
+</html>
