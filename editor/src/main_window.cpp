@@ -31,8 +31,10 @@
 #include <algorithm>
 #include <stdexcept>
 
+#include "commands_page.hpp"
 #include "preview.hpp"
 #include "states_page.hpp"
+#include "text_files.hpp"
 
 #include <mugen/formats/text.hpp>
 
@@ -177,10 +179,17 @@ void MainWindow::buildUi() {
     tabs_ = new QTabWidget;
     tabs_->addTab(main, tr("Animations"));
     tabs_->addTab(buildCharacterPage(), tr("Character"));
-    states_ = new StatesPage(&undo_);
+    sources_ = new TextFiles;
+    sources_->setParent(this);
+    states_ = new StatesPage(sources_, &undo_);
     connect(states_, &StatesPage::message, this, [this](const QString& text) { statusBar()->showMessage(text, 6000); });
     connect(states_, &StatesPage::edited, this, [this] { tabs_->setCurrentWidget(states_); });
     tabs_->addTab(states_, tr("States"));
+    commands_ = new CommandsPage(sources_, &undo_);
+    connect(commands_, &CommandsPage::message, this,
+            [this](const QString& text) { statusBar()->showMessage(text, 6000); });
+    connect(commands_, &CommandsPage::edited, this, [this] { tabs_->setCurrentWidget(commands_); });
+    tabs_->addTab(commands_, tr("Commands"));
     setCentralWidget(tabs_);
     resize(1100, 760);
 }
@@ -201,7 +210,7 @@ bool MainWindow::openCharacter(const QString& def) {
         else sprites.selectPalette(files.palette);
         AirDocument air = AirDocument::load(files.anim);
         // Last: it reads all its files before showing any, so a failure leaves the character shown as it was.
-        states_->open(stateFiles(pathOf(def), doc));
+        sources_->open(stateFiles(pathOf(def), doc));
         files_ = files;
         sprites_ = std::move(sprites);
         air_ = std::move(air);
@@ -217,6 +226,8 @@ bool MainWindow::openCharacter(const QString& def) {
     box_.reset();
     fillPalettes();
     fillCharacter();
+    states_->open();
+    commands_->open(files_.cmd.empty() ? -1 : sources_->find(files_.cmd));
     refresh();
     if (!actions_.empty()) actionList_->setCurrentRow(0);
     statusBar()->showMessage(textOf(files_.anim));
@@ -238,7 +249,7 @@ bool MainWindow::save() {
             savedDef_ = def_.text();
         }
         QString error;
-        if (!states_->save(error)) throw std::runtime_error(error.toStdString());
+        if (!sources_->save(error)) throw std::runtime_error(error.toStdString());
     } catch (const std::exception& e) {
         QMessageBox::warning(this, tr("Save"), e.what());
         return false;
@@ -761,7 +772,7 @@ void MainWindow::showState(int number) {
 }
 
 void MainWindow::showTab(const QString& name) {
-    tabs_->setCurrentIndex(name == "character" ? 1 : name == "states" ? 2 : 0);
+    tabs_->setCurrentIndex(name == "character" ? 1 : name == "states" ? 2 : name == "commands" ? 3 : 0);
 }
 
 }
