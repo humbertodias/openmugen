@@ -35,12 +35,13 @@ jobs:
           ref: ${{ env.TAG }}
 
       - name: Install dependencies (Linux)
+        # Ubuntu 24.04 has no SDL3: CMake builds it from source into the game, with the headers this installs.
         if: runner.os == 'Linux'
-        run: sudo apt update -y && sudo apt install -y cmake g++ libsdl2-dev
+        run: tools/linux_deps.sh
 
       - name: Install dependencies (macOS)
         if: runner.os == 'macOS'
-        run: brew install sdl2
+        run: brew install sdl3
 
       - name: Build and test
         run: |
@@ -49,8 +50,10 @@ jobs:
           ctest --test-dir build --output-on-failure
 
       - name: Package (Linux)
+        # SDL is built into the game; it opens the system's X11 or Wayland and sound libraries when it starts.
         if: runner.os == 'Linux'
         run: |
+          tools/check_linux_sdl.sh
           package=openmugen-$TAG-${{ matrix.name }}
           mkdir -p $package
           cp build/openmugen LICENSE README.md CREDITS.md $package/
@@ -58,7 +61,7 @@ jobs:
           tar -czf $package.tar.gz $package
 
       - name: Package (macOS)
-        # The SDL libraries go next to the executable; it also starts the packaged game.
+        # The SDL library goes next to the executable; it also starts the packaged game.
         if: runner.os == 'macOS'
         timeout-minutes: 10
         run: tools/package_macos.sh $TAG
@@ -79,7 +82,7 @@ jobs:
         with:
           ref: ${{ env.TAG }}
 
-      - name: Install MSYS2 and SDL2
+      - name: Install MSYS2 and SDL3
         uses: msys2/setup-msys2@v2
         with:
           msystem: UCRT64
@@ -88,7 +91,7 @@ jobs:
             mingw-w64-ucrt-x86_64-gcc
             mingw-w64-ucrt-x86_64-cmake
             mingw-w64-ucrt-x86_64-ninja
-            mingw-w64-ucrt-x86_64-SDL2
+            mingw-w64-ucrt-x86_64-sdl3
             zip
 
       - name: Build and test

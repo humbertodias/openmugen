@@ -39,7 +39,7 @@ TheVixcho leads the C++20 engine, written from scratch to stay close to the clas
 | Audio clips | Kenney, independent.nu | CC0, see [audio credits](audio/CREDITS.md) |
 | Music, in `data/sound` | tomcat, wipics and CaliDerium on OpenGameArt | CC0, see [music credits](data/sound/CREDITS.md) |
 | Fonts | Press Start 2P, Anton and Kaushan Script authors | SIL OFL 1.1, see [font credits](fonts/CREDITS.md) |
-| SDL2 | SDL authors | zlib |
+| SDL3 | SDL authors | zlib |
 | Lua, optional (`-DOM_LUA=ON`) | Lua team, PUC-Rio | MIT |
 | Naming of the [Lua states](docs/lua.md), after Sourcy | [Mike](https://github.com/mikedottech/sourcy) | MIT, no code included |
 | dr_mp3 and stb_vorbis, in `third_party` | David Reid (after minimp3 by lieff), Sean Barrett | Public domain, MIT-0 or MIT, see [third-party code](third_party/README.md) |

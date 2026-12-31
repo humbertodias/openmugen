@@ -19,11 +19,32 @@ if(OM_FUZZ)
 endif()
 
 if(EMSCRIPTEN)
-    # Web build: SDL2 comes from the Emscripten ports and exceptions use native Wasm exceptions.
-    set(OM_WEB_FLAGS -sUSE_SDL=2 -fwasm-exceptions)
+    # Web build: SDL3 comes from the Emscripten ports and exceptions use native Wasm exceptions.
+    set(OM_WEB_FLAGS -sUSE_SDL=3 -fwasm-exceptions)
     set(OM_MAIN src/platform/main_web.cpp)
 else()
-    find_package(SDL2 REQUIRED)
+    # The system's SDL3 if there is one. Otherwise (Ubuntu 24.04 has none) CMake downloads this release and builds
+    # it into the game, statically; on Linux, see docs/building.md for the packages it needs to open a window.
+    find_package(SDL3 3.2 CONFIG QUIET)
+    if(NOT SDL3_FOUND)
+        set(OM_SDL_VERSION 3.4.22)
+        message(STATUS "SDL3 not found: building SDL ${OM_SDL_VERSION} from source")
+        if(POLICY CMP0135)
+            cmake_policy(SET CMP0135 NEW)
+        endif()
+        include(FetchContent)
+        FetchContent_Declare(SDL3
+            URL https://github.com/libsdl-org/SDL/releases/download/release-${OM_SDL_VERSION}/SDL3-${OM_SDL_VERSION}.tar.gz
+            URL_HASH SHA256=60311d7eb782ba4db8dcf29c01c25e04071973a464a31dd96016dcdbe3ec9427)
+        set(SDL_SHARED OFF CACHE BOOL "")
+        set(SDL_STATIC ON CACHE BOOL "")
+        set(SDL_TEST_LIBRARY OFF CACHE BOOL "")
+        # SDL's warnings are not ours to fix: -DCMAKE_COMPILE_WARNING_AS_ERROR=ON applies to our code only.
+        set(om_warning_as_error ${CMAKE_COMPILE_WARNING_AS_ERROR})
+        set(CMAKE_COMPILE_WARNING_AS_ERROR OFF)
+        FetchContent_MakeAvailable(SDL3)
+        set(CMAKE_COMPILE_WARNING_AS_ERROR ${om_warning_as_error})
+    endif()
     set(OM_MAIN src/platform/main.cpp)
 endif()
 
@@ -72,8 +93,8 @@ add_executable(openmugen
     src/ui/debug.cpp
     src/platform/input.cpp
     src/ui/test_player.cpp)
-# Keep our own main: otherwise SDL.h renames it to SDL_main on Windows and SDL2main must provide
-# the entry point, which not every SDL2 package ships. startApp calls SDL_SetMainReady instead.
+# Keep our own main: app.cpp includes SDL_main.h for SDL_SetMainReady, which without this would rename main to
+# SDL_main. startApp calls SDL_SetMainReady instead.
 target_compile_definitions(openmugen PRIVATE SDL_MAIN_HANDLED)
 target_include_directories(openmugen PRIVATE src/platform)
 if(EMSCRIPTEN)
@@ -85,11 +106,8 @@ if(EMSCRIPTEN)
         --preload-file ${CMAKE_CURRENT_SOURCE_DIR}/data@/data)
     add_custom_command(TARGET openmugen POST_BUILD
         COMMAND ${CMAKE_COMMAND} -E copy ${CMAKE_CURRENT_SOURCE_DIR}/web/index.html $<TARGET_FILE_DIR:openmugen>/index.html)
-elseif(TARGET SDL2::SDL2)
-    target_link_libraries(openmugen PRIVATE om_core SDL2::SDL2)
 else()
-    target_include_directories(openmugen PRIVATE ${SDL2_INCLUDE_DIRS})
-    target_link_libraries(openmugen PRIVATE om_core ${SDL2_LIBRARIES})
+    target_link_libraries(openmugen PRIVATE om_core SDL3::SDL3)
 endif()
 
 if(EMSCRIPTEN)

@@ -23,15 +23,6 @@ ucrt_dlls() { ldd "$@" | sed -n 's/.*=> \(\/ucrt64\/bin\/[^ ]*\.dll\).*/\1/p'; }
 dlls=$(ucrt_dlls "$build/openmugen.exe")
 cp $dlls "$package/"
 
-# MSYS2's SDL2 is sdl2-compat: it loads SDL3.dll when the game starts instead of linking to it, so ldd
-# doesn't list it (#63).
-if grep -qa 'SDL3\.dll' "$package/SDL2.dll"; then
-    cp /ucrt64/bin/SDL3.dll "$package/"
-    for dll in $(ucrt_dlls /ucrt64/bin/SDL3.dll); do
-        cp -n "$dll" "$package/"
-    done
-fi
-
 zip -qr "$package.zip" "$package"
 
 # Start the packaged game with a PATH that has only Windows' own folders, as on a player's computer: a DLL

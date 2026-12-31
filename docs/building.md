@@ -5,11 +5,15 @@
 
 ## Desktop
 
-### Requirements (Ubuntu/Debian)
+### Requirements
 
-```bash
-sudo apt install cmake g++ libsdl2-dev
-```
+CMake, a C++20 compiler and SDL 3.2 or later. Without SDL3 on the system, CMake downloads SDL 3.4.22 the first time and builds it into the game.
+
+| System | Install |
+| --- | --- |
+| Ubuntu/Debian | `tools/linux_deps.sh`: the compiler, CMake and the headers SDL is built with, for its X11, Wayland, sound and gamepad support. Ubuntu 24.04 has no SDL3 package; from 25.04, `libsdl3-dev` also works |
+| macOS | `brew install cmake sdl3` |
+| Windows (MSYS2 UCRT64) | `pacman -S mingw-w64-ucrt-x86_64-gcc mingw-w64-ucrt-x86_64-cmake mingw-w64-ucrt-x86_64-ninja mingw-w64-ucrt-x86_64-sdl3` |
 
 ### Build Instructions
 
@@ -27,7 +31,7 @@ The engine looks for its `data` folder in the current directory first, then next
 ./build/openmugen
 ```
 
-The Windows and macOS packages bring the SDL libraries with them. The Linux packages use the system's SDL2: install it with `sudo apt install libsdl2-2.0-0` or your distribution's package.
+The Windows and macOS packages bring the SDL library with them. In the Linux packages SDL is built into the game: nothing needs to be installed, and it uses the system's X11 or Wayland and sound libraries.
 
 Characters with [states written in Lua](lua.md) also need Lua 5.3 or later and `-DOM_LUA=ON` in the first `cmake` command. It is off by default.
 
@@ -62,7 +66,7 @@ The Options screen saves difficulty, time, rounds, volume, roster size and keybo
 
 ## Web
 
-The engine also runs in the browser through [Emscripten](https://emscripten.org). The `data` folder is bundled into `index.data`, and touch screens get on-screen controls for player 1.
+The engine also runs in the browser through [Emscripten](https://emscripten.org), with its SDL3 port. The `data` folder is bundled into `index.data`, and touch screens get on-screen controls for player 1.
 
 ```bash
 source /path/to/emsdk/emsdk_env.sh

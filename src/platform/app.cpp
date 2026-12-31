@@ -2,6 +2,9 @@
 
 #include "app.hpp"
 
+// For SDL_SetMainReady only: SDL_MAIN_HANDLED keeps SDL_main.h from renaming our main.
+#include <SDL3/SDL_main.h>
+
 #include <cstdio>
 #include <cstdlib>
 #include <iostream>
@@ -21,10 +24,7 @@ namespace {
 std::filesystem::path installFolder() {
     if (std::filesystem::exists("data")) return {};
     std::filesystem::path folder;
-    if (char* base = SDL_GetBasePath()) {
-        folder = base;
-        SDL_free(base);
-    }
+    if (const char* base = SDL_GetBasePath()) folder = base;  // SDL keeps it: not to be freed
     if (!folder.empty() && std::filesystem::exists(folder / "data")) return folder;
     return {};
 }
@@ -85,7 +85,7 @@ App::App(const Options& options, std::unique_ptr<Game> game)
 }
 
 App::~App() {
-    for (SDL_GameController* c : pads_) SDL_GameControllerClose(c);
+    for (SDL_Gamepad* c : pads_) SDL_CloseGamepad(c);
 }
 
 bool App::frame() {
@@ -93,19 +93,20 @@ bool App::frame() {
     Uint64 started = SDL_GetPerformanceCounter();
     SDL_Event e;
     while (SDL_PollEvent(&e)) {
-        if (e.type == SDL_QUIT) running_ = false;
-        if (e.type == SDL_CONTROLLERDEVICEADDED)
-            if (SDL_GameController* c = SDL_GameControllerOpen(e.cdevice.which)) pads_.push_back(c);
-        if (e.type == SDL_CONTROLLERDEVICEREMOVED) {
-            SDL_GameController* gone = SDL_GameControllerFromInstanceID(e.cdevice.which);
+        if (e.type == SDL_EVENT_QUIT) running_ = false;
+        // Pads already connected when SDL starts are reported as added too.
+        if (e.type == SDL_EVENT_GAMEPAD_ADDED)
+            if (SDL_Gamepad* c = SDL_OpenGamepad(e.gdevice.which)) pads_.push_back(c);
+        if (e.type == SDL_EVENT_GAMEPAD_REMOVED) {
+            SDL_Gamepad* gone = SDL_GetGamepadFromID(e.gdevice.which);
             std::erase(pads_, gone);
-            if (gone) SDL_GameControllerClose(gone);
+            if (gone) SDL_CloseGamepad(gone);
         }
-        if (e.type == SDL_KEYDOWN && !e.key.repeat && game.bindingKey()) {
-            if (e.key.keysym.scancode == SDL_SCANCODE_ESCAPE) game.back();
-            else game.bindKey(SDL_GetScancodeName(e.key.keysym.scancode));
-        } else if (e.type == SDL_KEYDOWN && !e.key.repeat) {
-            switch (e.key.keysym.scancode) {
+        if (e.type == SDL_EVENT_KEY_DOWN && !e.key.repeat && game.bindingKey()) {
+            if (e.key.scancode == SDL_SCANCODE_ESCAPE) game.back();
+            else game.bindKey(SDL_GetScancodeName(e.key.scancode));
+        } else if (e.type == SDL_EVENT_KEY_DOWN && !e.key.repeat) {
+            switch (e.key.scancode) {
                 case SDL_SCANCODE_ESCAPE:
                     if (test_) running_ = false;
                     else game.back();
@@ -203,12 +204,12 @@ std::unique_ptr<App> startApp(const Options& options) {
     if (!options.p1.empty()) game->fightNow(options.p1, options.p2, options.stage);
 
     if (options.headless) {
-        SDL_setenv("SDL_VIDEODRIVER", "dummy", 1);
-        SDL_setenv("SDL_AUDIODRIVER", "dummy", 1);
+        SDL_SetHint(SDL_HINT_VIDEO_DRIVER, "dummy");
+        SDL_SetHint(SDL_HINT_AUDIO_DRIVER, "dummy");
     }
     SDL_SetMainReady();  // main is our own (SDL_MAIN_HANDLED), so tell SDL it is set up
-    if (SDL_Init(SDL_INIT_VIDEO | SDL_INIT_AUDIO | SDL_INIT_GAMECONTROLLER) != 0)
-        throw std::runtime_error(SDL_GetError());
+    // SDL3 returns true on success, where SDL2 returned 0.
+    if (!SDL_Init(SDL_INIT_VIDEO | SDL_INIT_AUDIO | SDL_INIT_GAMEPAD)) throw std::runtime_error(SDL_GetError());
     return std::make_unique<App>(options, std::move(game));
 }
 

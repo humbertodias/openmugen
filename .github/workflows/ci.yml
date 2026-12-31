@@ -18,12 +18,16 @@ jobs:
       - uses: actions/checkout@v7
 
       - name: Install dependencies
-        run: sudo apt update -y && sudo apt install -y cmake g++ libsdl2-dev
+        # Ubuntu 24.04 has no SDL3: CMake builds it from source, with the headers this installs.
+        run: tools/linux_deps.sh
 
       - name: Build
         run: |
           cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DCMAKE_COMPILE_WARNING_AS_ERROR=ON
           cmake --build build -j
+
+      - name: Check SDL's backends
+        run: tools/check_linux_sdl.sh
 
       - name: Test
         run: ctest --test-dir build --output-on-failure
@@ -41,7 +45,8 @@ jobs:
       - uses: actions/checkout@v7
 
       - name: Install dependencies
-        run: sudo apt update -y && sudo apt install -y cmake g++ libsdl2-dev
+        # Ubuntu 24.04 has no SDL3: CMake builds it from source, with the headers this installs.
+        run: tools/linux_deps.sh
 
       - name: Build
         run: |
@@ -61,7 +66,7 @@ jobs:
       - uses: actions/checkout@v7
 
       - name: Install dependencies
-        run: brew install sdl2
+        run: brew install sdl3
 
       - name: Build
         run: |
@@ -93,7 +98,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      - name: Install MSYS2 and SDL2
+      - name: Install MSYS2 and SDL3
         uses: msys2/setup-msys2@v2
         with:
           msystem: UCRT64
@@ -102,7 +107,7 @@ jobs:
             mingw-w64-ucrt-x86_64-gcc
             mingw-w64-ucrt-x86_64-cmake
             mingw-w64-ucrt-x86_64-ninja
-            mingw-w64-ucrt-x86_64-SDL2
+            mingw-w64-ucrt-x86_64-sdl3
             zip
 
       - name: Build

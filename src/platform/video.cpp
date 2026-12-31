@@ -28,15 +28,14 @@ const std::map<char, const char*> glyphs = {
 }
 
 Video::Video(bool headless, bool fullscreen) {
-    Uint32 windowFlags = headless ? SDL_WINDOW_HIDDEN : SDL_WINDOW_RESIZABLE;
-    if (fullscreen) windowFlags |= SDL_WINDOW_FULLSCREEN_DESKTOP;
-    window_ = SDL_CreateWindow("OpenMugen", SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED, width * 3, height * 3,
-                               windowFlags);
+    // A fullscreen window without a display mode set covers the desktop, at its resolution.
+    SDL_WindowFlags windowFlags = headless ? SDL_WINDOW_HIDDEN : SDL_WINDOW_RESIZABLE;
+    if (fullscreen) windowFlags |= SDL_WINDOW_FULLSCREEN;
+    window_ = SDL_CreateWindow("OpenMugen", width * 3, height * 3, windowFlags);
     if (!window_) throw std::runtime_error(SDL_GetError());
-    renderer_ = SDL_CreateRenderer(window_, -1, headless ? SDL_RENDERER_SOFTWARE : SDL_RENDERER_ACCELERATED);
-    if (!renderer_) renderer_ = SDL_CreateRenderer(window_, -1, SDL_RENDERER_SOFTWARE);
+    renderer_ = SDL_CreateRenderer(window_, headless ? SDL_SOFTWARE_RENDERER : nullptr);
+    if (!renderer_) renderer_ = SDL_CreateRenderer(window_, SDL_SOFTWARE_RENDERER);
     if (!renderer_) throw std::runtime_error(SDL_GetError());
-    SDL_SetHint(SDL_HINT_RENDER_SCALE_QUALITY, "0");
     width = height = 0;
     resize(320, 240);
 }
@@ -56,15 +55,15 @@ void Video::resize(int w, int h, int detail) {
     screen_ = SDL_CreateTexture(renderer_, SDL_PIXELFORMAT_ARGB8888, SDL_TEXTUREACCESS_STREAMING, width * detail_,
                                 height * detail_);
     if (!screen_) throw std::runtime_error(SDL_GetError());
+    SDL_SetTextureScaleMode(screen_, SDL_SCALEMODE_NEAREST);  // SDL3 scales textures smoothly unless told
     pixels_.assign(static_cast<size_t>(width * detail_) * height * detail_, 0xFF000000u);
     clip(nullptr);
-    if (!(SDL_GetWindowFlags(window_) & SDL_WINDOW_FULLSCREEN_DESKTOP) && width > 640)
+    if (!(SDL_GetWindowFlags(window_) & SDL_WINDOW_FULLSCREEN) && width > 640)
         SDL_SetWindowSize(window_, width, height);
 }
 
 void Video::toggleFullscreen() {
-    bool full = SDL_GetWindowFlags(window_) & SDL_WINDOW_FULLSCREEN_DESKTOP;
-    SDL_SetWindowFullscreen(window_, full ? 0 : SDL_WINDOW_FULLSCREEN_DESKTOP);
+    SDL_SetWindowFullscreen(window_, !(SDL_GetWindowFlags(window_) & SDL_WINDOW_FULLSCREEN));
 }
 
 void Video::shift(int x) {
@@ -78,7 +77,7 @@ void Video::clip(const SDL_Rect* area) {
     clip_ = all;
     if (!area) return;
     SDL_Rect pixels{(area->x + shift_) * detail_, area->y * detail_, area->w * detail_, area->h * detail_};
-    if (!SDL_IntersectRect(&pixels, &all, &clip_)) clip_ = {0, 0, 0, 0};
+    if (!SDL_GetRectIntersection(&pixels, &all, &clip_)) clip_ = {0, 0, 0, 0};
 }
 
 void Video::plot(int x, int y, uint32_t color, int alpha, Blend blend) {
@@ -435,20 +434,22 @@ void Video::present() {
     SDL_RenderClear(renderer_);
     int w = 0;
     int h = 0;
-    SDL_GetRendererOutputSize(renderer_, &w, &h);
+    SDL_GetCurrentRenderOutputSize(renderer_, &w, &h);
     double scale = std::min(w / static_cast<double>(width), h / static_cast<double>(height));
-    SDL_Rect dst{static_cast<int>((w - width * scale) / 2), static_cast<int>((h - height * scale) / 2),
-                 static_cast<int>(width * scale), static_cast<int>(height * scale)};
-    SDL_RenderCopy(renderer_, screen_, nullptr, &dst);
+    // Whole pixels, as SDL2 drew it.
+    auto whole = [](double v) { return static_cast<float>(static_cast<int>(v)); };
+    SDL_FRect dst{whole((w - width * scale) / 2), whole((h - height * scale) / 2), whole(width * scale),
+                  whole(height * scale)};
+    SDL_RenderTexture(renderer_, screen_, nullptr, &dst);
     SDL_RenderPresent(renderer_);
 }
 
 void Video::screenshot(const std::string& path) {
-    SDL_Surface* surface = SDL_CreateRGBSurfaceWithFormatFrom(pixels_.data(), width * detail_, height * detail_, 32,
-                                                              width * detail_ * 4, SDL_PIXELFORMAT_ARGB8888);
+    SDL_Surface* surface = SDL_CreateSurfaceFrom(width * detail_, height * detail_, SDL_PIXELFORMAT_ARGB8888,
+                                                 pixels_.data(), width * detail_ * 4);
     if (!surface) return;
     SDL_SaveBMP(surface, path.c_str());
-    SDL_FreeSurface(surface);
+    SDL_DestroySurface(surface);
 }
 
 }

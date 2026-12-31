@@ -7,7 +7,7 @@
 
 # 🥋 OpenMugen
 
-**OpenMugen** is a free and open-source 2D fighting game engine inspired by the classic **M.U.G.E.N**, built with **SDL2**.  
+**OpenMugen** is a free and open-source 2D fighting game engine inspired by the classic **M.U.G.E.N**, built with **SDL3**.  
 Its main goal is to offer a **simple**, **extensible**, and **cross-platform** foundation for creating customizable fighting games.
 
 Engine recomp written from scratch in **C++20**, that reads M.U.G.E.N file formats.

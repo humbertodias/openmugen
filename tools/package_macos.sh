@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: MIT
 
-# Packages the macOS build, made with Homebrew's SDL2, as openmugen-<version>-macos-<arch>.tar.gz, with the
-# SDL libraries next to the executable, then checks that the packaged game starts with only those.
+# Packages the macOS build, made with Homebrew's SDL3, as openmugen-<version>-macos-<arch>.tar.gz, with the
+# SDL library next to the executable, then checks that the packaged game starts with only that one.
 #
 #   tools/package_macos.sh <version> [build folder, build by default]
 
@@ -54,12 +54,6 @@ relink() {
 
 relink "$package/openmugen"
 
-# Homebrew's SDL2 is sdl2-compat: it opens libSDL3.dylib when the game starts instead of linking to it, so
-# otool doesn't list it. It looks next to itself first (#63 was the same on Windows).
-if grep -qa 'libSDL3\.dylib' "$package"/libSDL2*.dylib; then
-    add_library "$(brew --prefix sdl3)/lib/libSDL3.dylib" libSDL3.dylib
-fi
-
 # Changing a file breaks its signature, and Apple silicon won't run it unsigned: sign again, ad hoc.
 for file in "$package"/*.dylib "$package/openmugen"; do
     codesign --force --sign - "$file" 2>/dev/null
@@ -76,7 +70,7 @@ done
 
 tar -czf "$package.tar.gz" "$package"
 
-# Start the packaged game, listing the libraries it loads: it must run, with both SDL libraries from the package.
+# Start the packaged game, listing the libraries it loads: it must run, with SDL from the package.
 here=$(cd "$package" && pwd -P)
 libraries=$(mktemp)
 if ! (cd "$package" && DYLD_PRINT_LIBRARIES=1 SDL_VIDEODRIVER=dummy SDL_AUDIODRIVER=dummy \
