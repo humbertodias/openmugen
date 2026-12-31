@@ -582,6 +582,9 @@ Value Fighter::trigger(const std::string& name, const std::vector<Value>& args) 
         if (name == "p2stateno") return Value::of(opponent->stateNo);
         if (name == "p2life") return Value::of(opponent->life);
     }
+    if (name == "lifemax") return Value::of(static_cast<int>(character.constant("data.life", 1000)));
+    if (name == "numtarget") return Value::of(target != nullptr);
+    if (name == "teamside") return Value::of(side + 1);
     if (name == "numenemy") return Value::of(static_cast<int>(teamPlayers(true).size()));
     if (name == "numpartner") return Value::of(static_cast<int>(teamPlayers(false).size()));
     if (name.rfind("gethitvar.", 0) == 0) {
