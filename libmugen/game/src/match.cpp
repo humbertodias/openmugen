@@ -136,6 +136,7 @@ void Match::chooseOpponents() {
 
 void Match::step(uint16_t firstKeys, uint16_t secondKeys) {
     events.sounds.clear();
+    hits.clear();
     if (events.shakeTime > 0) --events.shakeTime;
     events.allPalFx.tick();
     events.bgPalFx.tick();
@@ -433,6 +434,7 @@ void Match::hurt(Fighter& a, const HitDef& h, double fromX, double fromY, int fr
     int sparkSide = fromFacing;
     sparks.push_back({d.x - sparkSide * d.widthFront() + h.sparkX * sparkSide, fromY + h.sparkY, 0, guarded,
                       guarded ? h.guardSpark : h.spark, sparkSide});
+    hits.push_back({sparks.back().x, sparks.back().y, damage, guarded, a.side + 1});
     int group = guarded ? h.guardSoundGroup : h.hitSoundGroup;
     int number = guarded ? h.guardSoundNumber : h.hitSoundNumber;
     bool own = guarded ? h.guardSoundOwn : h.hitSoundOwn;
