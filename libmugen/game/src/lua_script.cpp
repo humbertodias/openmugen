@@ -81,14 +81,51 @@ void pushValue(lua_State* L, const std::string& name, const Value& value) {
     }
 }
 
+Fighter* targetOf(lua_State* L) {
+    Fighter* self = *static_cast<Fighter**>(lua_getextraspace(L));
+    if (lua_isnil(L, lua_upvalueindex(2))) return self;
+    Value argument = Value::of(static_cast<int>(lua_tointeger(L, lua_upvalueindex(3))));
+    const Value* given = lua_isnil(L, lua_upvalueindex(3)) ? nullptr : &argument;
+    return dynamic_cast<Fighter*>(self->redirect(lua_tostring(L, lua_upvalueindex(2)), given));
+}
+
+int member(lua_State* L);
+
+void pushSelf(lua_State* L) {
+    int top = lua_gettop(L);
+    lua_newtable(L);
+    lua_newtable(L);
+    lua_pushvalue(L, top - 1);
+    lua_pushvalue(L, top);
+    lua_pushcclosure(L, member, 2);
+    lua_setfield(L, -2, "__index");
+    lua_setmetatable(L, -2);
+    lua_replace(L, top - 1);
+    lua_settop(L, top - 1);
+}
+
 // self:name{...} is the controller of that name, self:name(...) the trigger. The name is the upvalue.
 int call(lua_State* L) {
-    Fighter& fighter = **static_cast<Fighter**>(lua_getextraspace(L));
     std::string name = lower(lua_tostring(L, lua_upvalueindex(1)));
+    Fighter* target = targetOf(L);
     if (lua_istable(L, 2)) {
-        fighter.scriptController(name, fields(L, 2));
+        if (target && lua_isnil(L, lua_upvalueindex(2))) target->scriptController(name, fields(L, 2));
         return 0;
     }
+    for (const char* other : {"parent", "root", "target", "partner", "enemy", "enemynear", "helper", "playerid"}) {
+        if (name != std::string("get") + other) continue;
+        lua_Integer argument = lua_tointeger(L, 2);
+        lua_pushstring(L, other);
+        if (lua_gettop(L) > 2) lua_pushinteger(L, argument);
+        else lua_pushnil(L);
+        pushSelf(L);
+        return 1;
+    }
+    if (!target) {
+        lua_pushinteger(L, 0);
+        return 1;
+    }
+    Fighter& fighter = *target;
     if (name == "command") {
         const char* command = lua_tostring(L, 2);
         lua_pushboolean(L, command && fighter.command(command));
@@ -131,7 +168,9 @@ int call(lua_State* L) {
 
 int member(lua_State* L) {
     lua_settop(L, 2);
-    lua_pushcclosure(L, call, 1);  // the name
+    lua_pushvalue(L, lua_upvalueindex(1));
+    lua_pushvalue(L, lua_upvalueindex(2));
+    lua_pushcclosure(L, call, 3);
     return 1;
 }
 
@@ -155,11 +194,9 @@ LuaScript::LuaScript(const std::filesystem::path& path) {
         lua_setglobal(lua_, name);
     }
     // self: every member is made when asked for.
-    lua_newtable(lua_);
-    lua_newtable(lua_);
-    lua_pushcfunction(lua_, member);
-    lua_setfield(lua_, -2, "__index");
-    lua_setmetatable(lua_, -2);
+    lua_pushnil(lua_);
+    lua_pushnil(lua_);
+    pushSelf(lua_);
     lua_setfield(lua_, LUA_REGISTRYINDEX, "om.self");
 
     lua_sethook(lua_, stopRunaway, LUA_MASKCOUNT, instructionLimit);
