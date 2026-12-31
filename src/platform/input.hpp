@@ -2,7 +2,7 @@
 
 #pragma once
 
-#include <SDL.h>
+#include <SDL3/SDL.h>
 
 #include <cstdint>
 #include <string>
@@ -20,7 +20,7 @@ struct Keys {
 uint16_t readKeyboard(int player, const KeyNames& names);
 // The key bound to an action: the configured name, or the default one.
 std::string keyLabel(int player, size_t action, const KeyNames& names);
-uint16_t readPad(SDL_GameController* pad);
+uint16_t readPad(SDL_Gamepad* pad);
 std::vector<uint16_t> parseScript(const std::string& script);
 
 }

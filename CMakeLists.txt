@@ -19,11 +19,59 @@ if(OM_FUZZ)
 endif()
 
 if(EMSCRIPTEN)
-    # Web build: SDL2 comes from the Emscripten ports and exceptions use native Wasm exceptions.
-    set(OM_WEB_FLAGS -sUSE_SDL=2 -fwasm-exceptions)
+    # Web build: SDL3 comes from the Emscripten ports and exceptions use native Wasm exceptions.
+    set(OM_WEB_FLAGS -sUSE_SDL=3 -fwasm-exceptions)
     set(OM_MAIN src/platform/main_web.cpp)
 else()
-    find_package(SDL2 REQUIRED)
+    # A portable build is the one the packages ship: SDL built into the game, and on Windows the MinGW runtime too,
+    # so it needs nothing the player's system doesn't have. See tools/package.cmake.
+    option(OM_PORTABLE "Build SDL into the game, and on Windows the C++ runtime, as the packages need" OFF)
+    # Otherwise the system's SDL3 if there is one. Without one (Ubuntu 24.04 has none) CMake downloads this release
+    # and builds it into the game, statically; on Linux, see docs/building.md for the packages it needs.
+    if(NOT OM_PORTABLE)
+        find_package(SDL3 3.2 CONFIG QUIET)
+    endif()
+    if(NOT SDL3_FOUND)
+        set(OM_SDL_VERSION 3.4.22)
+        message(STATUS "Building SDL ${OM_SDL_VERSION} from source into the game")
+        if(POLICY CMP0135)
+            cmake_policy(SET CMP0135 NEW)
+        endif()
+        include(FetchContent)
+        FetchContent_Declare(SDL3
+            URL https://github.com/libsdl-org/SDL/releases/download/release-${OM_SDL_VERSION}/SDL3-${OM_SDL_VERSION}.tar.gz
+            URL_HASH SHA256=60311d7eb782ba4db8dcf29c01c25e04071973a464a31dd96016dcdbe3ec9427)
+        set(SDL_SHARED OFF CACHE BOOL "")
+        set(SDL_STATIC ON CACHE BOOL "")
+        set(SDL_TEST_LIBRARY OFF CACHE BOOL "")
+        # SDL's warnings are not ours to fix: -DCMAKE_COMPILE_WARNING_AS_ERROR=ON applies to our code only.
+        set(om_warning_as_error ${CMAKE_COMPILE_WARNING_AS_ERROR})
+        set(CMAKE_COMPILE_WARNING_AS_ERROR OFF)
+        FetchContent_MakeAvailable(SDL3)
+        set(CMAKE_COMPILE_WARNING_AS_ERROR ${om_warning_as_error})
+        # SDL leaves out, without failing, a Linux backend whose headers are missing (tools/linux_deps.sh installs
+        # them): the game would then open no window or play no sound. Fatal for a portable build, which players get.
+        if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
+            # SDL writes its build configuration here while configuring, and in SDL_build_config.h once generated.
+            file(READ ${sdl3_BINARY_DIR}/CMakeFiles/SDL_build_config.h.intermediate om_sdl_config)
+            set(om_sdl_missing "")
+            foreach(backend VIDEO_DRIVER_X11 VIDEO_DRIVER_WAYLAND AUDIO_DRIVER_ALSA AUDIO_DRIVER_PULSEAUDIO
+                            AUDIO_DRIVER_PIPEWIRE JOYSTICK_LINUX)
+                if(NOT om_sdl_config MATCHES "#define SDL_${backend} 1")
+                    list(APPEND om_sdl_missing ${backend})
+                endif()
+            endforeach()
+            if(om_sdl_missing)
+                if(OM_PORTABLE)
+                    set(om_level FATAL_ERROR)
+                else()
+                    set(om_level WARNING)
+                endif()
+                message(${om_level} "SDL was built without ${om_sdl_missing}: run tools/linux_deps.sh, then delete "
+                                    "the build folder and configure again")
+            endif()
+        endif()
+    endif()
     set(OM_MAIN src/platform/main.cpp)
 endif()
 
@@ -72,8 +120,8 @@ add_executable(openmugen
     src/ui/debug.cpp
     src/platform/input.cpp
     src/ui/test_player.cpp)
-# Keep our own main: otherwise SDL.h renames it to SDL_main on Windows and SDL2main must provide
-# the entry point, which not every SDL2 package ships. startApp calls SDL_SetMainReady instead.
+# Keep our own main: app.cpp includes SDL_main.h for SDL_SetMainReady, which without this would rename main to
+# SDL_main. startApp calls SDL_SetMainReady instead.
 target_compile_definitions(openmugen PRIVATE SDL_MAIN_HANDLED)
 target_include_directories(openmugen PRIVATE src/platform)
 if(EMSCRIPTEN)
@@ -85,16 +133,44 @@ if(EMSCRIPTEN)
         --preload-file ${CMAKE_CURRENT_SOURCE_DIR}/data@/data)
     add_custom_command(TARGET openmugen POST_BUILD
         COMMAND ${CMAKE_COMMAND} -E copy ${CMAKE_CURRENT_SOURCE_DIR}/web/index.html $<TARGET_FILE_DIR:openmugen>/index.html)
-elseif(TARGET SDL2::SDL2)
-    target_link_libraries(openmugen PRIVATE om_core SDL2::SDL2)
 else()
-    target_include_directories(openmugen PRIVATE ${SDL2_INCLUDE_DIRS})
-    target_link_libraries(openmugen PRIVATE om_core ${SDL2_LIBRARIES})
+    target_link_libraries(openmugen PRIVATE om_core SDL3::SDL3)
 endif()
 
 if(EMSCRIPTEN)
     return()
 endif()
+
+if(OM_PORTABLE AND MINGW)
+    target_link_options(openmugen PRIVATE -static)  # libstdc++, libgcc and winpthread in the executable
+endif()
+
+# The package: the game, its data and the notices in one folder, the layout it looks for its data in.
+# cpack (tools/package.cmake) names it openmugen-<OM_PACKAGE_VERSION>-<system>-<arch>.
+install(TARGETS openmugen RUNTIME DESTINATION .)
+install(DIRECTORY data DESTINATION .)
+install(FILES LICENSE README.md CREDITS.md DESTINATION .)
+set(OM_PACKAGE_VERSION dev CACHE STRING "Version in the package's name, such as v1.2.0")
+if(WIN32)
+    set(om_system windows)
+    set(CPACK_GENERATOR ZIP)
+elseif(APPLE)
+    set(om_system macos)
+    set(CPACK_GENERATOR TGZ)
+else()
+    string(TOLOWER ${CMAKE_SYSTEM_NAME} om_system)
+    set(CPACK_GENERATOR TGZ)
+endif()
+string(TOLOWER "${CMAKE_SYSTEM_PROCESSOR}" om_arch)
+if(om_arch MATCHES "^(amd64|x64)$")
+    set(om_arch x86_64)
+elseif(om_arch STREQUAL "aarch64")
+    set(om_arch arm64)
+endif()
+set(CPACK_PACKAGE_NAME openmugen)
+set(CPACK_PACKAGE_FILE_NAME openmugen-${OM_PACKAGE_VERSION}-${om_system}-${om_arch})
+set(CPACK_VERBATIM_VARIABLES ON)
+include(CPack)
 
 # Unit tests, one ctest per area (engine_<area>, see tests/harness.hpp). A new OM_TEST area goes in this list:
 # engine_areas fails when the list and the code disagree.

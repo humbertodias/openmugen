@@ -5,11 +5,15 @@
 
 ## Desktop
 
-### Requirements (Ubuntu/Debian)
+### Requirements
 
-```bash
-sudo apt install cmake g++ libsdl2-dev
-```
+CMake, a C++20 compiler and SDL 3.2 or later. Without SDL3 on the system, CMake downloads SDL 3.4.22 the first time and builds it into the game.
+
+| System | Install |
+| --- | --- |
+| Ubuntu/Debian | `tools/linux_deps.sh`: the compiler, CMake and the headers SDL is built with, for its X11, Wayland, sound and gamepad support. Ubuntu 24.04 has no SDL3 package; from 25.04, `libsdl3-dev` also works |
+| macOS | `brew install cmake sdl3` |
+| Windows (MSYS2 UCRT64) | `pacman -S mingw-w64-ucrt-x86_64-gcc mingw-w64-ucrt-x86_64-cmake mingw-w64-ucrt-x86_64-ninja mingw-w64-ucrt-x86_64-sdl3` |
 
 ### Build Instructions
 
@@ -27,7 +31,21 @@ The engine looks for its `data` folder in the current directory first, then next
 ./build/openmugen
 ```
 
-The Windows and macOS packages bring the SDL libraries with them. The Linux packages use the system's SDL2: install it with `sudo apt install libsdl2-2.0-0` or your distribution's package.
+The release packages need nothing installed: SDL is built into the game, and on Windows the C++ runtime too. On Linux it uses the system's X11 or Wayland and sound libraries.
+
+### Packages
+
+The release packages are portable builds packaged by CPack. To make one, as the release and CI do:
+
+```bash
+cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DOM_PORTABLE=ON -DOM_PACKAGE_VERSION=v1.2.0
+cmake --build build
+cmake -DBUILD=build -P tools/package.cmake
+```
+
+`-DOM_PORTABLE=ON` builds SDL from source into the game even when the system has SDL3, and on Windows links the MinGW runtime statically. On Linux it also fails to configure when SDL would be built without its X11, Wayland, sound or gamepad backends; without it, that is a warning.
+
+`tools/package.cmake` makes `build/package/openmugen-<version>-<system>-<arch>.tar.gz` (`.zip` on Windows), unpacks it apart, checks that the game links only to the system's own libraries and starts it from the package's folder, with only Windows' own folders in `PATH` on Windows.
 
 Characters with [states written in Lua](lua.md) also need Lua 5.3 or later and `-DOM_LUA=ON` in the first `cmake` command. It is off by default.
 
@@ -62,7 +80,7 @@ The Options screen saves difficulty, time, rounds, volume, roster size and keybo
 
 ## Web
 
-The engine also runs in the browser through [Emscripten](https://emscripten.org). The `data` folder is bundled into `index.data`, and touch screens get on-screen controls for player 1.
+The engine also runs in the browser through [Emscripten](https://emscripten.org), with its SDL3 port. The `data` folder is bundled into `index.data`, and touch screens get on-screen controls for player 1.
 
 ```bash
 source /path/to/emsdk/emsdk_env.sh

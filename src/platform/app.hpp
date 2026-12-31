@@ -2,7 +2,7 @@
 
 #pragma once
 
-#include <SDL.h>
+#include <SDL3/SDL.h>
 
 #include <cstdint>
 #include <memory>
@@ -67,7 +67,7 @@ private:
     Audio audio_;
     MusicCue music_;  // what the game last asked for, playing unless it could not be read
     void updateMusic(const MusicCue& wanted);
-    std::vector<SDL_GameController*> pads_;
+    std::vector<SDL_Gamepad*> pads_;
     std::vector<uint16_t> script_;
     bool running_ = true;
     bool paused_ = false;

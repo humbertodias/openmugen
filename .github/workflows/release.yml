@@ -35,38 +35,26 @@ jobs:
           ref: ${{ env.TAG }}
 
       - name: Install dependencies (Linux)
+        # Ubuntu 24.04 has no SDL3: CMake builds it from source into the game, with the headers this installs.
         if: runner.os == 'Linux'
-        run: sudo apt update -y && sudo apt install -y cmake g++ libsdl2-dev
-
-      - name: Install dependencies (macOS)
-        if: runner.os == 'macOS'
-        run: brew install sdl2
+        run: tools/linux_deps.sh
 
       - name: Build and test
+        # Portable: SDL is built into the game, which on Linux opens the system's X11 or Wayland and sound libraries.
         run: |
-          cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+          cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DOM_PORTABLE=ON -DOM_PACKAGE_VERSION=$TAG
           cmake --build build -j
           ctest --test-dir build --output-on-failure
 
-      - name: Package (Linux)
-        if: runner.os == 'Linux'
-        run: |
-          package=openmugen-$TAG-${{ matrix.name }}
-          mkdir -p $package
-          cp build/openmugen LICENSE README.md CREDITS.md $package/
-          cp -R data $package/
-          tar -czf $package.tar.gz $package
-
-      - name: Package (macOS)
-        # The SDL libraries go next to the executable; it also starts the packaged game.
-        if: runner.os == 'macOS'
+      - name: Package
+        # CPack packages it; the package must link only to the system's libraries and start.
         timeout-minutes: 10
-        run: tools/package_macos.sh $TAG
+        run: cmake -DBUILD=build -P tools/package.cmake
 
       - uses: actions/upload-artifact@v7
         with:
           name: openmugen-${{ matrix.name }}
-          path: openmugen-*.tar.gz
+          path: build/package/openmugen-*.tar.gz
 
   windows:
     name: windows-x86_64
@@ -79,7 +67,7 @@ jobs:
         with:
           ref: ${{ env.TAG }}
 
-      - name: Install MSYS2 and SDL2
+      - name: Install MSYS2
         uses: msys2/setup-msys2@v2
         with:
           msystem: UCRT64
@@ -88,24 +76,23 @@ jobs:
             mingw-w64-ucrt-x86_64-gcc
             mingw-w64-ucrt-x86_64-cmake
             mingw-w64-ucrt-x86_64-ninja
-            mingw-w64-ucrt-x86_64-SDL2
-            zip
 
       - name: Build and test
+        # Portable: SDL and the MinGW runtime are built into the executable.
         run: |
-          cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
+          cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DOM_PORTABLE=ON -DOM_PACKAGE_VERSION=$TAG
           cmake --build build -j
           ctest --test-dir build --output-on-failure
 
       - name: Package
         # Also starts the packaged game: a hung start (an error dialog) fails the job instead of blocking it.
         timeout-minutes: 10
-        run: tools/package_windows.sh $TAG
+        run: cmake -DBUILD=build -P tools/package.cmake
 
       - uses: actions/upload-artifact@v7
         with:
           name: openmugen-windows-x86_64
-          path: openmugen-*.zip
+          path: build/package/openmugen-*.zip
 
   release:
     needs: [ unix, windows ]

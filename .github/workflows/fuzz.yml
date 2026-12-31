@@ -23,7 +23,7 @@ jobs:
       - uses: actions/checkout@v7
 
       - name: Install dependencies
-        run: sudo apt update -y && sudo apt install -y cmake clang libsdl2-dev
+        run: sudo apt update -y && sudo apt install -y cmake clang
 
       - name: Fuzz
         run: tools/fuzz.sh ${{ inputs.seconds || '120' }}

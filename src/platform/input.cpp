@@ -28,7 +28,7 @@ const std::vector<Binding> secondKeys = {
     {SDL_SCANCODE_KP_3, KeyC},      {SDL_SCANCODE_KP_ENTER, KeyStart}};
 
 uint16_t keyboardFrom(const std::vector<Binding>& bindings) {
-    const Uint8* state = SDL_GetKeyboardState(nullptr);
+    const bool* state = SDL_GetKeyboardState(nullptr);
     uint16_t keys = 0;
     for (const Binding& b : bindings)
         if (state[b.code]) keys |= b.key;
@@ -37,25 +37,26 @@ uint16_t keyboardFrom(const std::vector<Binding>& bindings) {
 
 }
 
-uint16_t readPad(SDL_GameController* c) {
+// Buttons by position, as SDL2 named them after the Xbox pad: south A, east B, west X, north Y.
+uint16_t readPad(SDL_Gamepad* c) {
     if (!c) return 0;
     uint16_t keys = 0;
-    auto button = [&](SDL_GameControllerButton b, uint16_t key) {
-        if (SDL_GameControllerGetButton(c, b)) keys |= key;
+    auto button = [&](SDL_GamepadButton b, uint16_t key) {
+        if (SDL_GetGamepadButton(c, b)) keys |= key;
     };
-    button(SDL_CONTROLLER_BUTTON_DPAD_UP, KeyUp);
-    button(SDL_CONTROLLER_BUTTON_DPAD_DOWN, KeyDown);
-    button(SDL_CONTROLLER_BUTTON_DPAD_LEFT, KeyLeft);
-    button(SDL_CONTROLLER_BUTTON_DPAD_RIGHT, KeyRight);
-    button(SDL_CONTROLLER_BUTTON_X, KeyX);
-    button(SDL_CONTROLLER_BUTTON_Y, KeyY);
-    button(SDL_CONTROLLER_BUTTON_LEFTSHOULDER, KeyZ);
-    button(SDL_CONTROLLER_BUTTON_A, KeyA);
-    button(SDL_CONTROLLER_BUTTON_B, KeyB);
-    button(SDL_CONTROLLER_BUTTON_RIGHTSHOULDER, KeyC);
-    button(SDL_CONTROLLER_BUTTON_START, KeyStart);
-    int x = SDL_GameControllerGetAxis(c, SDL_CONTROLLER_AXIS_LEFTX);
-    int y = SDL_GameControllerGetAxis(c, SDL_CONTROLLER_AXIS_LEFTY);
+    button(SDL_GAMEPAD_BUTTON_DPAD_UP, KeyUp);
+    button(SDL_GAMEPAD_BUTTON_DPAD_DOWN, KeyDown);
+    button(SDL_GAMEPAD_BUTTON_DPAD_LEFT, KeyLeft);
+    button(SDL_GAMEPAD_BUTTON_DPAD_RIGHT, KeyRight);
+    button(SDL_GAMEPAD_BUTTON_WEST, KeyX);
+    button(SDL_GAMEPAD_BUTTON_NORTH, KeyY);
+    button(SDL_GAMEPAD_BUTTON_LEFT_SHOULDER, KeyZ);
+    button(SDL_GAMEPAD_BUTTON_SOUTH, KeyA);
+    button(SDL_GAMEPAD_BUTTON_EAST, KeyB);
+    button(SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER, KeyC);
+    button(SDL_GAMEPAD_BUTTON_START, KeyStart);
+    int x = SDL_GetGamepadAxis(c, SDL_GAMEPAD_AXIS_LEFTX);
+    int y = SDL_GetGamepadAxis(c, SDL_GAMEPAD_AXIS_LEFTY);
     if (x < -16000) keys |= KeyLeft;
     if (x > 16000) keys |= KeyRight;
     if (y < -16000) keys |= KeyUp;

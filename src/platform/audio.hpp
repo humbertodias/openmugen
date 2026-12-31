@@ -2,7 +2,7 @@
 
 #pragma once
 
-#include <SDL.h>
+#include <SDL3/SDL.h>
 
 #include <atomic>
 #include <map>
@@ -39,11 +39,13 @@ private:
         double volume;
     };
 
-    static void mix(void* user, Uint8* stream, int length);
+    // SDL asks for more audio on its own thread, with the stream locked; mix fills out with count samples.
+    static void SDLCALL request(void* user, SDL_AudioStream* stream, int additional, int total);
+    void mix(int16_t* out, size_t count);
     const std::vector<int16_t>* decode(const Sound& sound);
 
-    SDL_AudioDeviceID device_ = 0;
-    SDL_AudioSpec spec_{};
+    SDL_AudioStream* stream_ = nullptr;  // 16-bit stereo at 44100 Hz, on the default output
+    std::vector<int16_t> mixed_;
     std::map<std::tuple<const SoundFile*, int, int>, std::vector<int16_t>> cache_;
     std::vector<Voice> voices_;
     std::shared_ptr<const Music> music_;
