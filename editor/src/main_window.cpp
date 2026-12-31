@@ -557,8 +557,15 @@ void MainWindow::addAction(int number) {
             statusBar()->showMessage(tr("Action %1 is already there").arg(number), 6000);
             return;
         }
+    // In number order: before the first action with a higher number, otherwise at the end.
+    std::optional<size_t> before;
+    for (const auto& action : actions_)
+        if (action.number > number) {
+            before = action.line;
+            break;
+        }
     edit(tr("Add action"), [&](AirDocument& doc) {
-        size_t line = doc.addAction(number);
+        size_t line = doc.addAction(number, before);
         doc.addElement(line, "0,0, 0,0, -1");
     });
     for (int i = static_cast<int>(actions_.size()) - 1; i >= 0; --i)

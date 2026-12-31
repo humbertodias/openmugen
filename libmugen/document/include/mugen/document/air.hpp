@@ -57,11 +57,13 @@ public:
     // would split or end the field: , ; " ( ) [ ] or a line end.
     void setField(size_t line, size_t field, std::string_view text);
 
-    // Adds [Begin Action number] at the end of the file, after a blank line. Returns its line.
-    size_t addAction(int number);
+    // Adds [Begin Action number] at the end of the file, after a blank line, or before the action whose header is
+    // on line before: above the comments right over its header, which belong to it, and followed by a blank line.
+    // Returns its line. Throws std::invalid_argument when before isn't an action's header.
+    size_t addAction(int number, std::optional<size_t> before = std::nullopt);
     // Removes an action's [Begin Action n] and its lines, up to its last element or other text: comments and blank
     // lines after it stay, as they usually belong to the next action, but two blank lines in a row, or one at the
-    // end of the file, become none and one, so that adding an action and removing it gives back the file.
+    // start or end of the file, become one and none, so that adding an action and removing it gives back the file.
     void removeAction(size_t line);
     // Adds an element (such as "0,0, 0,0, 5") after the action's last element or other text. Returns its line.
     size_t addElement(size_t actionLine, std::string_view text);

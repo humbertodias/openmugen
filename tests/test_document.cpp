@@ -151,6 +151,7 @@ OM_TEST(air_documents) {
     bool same = true;
     bool blocks = true;
     bool moves = true;
+    bool inserts = true;
     int swapped = 0, refusedMoves = 0;
     for (const char* folder : {"data", "tests"})
         for (const auto& item : std::filesystem::recursive_directory_iterator(folder)) {
@@ -183,6 +184,22 @@ OM_TEST(air_documents) {
                                     item.path().generic_string().c_str(), action.number, e);
                     }
                 }
+            // A new action before each one: the others read the same, and removing it gives back the file.
+            const auto read = doc.animations();
+            for (const auto& action : doc.actions()) {
+                om::AirDocument added = doc;
+                size_t line = added.addAction(987654321, action.line);
+                added.addElement(line, "0,0, 0,0, -1");
+                auto now = added.animations();
+                bool fine = line < action.line + 2 && now.erase(987654321) == 1 && now == read &&
+                            added.action(action.number)->line > line;
+                added.removeAction(line);
+                if (!fine || added.text() != doc.text()) {
+                    inserts = false;
+                    std::printf("     added otherwise before: %s action %d\n", item.path().generic_string().c_str(),
+                                action.number);
+                }
+            }
             if (doc.animations() != om::loadAnimations(item.path())) {
                 same = false;
                 std::printf("     read otherwise: %s\n", item.path().generic_string().c_str());
@@ -194,6 +211,19 @@ OM_TEST(air_documents) {
     check(moves && swapped > 100,
           "air documents swap elements with their own boxes as the engine reads them, or refuse and change nothing");
     std::printf("     %d swaps, %d refused\n", swapped, refusedMoves);
+    check(inserts, "air documents add an action before each one, leaving the others as they were read");
+    {
+        const std::string text = "; Characters\n\n; Walk\n; forwards\n[Begin Action 20]\n20,0, 0,0, 1\n";
+        om::AirDocument doc = om::AirDocument::parse(text);
+        size_t line = doc.addAction(5, 4);
+        doc.addElement(line, "5,0, 0,0, 1");
+        check(line == 2 && doc.text() ==
+                               "; Characters\n\n[Begin Action 5]\n5,0, 0,0, 1\n\n; Walk\n; forwards\n"
+                               "[Begin Action 20]\n20,0, 0,0, 1\n",
+              "air documents add an action above the comments over the next one's header");
+        check(throws([&] { doc.addAction(6, 3); }) && throws([&] { doc.addAction(6, 99); }),
+              "air documents refuse to add an action before a line that isn't an action's header");
+    }
 
     {
         const std::string text =
