@@ -27,7 +27,7 @@ int whole(lua_State* L, int table, const char* key, int fallback) {
     return static_cast<int>(number(L, table, key, fallback));
 }
 
-int channel(lua_State* L, const char* key) { return std::clamp(whole(L, 1, key, 255), 0, 255); }
+int channel(lua_State* L, const char* key, int fallback) { return std::clamp(whole(L, 1, key, fallback), 0, 255); }
 
 SceneOutput& outputOf(lua_State* L) { return *static_cast<SceneOutput*>(lua_touserdata(L, lua_upvalueindex(1))); }
 
@@ -68,7 +68,7 @@ int text(lua_State* L) {
     t.y = whole(L, 1, "y", 0);
     t.align = std::clamp(whole(L, 1, "align", 0), -1, 1);
     t.font = whole(L, 1, "font", 0);
-    t.color = {channel(L, "r"), channel(L, "g"), channel(L, "b")};
+    t.color = {channel(L, "r", 255), channel(L, "g", 255), channel(L, "b", 255)};
     output.texts.push_back(t);
     return 0;
 }
@@ -77,8 +77,11 @@ int box(lua_State* L) {
     luaL_checktype(L, 1, LUA_TTABLE);
     SceneOutput& output = outputOf(L);
     if (output.boxes.size() >= drawLimit) return 0;
-    output.boxes.push_back({whole(L, 1, "x", 0), whole(L, 1, "y", 0), whole(L, 1, "w", 0), whole(L, 1, "h", 0),
-                            {channel(L, "r"), channel(L, "g"), channel(L, "b"), channel(L, "a")}});
+    output.boxes.push_back({whole(L, 1, "x", 0),
+                            whole(L, 1, "y", 0),
+                            whole(L, 1, "w", 0),
+                            whole(L, 1, "h", 0),
+                            {channel(L, "r", 0), channel(L, "g", 0), channel(L, "b", 0), channel(L, "a", 255)}});
     return 0;
 }
 
