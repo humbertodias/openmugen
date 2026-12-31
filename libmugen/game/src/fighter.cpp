@@ -258,7 +258,8 @@ void Fighter::runState(int number, bool frozen) {
         scriptState_ = number;
         stateChanged_ = false;
         std::string error = character.script->run(number, *this);
-        if (!error.empty()) unsupported.insert("lua: " + error);
+        if (!error.empty() && unsupported.insert("lua: " + error).second)
+            std::fprintf(stderr, "lua: %s: %s\n", character.name.c_str(), error.c_str());
     }
 #endif
 }

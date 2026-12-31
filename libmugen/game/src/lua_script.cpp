@@ -375,7 +375,7 @@ void LuaScript::load(const std::string& source, const std::string& name) {
 
 void LuaScript::exec(const std::string& source, const std::string& name) {
     lua_sethook(lua_, stopRunaway, LUA_MASKCOUNT, instructionLimit);
-    if (luaL_loadbufferx(lua_, source.data(), source.size(), name.c_str(), "t") == LUA_OK &&
+    if (luaL_loadbufferx(lua_, source.data(), source.size(), ("@" + name).c_str(), "t") == LUA_OK &&
         lua_pcall(lua_, 0, 0, 0) == LUA_OK)
         return;
     throw std::runtime_error(lua_tostring(lua_, -1) ? lua_tostring(lua_, -1) : "error");
