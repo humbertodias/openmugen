@@ -21,6 +21,7 @@ constexpr int fullRow = saveRow + 1;
 constexpr int backRow = fullRow + 1;
 constexpr int listed = 11;
 
+#ifndef __EMSCRIPTEN__
 std::filesystem::path editorProgram() {
 #ifdef _WIN32
     const std::string name = "openmugen-editor.exe";
@@ -32,6 +33,22 @@ std::filesystem::path editorProgram() {
     for (const std::filesystem::path& found : {folder / name, folder / "editor" / name})
         if (std::filesystem::exists(found)) return found;
     return {};
+}
+#endif
+
+bool startEditor([[maybe_unused]] const std::filesystem::path& def) {
+#ifndef __EMSCRIPTEN__
+    const std::filesystem::path program = editorProgram();
+    if (program.empty()) return false;
+    const std::string path = program.string();
+    const std::string file = def.string();
+    const char* arguments[] = {path.c_str(), file.c_str(), nullptr};
+    if (SDL_Process* process = SDL_CreateProcess(arguments, false)) {
+        SDL_DestroyProcess(process);
+        return true;
+    }
+#endif
+    return false;
 }
 
 }
@@ -110,13 +127,8 @@ void Game::stepEditor(uint16_t pressed) {
             editorNote_ = "Could not save";
         }
     } else if (option_ == fullRow) {
-        const std::filesystem::path program = editorProgram();
-        const std::string path = program.string();
-        const std::string def = sheet_->def.string();
-        const char* arguments[] = {path.c_str(), def.c_str(), nullptr};
-        SDL_Process* process = program.empty() ? nullptr : SDL_CreateProcess(arguments, false);
-        editorNote_ = process ? "Opened the full editor" : "Full editor not found. Build with -DOM_EDITOR=ON";
-        if (process) SDL_DestroyProcess(process);
+        editorNote_ =
+            startEditor(sheet_->def) ? "Opened the full editor" : "Full editor not found. Build with -DOM_EDITOR=ON";
     } else {
         closeEditor();
     }
