@@ -33,9 +33,13 @@ struct Options {
     bool fullscreen = false;
     bool boxes = false;
     bool debug = false;
+    std::vector<std::string> check;  // --check: characters to load and report on, "all" for the roster
 };
 
 Options parseOptions(int argc, char** argv);
+// openmugen --check: loads the characters as the game would and prints what each one uses that the engine
+// doesn't run. Returns the exit status: 0 when every one loaded without problems. Needs no window or audio.
+int runCheck(const Options& options);
 
 // The game and its window, audio and input: one frame() call runs one frame.
 // Each platform's main decides how frames are scheduled.

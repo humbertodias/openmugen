@@ -4,6 +4,8 @@
 
 #include "game.hpp"
 
+#include <ostream>
+
 #include "text.hpp"
 
 namespace om {
@@ -46,6 +48,45 @@ void Game::scan() {
                 if (file.path().extension() == ".def") addStage(file.path());
     }
     if (roster_.empty()) throw std::runtime_error("no characters found");
+}
+
+int Game::check(const std::vector<std::string>& names, std::ostream& out) {
+    int failed = 0;
+    auto report = [&](int index) {
+        const Entry& entry = roster_[index];
+        out << entry.name << " (" << entry.def.generic_string() << "): ";
+        const Character* loaded = character(index, 1);
+        if (!loaded) {
+            out << "not loaded: " << error_ << '\n';
+            ++failed;
+        } else if (loaded->problems.empty()) {
+            out << "ok\n";
+        } else {
+            out << loaded->problems.size() << (loaded->problems.size() == 1 ? " problem\n" : " problems\n");
+            for (const std::string& problem : loaded->problems) out << "  " << problem << '\n';
+            ++failed;
+        }
+    };
+    for (const std::string& name : names) {
+        if (name == "all") {
+            for (size_t i = 0; i < roster_.size(); ++i) report(static_cast<int>(i));
+            continue;
+        }
+        // As fightNow: a path to a .def, or a name in the roster.
+        if (std::filesystem::exists(name)) {
+            roster_.push_back({std::filesystem::path(name).stem().string(), name, ""});
+            report(static_cast<int>(roster_.size()) - 1);
+            continue;
+        }
+        auto it = std::find_if(roster_.begin(), roster_.end(), [&](const Entry& e) { return e.name == name; });
+        if (it == roster_.end()) {
+            out << name << ": not found\n";
+            ++failed;
+        } else {
+            report(static_cast<int>(it - roster_.begin()));
+        }
+    }
+    return failed;
 }
 
 const Character* Game::character(int index, int palette) {

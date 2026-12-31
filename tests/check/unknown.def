@@ -1,0 +1,12 @@
+; A character for openmugen --check: Kung Fu Man with a controller and a trigger the engine doesn't run.
+[Info]
+name = unknown
+
+[Files]
+cmd = ../../data/kfm/kfm.cmd
+cns = ../../data/kfm/kfm.cns
+st = ../../data/kfm/kfm.cns
+st1 = unknown.cns
+sprite = ../../data/kfm/kfm.sff
+anim = ../../data/kfm/kfm.air
+sound = ../../data/kfm/kfm.snd

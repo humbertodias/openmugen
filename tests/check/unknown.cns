@@ -1,0 +1,6 @@
+[Statedef 9950]
+type = S
+
+[State 9950, made up]
+type = MadeUp
+trigger1 = gametime = 0

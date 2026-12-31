@@ -1,0 +1,10 @@
+; A character for openmugen --check whose sprite file is missing.
+[Info]
+name = missing
+
+[Files]
+cmd = ../../data/kfm/kfm.cmd
+cns = ../../data/kfm/kfm.cns
+st = ../../data/kfm/kfm.cns
+sprite = nosuch.sff
+anim = ../../data/kfm/kfm.air

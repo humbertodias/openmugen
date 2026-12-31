@@ -5,6 +5,7 @@
 #include <array>
 #include <filesystem>
 #include <functional>
+#include <iosfwd>
 #include <map>
 #include <memory>
 #include <string>
@@ -46,6 +47,9 @@ public:
     Game(Settings settings);
 
     void fightNow(const std::string& first, const std::string& second, const std::string& stage);
+    // Loads each named character (a roster name, a .def path, or "all" for the whole roster) and writes a
+    // line for each: ok, its problems, or why it didn't load. Returns how many weren't ok.
+    int check(const std::vector<std::string>& names, std::ostream& out);
     void step(Keys keys);
     void draw(Video& video, bool boxes);
     std::vector<Sound> takeSounds();
