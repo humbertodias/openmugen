@@ -77,6 +77,14 @@ void Game::fightNow(const std::string& first, const std::string& second, const s
     for (int i = 0; i < 2; ++i) {
         std::filesystem::path given(names[i]);
         if (std::filesystem::exists(given)) {
+            auto listed = std::find_if(roster_.begin(), roster_.end(), [&](const Entry& e) {
+                std::error_code error;
+                return std::filesystem::equivalent(e.def, given, error);
+            });
+            if (listed != roster_.end()) {
+                pick_[i] = static_cast<int>(listed - roster_.begin());
+                continue;
+            }
             roster_.push_back({given.stem().string(), given, ""});
             pick_[i] = static_cast<int>(roster_.size()) - 1;
             continue;
