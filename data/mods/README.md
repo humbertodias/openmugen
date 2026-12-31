@@ -20,6 +20,24 @@ end
 
 To draw with Vulkan, build with `-DOM_GPU=ON` too and set Options → Experimental → Renderer to GPU.
 
+### Mod details
+
+A `mod.def` next to `mod.lua` fills the card shown in Options → Mods. Every line is optional.
+
+```ini
+[Info]
+name = "My mod"
+version = "1.0"
+author = "Your name"
+description = "What it does."
+requires = other_mod, gpu
+notes = "Anything else players should know."
+```
+
+- `requires` lists other mod folders, or `gpu` for the GPU renderer. A mod missing one shows **Blocked** and is not loaded.
+- Options → Mods turns each mod on or off. A change applies from the next fight.
+- Keep the text in plain ASCII: the menu font has no accents.
+
 ## Character scripts
 
 1. Use a build with Lua: `cmake -S . -B build -DOM_LUA=ON`, then `cmake --build build`.

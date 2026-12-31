@@ -286,8 +286,7 @@ void Game::drawModsPage(Video& video) {
     lines.push_back("This build has no Lua");
 #endif
     video.fill(x(30), y(118), x(260), y(116), {0, 0, 0, 160});
-    for (size_t i = 0; i < lines.size() && i < 10; ++i)
-        write(normal, lines[i], 38, 130 + static_cast<int>(i) * 11, 1);
+    for (size_t i = 0; i < lines.size() && i < 10; ++i) write(normal, lines[i], 38, 130 + static_cast<int>(i) * 11, 1);
 }
 
 // Rows: each action, then Default and Back. Confirming an action waits for its new key.
