@@ -16,6 +16,10 @@ permissions:
 
 env:
   EMSDK_VERSION: 7.0.5
+  # The editor's web build: Qt for WebAssembly 6.12.1 is built with Emscripten 5.0.5, and an application must use the
+  # same one (https://doc.qt.io/qt-6/wasm.html).
+  EDITOR_QT_VERSION: 6.12.1
+  EDITOR_EMSDK_VERSION: 5.0.5
 
 jobs:
   web:
@@ -42,3 +46,35 @@ jobs:
         uses: JamesIves/github-pages-deploy-action@v4
         with:
           folder: site
+
+  editor-web:
+    # The character editor in the browser, with Qt for WebAssembly from Qt's own downloads (aqtinstall), and the
+    # desktop Qt of the same version that its build tools need.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Set up Emscripten and Qt
+        run: |
+          git clone --depth 1 https://github.com/emscripten-core/emsdk.git
+          ./emsdk/emsdk install $EDITOR_EMSDK_VERSION
+          ./emsdk/emsdk activate $EDITOR_EMSDK_VERSION
+          python3 -m pip install aqtinstall==3.3.0
+          python3 -m aqt install-qt linux desktop $EDITOR_QT_VERSION linux_gcc_64 -O qt
+          python3 -m aqt install-qt all_os wasm $EDITOR_QT_VERSION wasm_singlethread -O qt
+
+      - name: Build
+        run: |
+          source ./emsdk/emsdk_env.sh
+          sh qt/$EDITOR_QT_VERSION/wasm_singlethread/bin/qt-cmake -S . -B build-editor-web -DCMAKE_BUILD_TYPE=Release \
+            -DOM_EDITOR=ON -DQT_HOST_PATH=$(ls -d $PWD/qt/$EDITOR_QT_VERSION/*gcc_64)
+          cmake --build build-editor-web -j --target openmugen-editor
+          mkdir editor-web
+          cp build-editor-web/editor/openmugen-editor.{html,js,wasm,data} build-editor-web/editor/qtloader.js \
+            build-editor-web/editor/qtlogo.svg editor-web/
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: editor-web
+          path: editor-web
+          retention-days: 7

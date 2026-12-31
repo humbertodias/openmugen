@@ -27,7 +27,8 @@ public:
     void setText(int file, std::string text);
     // Writes the files that changed since they were read or saved; false, with the reason in error, when one can't
     // be written.
-    bool save(QString& error);
+    // The files written are added to written, when given.
+    bool save(QString& error, std::vector<std::filesystem::path>* written = nullptr);
 
 signals:
     void changed(int file);

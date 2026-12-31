@@ -30,7 +30,7 @@ void TextFiles::setText(int file, std::string text) {
     emit changed(file);
 }
 
-bool TextFiles::save(QString& error) {
+bool TextFiles::save(QString& error, std::vector<std::filesystem::path>* written) {
     for (auto& file : files_) {
         if (file.text == file.saved) continue;
         try {
@@ -41,6 +41,7 @@ bool TextFiles::save(QString& error) {
             return false;
         }
         file.saved = file.text;
+        if (written) written->push_back(file.path);
     }
     return true;
 }
