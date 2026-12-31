@@ -2,7 +2,11 @@
 // C++20 engine, 2026, by TheVixcho.
 // SPDX-License-Identifier: MIT
 
+#include <cstdio>
+#include <string>
+
 #include "character.hpp"
+#include "controllers.hpp"
 #include "harness.hpp"
 #include "match.hpp"
 
@@ -326,4 +330,41 @@ OM_TEST(simul) {
     fight.partner(1)->life = 600;
     for (int i = 0; i < 3; ++i) fight.step(0, 0);
     check(fight.winner == 1, "time over goes to the team with more life in all");
+}
+
+// The list of known controllers matches Fighter::execute, and the CNS's other controllers are known on load.
+OM_TEST(controllers_known) {
+    om::Character kfm;
+    kfm.load("data/kfm/kfm.def", {"data"}, 1);
+    // One state per listed controller, each run once in a match of its own.
+    std::string cns;
+    int number = 9000;
+    for (const std::string& type : om::knownControllers()) {
+        cns += "[Statedef " + std::to_string(number) + "]\ntype = S\nphysics = N\n";
+        cns += "[State " + std::to_string(number++) + ", c]\ntype = " + type + "\ntrigger1 = 1\n";
+    }
+    om::Character every;
+    every.load(testerDef("every", cns.c_str()), {"data"}, 1);
+    std::string missed;
+    number = 9000;
+    for (const std::string& type : om::knownControllers()) {
+        om::Match fight(every, kfm);
+        fight.fighter(0).changeState(number++, 0);
+        fight.step(0, 0);
+        if (fight.fighter(0).unsupported.count("controller " + type)) missed += " " + type;
+    }
+    if (!missed.empty()) std::printf("     listed but not run by execute:%s\n", missed.c_str());
+    check(missed.empty() && om::knownControllers().size() > 70, "every listed controller is run by execute");
+
+    om::Character tester;
+    tester.load(testerDef("unknown",
+                          "[Statedef 9950]\ntype = S\n"
+                          "[State 9950, made up]\ntype = MadeUp\ntrigger1 = 1\n"
+                          "[State 9950, nothing]\ntype = Null\ntrigger1 = 1\n"),
+                {"data"}, 1);
+    check(tester.problems.count("controller madeup") && !tester.problems.count("controller null"),
+          "an unknown controller is reported when the CNS loads");
+    om::Match fight(tester, kfm);
+    check(fight.fighter(0).unsupported.count("controller madeup") && fight.fighter(1).unsupported.empty(),
+          "and listed as unsupported before its state runs");
 }
