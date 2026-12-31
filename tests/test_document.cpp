@@ -4,6 +4,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <filesystem>
+#include <map>
 #include <set>
 #include <stdexcept>
 #include <string>
@@ -11,8 +12,10 @@
 
 #include <mugen/document/air.hpp>
 #include <mugen/document/ini.hpp>
+#include <mugen/document/states.hpp>
 #include <mugen/formats/formats.hpp>
 #include <mugen/formats/text.hpp>
+#include <mugen/game/character.hpp>
 #include "harness.hpp"
 
 namespace {
@@ -389,4 +392,176 @@ OM_TEST(air_documents) {
     check(loaded == doc.animations() && loaded.count(30) && loaded.count(5) && loaded.at(0).frames.size() == 2,
           "air documents save a file the engine reads");
     std::filesystem::remove(file);
+}
+
+// The states documents: every state's controllers as Character::loadStates reads them, and edits that change only
+// what they edit.
+namespace {
+
+// What the engine keeps of a file's states: each number's controllers, by type, with their trigger counts.
+using StateShape = std::map<int, std::vector<std::string>>;
+
+std::string shapeOf(const std::string& type, size_t all, const std::map<int, size_t>& groups) {
+    std::string out = type + " all" + std::to_string(all);
+    for (const auto& [number, count] : groups) out += " t" + std::to_string(number) + "x" + std::to_string(count);
+    return out;
+}
+
+StateShape engineShape(const std::filesystem::path& file) {
+    om::Character character;
+    character.loadStates(file);
+    StateShape out;
+    for (const auto& [number, state] : character.states) {
+        auto& list = out[number];
+        for (const auto& c : state.controllers) {
+            std::map<int, size_t> groups;
+            for (const auto& [n, group] : c.groups) groups[n] = group.size();
+            list.push_back(shapeOf(c.name, c.all.size(), groups));
+        }
+    }
+    return out;
+}
+
+StateShape documentShape(const om::StatesDocument& doc) {
+    StateShape out;
+    const auto& lines = doc.ini().lines();
+    for (const auto& state : doc.states()) {
+        auto& list = out[state.number];  // a number written twice adds to the first, as the engine merges them
+        for (const auto& c : state.controllers) {
+            if (c.type.empty()) continue;  // the engine skips a controller without a type
+            size_t all = 0;
+            std::map<int, size_t> groups;
+            for (size_t line : c.entries) {
+                std::string key = om::lower(std::string(lines[line].name()));
+                if (key == "triggerall") ++all;
+                else if (key.rfind("trigger", 0) == 0) ++groups[std::atoi(key.c_str() + 7)];
+            }
+            list.push_back(shapeOf(c.type, all, groups));
+        }
+    }
+    return out;
+}
+
+StateShape shapeOfText(const std::string& text) {
+    std::filesystem::path file = std::filesystem::temp_directory_path() / "om_states_document.cns";
+    om::StatesDocument::parse(text).save(file);
+    StateShape out = engineShape(file);
+    std::filesystem::remove(file);
+    return out;
+}
+
+}
+
+OM_TEST(states_documents) {
+    int files = 0;
+    bool same = true, kept = true, moves = true, added = true;
+    int swapped = 0;
+    for (const char* folder : {"data", "tests"})
+        for (const auto& item : std::filesystem::recursive_directory_iterator(folder)) {
+            std::string extension = om::lower(item.path().extension().string());
+            if (!item.is_regular_file() || (extension != ".cns" && extension != ".cmd" && extension != ".st")) continue;
+            ++files;
+            const std::string name = item.path().generic_string();
+            om::StatesDocument doc = om::StatesDocument::load(item.path());
+            kept = kept && doc.text() == om::readFile(item.path());
+            StateShape engine = engineShape(item.path());
+            if (documentShape(doc) != engine) {
+                same = false;
+                std::printf("     read otherwise: %s\n", name.c_str());
+            }
+            // Every controller moved down: the engine then reads the two the other way round, and moving it back up
+            // gives back the file.
+            for (const auto& state : doc.states())
+                for (size_t i = 0; i + 1 < state.controllers.size(); ++i) {
+                    om::StatesDocument moved = doc;
+                    size_t line = moved.moveController(state.controllers[i].line, true);
+                    auto after = moved.states();
+                    bool fine = false;
+                    for (const auto& s : after)
+                        if (s.line == state.line)
+                            fine = s.controllers.size() == state.controllers.size() &&
+                                   s.controllers[i + 1].line == line &&
+                                   s.controllers[i + 1].type == state.controllers[i].type &&
+                                   s.controllers[i].type == state.controllers[i + 1].type;
+                    moved.moveController(line, false);
+                    fine = fine && moved.text() == doc.text();
+                    ++swapped;
+                    if (!fine) {
+                        moves = false;
+                        std::printf("     moved otherwise: %s state %d controller %zu\n", name.c_str(), state.number,
+                                    i);
+                    }
+                }
+            // A controller added after each statedef and controller, and removed: the file comes back.
+            for (const auto& state : doc.states()) {
+                std::vector<size_t> headers{state.line};
+                for (const auto& c : state.controllers) headers.push_back(c.line);
+                for (size_t header : headers) {
+                    om::StatesDocument more = doc;
+                    size_t line = more.addController(header, "Null", "added");
+                    more.removeController(line);
+                    if (more.text() != doc.text()) {
+                        added = false;
+                        std::printf("     added otherwise: %s line %zu\n", name.c_str(), header);
+                    }
+                }
+            }
+        }
+    std::printf("     %d files, %d swaps\n", files, swapped);
+    check(files >= 4, "states documents found the data's CNS and CMD files");
+    check(kept, "states documents give back every file byte for byte");
+    check(same, "states documents give every state the controllers Character::loadStates reads, in order");
+    check(moves && swapped > 100, "states documents swap controllers, and give back the file when swapped back");
+    check(added, "states documents give back the file after adding a controller and removing it");
+
+    // Odd files, read by the engine itself: a title without the space after State, a controller before any
+    // statedef, one without a type, a statedef written twice, and other sections between a statedef and its
+    // controllers.
+    bool odd = true;
+    for (const std::string& odds :
+         {std::string("[Statedef 1]\n[State1]\ntype = Null\ntrigger1 = 1\n[State 1, a]\ntype = VelSet\ntrigger1 = 1\n"),
+          std::string("[State 1, early]\ntype = Null\ntrigger1 = 1\n[Statedef 1]\n[State 1, b]\ntype = Null\n"
+                      "triggerall = 1\ntrigger2 = 1\ntrigger2 = 0\n"),
+          std::string("[Statedef 2]\n[State 2, none]\ntrigger1 = 1\n[State 2, c]\ntype = PosAdd\ntrigger1 = 1\n"),
+          std::string("[Statedef 3]\n[State 3, d]\ntype = Null\ntrigger1 = 1\n[Statedef 3]\n[State 3, e]\n"
+                      "type = Turn\ntrigger1 = 1\n"),
+          std::string("[Statedef 4]\n[Data]\nlife = 1000\n[State 4, f]\ntype = Null\ntrigger1 = 1\n")}) {
+        if (documentShape(om::StatesDocument::parse(odds)) != shapeOfText(odds)) {
+            odd = false;
+            std::printf("     read otherwise:\n%s\n", odds.c_str());
+        }
+    }
+    check(odd, "states documents read odd files as the engine does");
+
+    const std::string text =
+        "[Statedef 200]\ntype = S\n\n; Punch\n[State 200, sound]\ntype = PlaySnd\n"
+        "trigger1 = Time = 1\nvalue = 0, 0\n\n[State 200, end]\ntype = ChangeState\n"
+        "trigger1 = AnimTime = 0\nvalue = 0\n";
+    om::StatesDocument doc = om::StatesDocument::parse(text);
+    size_t up = doc.moveController(9, false);
+    check(up == 3 &&
+              doc.text() ==
+                  "[Statedef 200]\ntype = S\n\n[State 200, end]\ntype = ChangeState\n"
+                  "trigger1 = AnimTime = 0\nvalue = 0\n\n; Punch\n[State 200, sound]\ntype = PlaySnd\n"
+                  "trigger1 = Time = 1\nvalue = 0, 0\n" &&
+              shapeOfText(doc.text()).at(200) == std::vector<std::string>{"changestate all0 t1x1", "playsnd all0 t1x1"},
+          "states documents move a controller up with the comment over it, and the engine reads the new order");
+    doc.moveController(up, true);
+    size_t first = doc.addController(0, "VelSet", "stop");
+    check(first == 3 &&
+              doc.text().rfind("[Statedef 200]\ntype = S\n\n[State 200, stop]\ntype = VelSet\ntrigger1 = 1\n\n; Punch",
+                               0) == 0 &&
+              shapeOfText(doc.text()).at(200).front() == "velset all0 t1x1",
+          "states documents add a controller at the start of a state, which the engine reads first");
+    doc.removeController(first);
+    size_t entry = doc.addEntry(4, "triggerall", "Var(1) = 0");
+    check(entry == 8 && doc.ini().lines()[entry].text == "triggerall = Var(1) = 0" &&
+              shapeOfText(doc.text()).at(200).front() == "playsnd all1 t1x1",
+          "states documents add an entry after a controller's last one");
+    doc.removeEntry(entry);
+    check(doc.text() == text, "states documents give back the file after the edits are undone by hand");
+    check(throws([&] { doc.removeController(0); }) && throws([&] { doc.moveController(4, false); }) &&
+              throws([&] { doc.moveController(9, true); }) && throws([&] { doc.removeEntry(3); }) &&
+              throws([&] { doc.addController(2, "Null", ""); }) && doc.text() == text,
+          "states documents refuse edits on lines that aren't what they take, and change nothing");
 }

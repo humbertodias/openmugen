@@ -51,7 +51,7 @@ Open a character's `.def` (`File > Open character`, or on the command line). Its
 
 A value that would break the line, such as one with a comma, is refused and the cell goes back. On macOS, `Ctrl` is `Cmd`.
 
-`--action n`, `--tick t`, `--palette n`, `--tab character` and `--screenshot file.png` open an action at a tick in a palette, or the Character tab, and draw the window to a PNG, then quit, for documentation: `QT_QPA_PLATFORM=offscreen ./build/editor/openmugen-editor data/kfm/kfm.def --action 200 --tick 3 --screenshot shot.png`.
+`--action n`, `--tick t`, `--palette n`, `--tab name` (animations, character or states), `--state n` and `--screenshot file.png` open an action at a tick in a palette, or a tab or a statedef, and draw the window to a PNG, then quit, for documentation: `QT_QPA_PLATFORM=offscreen ./build/editor/openmugen-editor data/kfm/kfm.def --action 200 --tick 3 --screenshot shot.png`.
 
 ## The Character tab
 
@@ -61,7 +61,21 @@ Next to each file, whether it is there, found as the game finds it: `required` f
 
 The palettes follow the DEF at once (a new `palN` that exists joins the palette list). `sprite` and `anim` take effect when the character is opened again. Edits to the DEF and the AIR share one undo stack, and saving writes the DEF only when it changed.
 
+## The States tab
+
+The character's CNS, ST and CMD files, as the game reads them: `cns`, `st`, `st0` to `st9` and `cmd` from the DEF, each file once, and not `stcommon`, which every character shares. For the file chosen, its statedefs; for the statedef, its parameters and its controllers in the order the game runs them; for those, their entries as written, a value to change in place.
+
+| Control | What it does |
+|---|---|
+| Add controller | A `Null` controller with `trigger1 = 1` right after the one shown, or first in the state |
+| Remove | The controller shown, with its lines; comments and blank lines after it stay |
+| Move up, Move down | Swap the controller with the one before or after it, each with the comments right above its header |
+| Add entry, Remove entry | A `key = value` line after the last one of what is shown, or the line chosen |
+
+A value or key with `;` is refused. Edits share the undo stack with the other tabs, and saving writes the files that changed.
+
 ## What it doesn't do yet
 
-- The character's other files: CNS, CMD, SFF and SND, and DEF sections other than `[Info]` and `[Files]` (`[Arcade]`, say).
+- A CMD's commands (`[Command]`), the CNS's `[Data]`, `[Size]`, `[Velocity]` and `[Movement]`, and checking controllers and triggers as they are typed: the States tab edits text.
+- The character's other files: SFF and SND, and DEF sections other than `[Info]` and `[Files]` (`[Arcade]`, say).
 - A web build (Qt for WebAssembly).

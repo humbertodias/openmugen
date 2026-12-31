@@ -34,7 +34,8 @@ set_source_files_properties(music/src/decoders.cpp PROPERTIES COMPILE_OPTIONS -w
 # For tools that edit files: the game reads them through formats.
 mugen_layer(document
     document/src/ini.cpp
-    document/src/air.cpp)
+    document/src/air.cpp
+    document/src/states.cpp)
 target_link_libraries(mugen_document PUBLIC mugen::formats)
 
 mugen_layer(game

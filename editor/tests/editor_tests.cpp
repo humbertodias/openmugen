@@ -13,6 +13,7 @@
 #include <QPushButton>
 #include <QSignalSpy>
 #include <QStatusBar>
+#include <QTabWidget>
 #include <QTableWidget>
 #include <QTest>
 #include <QTimer>
@@ -21,11 +22,13 @@
 #include <string>
 
 #include <mugen/document/air.hpp>
+#include <mugen/document/states.hpp>
 #include <mugen/formats/text.hpp>
 
 #include "main_window.hpp"
 #include "paths.hpp"
 #include "preview.hpp"
+#include "states_page.hpp"
 
 namespace {
 
@@ -75,7 +78,7 @@ private slots:
         om::editor::MainWindow window;
         QVERIFY(window.openCharacter(QString::fromStdString((folder_ / "kfm.def").string())));
         const std::string original = om::readFile(folder_ / "kfm.air");
-        auto* table = window.findChild<QTableWidget*>();
+        auto* table = window.findChild<QTableWidget*>("elements");
         QVERIFY(table);
         window.selectAction(200);
         QCOMPARE(table->rowCount(), 5);
@@ -130,8 +133,8 @@ private slots:
         QVERIFY(window.openCharacter(QString::fromStdString((folder / "kfm.def").string())));
         const std::string original = om::readFile(folder / "kfm.air");
         const om::AirDocument::Action punch = *om::AirDocument::parse(original).action(200);
-        auto* table = window.findChild<QTableWidget*>();
-        auto* actions = window.findChild<QListWidget*>();
+        auto* table = window.findChild<QTableWidget*>("elements");
+        auto* actions = window.findChild<QListWidget*>("actions");
         auto click = [&](const char* name) {
             auto* button = window.findChild<QPushButton*>(name);
             QVERIFY2(button, name);
@@ -286,7 +289,7 @@ private slots:
         QVERIFY(window.openCharacter(QString::fromStdString((folder / "kfm.def").string())));
         const std::string original = om::readFile(folder / "kfm.air");
         const om::Animation punch = om::loadAnimations(folder / "kfm.air").at(200);
-        auto* table = window.findChild<QTableWidget*>();
+        auto* table = window.findChild<QTableWidget*>("elements");
         auto save = [&] { actionWith(window, QKeySequence::Save)->trigger(); };
 
         // The fourth element of action 200 goes before the third, which keeps its own boxes.
@@ -358,7 +361,7 @@ private slots:
         om::editor::MainWindow window;
         QVERIFY(window.openCharacter(QString::fromStdString((folder / "kfm.def").string())));
         const std::string original = om::readFile(folder / "kfm.air");
-        auto* actions = window.findChild<QListWidget*>();
+        auto* actions = window.findChild<QListWidget*>("actions");
 
         // 106 goes before the first action numbered higher in the file, 170, after 105 and above 170's comments;
         // 99999 at the end.
@@ -395,7 +398,7 @@ private slots:
         om::editor::MainWindow window;
         QVERIFY(window.openCharacter(om::editor::textOf(folder / "kfm.def")));
         window.selectAction(200);
-        QCOMPARE(window.findChild<QTableWidget*>()->rowCount(), 5);
+        QCOMPARE(window.findChild<QTableWidget*>("elements")->rowCount(), 5);
         QVERIFY(window.statusBar()->currentMessage().contains(QString::fromUtf8("ελληνικά_テスト")));
         actionWith(window, QKeySequence::Save)->trigger();
         QCOMPARE(om::readFile(folder / "kfm.air"), om::readFile("data/kfm/kfm.air"));
@@ -464,6 +467,92 @@ private slots:
         save();
         QCOMPARE(om::readFile(folder / "kfm.def"), def);
         QCOMPARE(om::readFile(folder / "kfm.air"), air);
+        std::filesystem::remove_all(folder);
+    }
+
+    void editsStates() {
+        std::filesystem::path folder = std::filesystem::temp_directory_path() / "om_editor_kfm_states";
+        std::filesystem::remove_all(folder);
+        std::filesystem::copy("data/kfm", folder, std::filesystem::copy_options::recursive);
+        om::editor::MainWindow window;
+        QVERIFY(window.openCharacter(om::editor::textOf(folder / "kfm.def")));
+        const std::string cns = om::readFile(folder / "kfm.cns");
+        const std::string cmd = om::readFile(folder / "kfm.cmd");
+        auto* page = window.findChild<om::editor::StatesPage*>();
+        auto* files = window.findChild<QComboBox*>("statesFile");
+        auto* states = window.findChild<QListWidget*>("states");
+        auto* controllers = window.findChild<QListWidget*>("controllers");
+        auto* entries = window.findChild<QTableWidget*>("entries");
+        auto* tabs = window.findChild<QTabWidget*>();
+        auto click = [&](const char* name) { window.findChild<QPushButton*>(name)->click(); };
+        auto save = [&] { actionWith(window, QKeySequence::Save)->trigger(); };
+        auto undo = [&] { actionWith(window, QKeySequence::Undo)->trigger(); };
+        auto valueOf = [&](const QString& key) {
+            for (int row = 0; row < entries->rowCount(); ++row)
+                if (entries->item(row, 0)->text() == key) return row;
+            return -1;
+        };
+
+        // kfm.def names kfm.cns as cns and st: it is read once, then kfm.cmd.
+        QCOMPARE(files->count(), 2);
+        QCOMPARE(files->itemText(0), QString("kfm.cns"));
+        QCOMPARE(files->itemText(1), QString("kfm.cmd"));
+        QVERIFY(page->showState(200));
+        int punch = states->currentRow();
+        QCOMPARE(states->item(punch)->text(), QString("Statedef 200"));
+        QCOMPARE(controllers->currentRow(), 1);
+        QCOMPARE(controllers->count(), 4);  // the parameters, HitDef, PlaySnd, ChangeState
+        QCOMPARE(controllers->item(1)->text(), QString("hitdef — 1"));
+        page->selectController(2);
+        QCOMPARE(entries->item(0, 0)->text(), QString("type"));
+
+        // A value: its line only changes, and the game reads it.
+        int value = valueOf("value");
+        entries->item(value, 1)->setText("1, 0");
+        save();
+        std::string saved = om::readFile(folder / "kfm.cns");
+        QCOMPARE(differentLines(cns, saved), 1);
+        QVERIFY(saved.find("value = 1, 0") != std::string::npos);
+        QCOMPARE(om::readFile(folder / "kfm.cmd"), cmd);
+
+        // A ';' is refused, the value back as it was.
+        entries->item(value, 1)->setText("2; 0");
+        QCOMPARE(entries->item(value, 1)->text(), QString("1, 0"));
+
+        // An entry, a controller moved and one added and removed.
+        page->addEntry("triggerall", "Var(1) = 0");
+        QVERIFY(valueOf("triggerall") >= 0);
+        click("moveControllerDown");
+        QCOMPARE(controllers->currentRow(), 3);
+        QCOMPARE(controllers->item(2)->text(), QString("changestate — 7"));
+        QCOMPARE(controllers->item(3)->text(), QString("playsnd — 1"));
+        click("addController");
+        QCOMPARE(controllers->count(), 5);
+        QCOMPARE(controllers->currentRow(), 4);
+        QCOMPARE(controllers->item(4)->text(), QString("null"));
+        click("removeController");
+        QCOMPARE(controllers->count(), 4);
+        save();
+        om::StatesDocument moved = om::StatesDocument::load(folder / "kfm.cns");
+        auto types = [](const om::StatesDocument::State& s) {
+            std::vector<std::string> out;
+            for (const auto& c : s.controllers) out.push_back(c.type);
+            return out;
+        };
+        QVERIFY(types(moved.states()[punch]) == (std::vector<std::string>{"hitdef", "changestate", "playsnd"}));
+
+        // Undo, from another tab, goes back to this one and through the edits; the files come back.
+        tabs->setCurrentIndex(0);
+        undo();  // remove
+        QCOMPARE(tabs->currentWidget(), static_cast<QWidget*>(page));
+        QCOMPARE(controllers->count(), 5);
+        undo();  // add
+        undo();  // move
+        undo();  // entry
+        undo();  // value
+        save();
+        QCOMPARE(om::readFile(folder / "kfm.cns"), cns);
+        QCOMPARE(om::readFile(folder / "kfm.cmd"), cmd);
         std::filesystem::remove_all(folder);
     }
 

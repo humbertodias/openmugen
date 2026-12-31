@@ -4,6 +4,7 @@
 
 #include <filesystem>
 #include <map>
+#include <vector>
 
 #include <mugen/document/ini.hpp>
 
@@ -26,5 +27,8 @@ CharacterFiles characterFiles(const std::filesystem::path& def, const IniDocumen
 // The palettes alone (palette, acts and act), from the DEF as it is now: they change with it, while the sprite and
 // animation files are the ones opened.
 void readPalettes(CharacterFiles& files, const IniDocument& doc);
+// The CNS, ST and CMD files whose states the game reads, in its order (cns, st, st0 to st9, cmd), each once, and only
+// those that exist; stcommon is left out, as it is shared by every character.
+std::vector<std::filesystem::path> stateFiles(const std::filesystem::path& def, const IniDocument& doc);
 
 }

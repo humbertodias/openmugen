@@ -23,6 +23,10 @@ class QCheckBox;
 class QComboBox;
 class QLineEdit;
 class QTabWidget;
+
+namespace om::editor {
+class StatesPage;
+}
 class QLabel;
 class QListWidget;
 class QPushButton;
@@ -48,7 +52,8 @@ public:
     void choosePalette(int number);  // as the game: the DEF's palN ACT, otherwise the SFF's palette number
     void setTick(int tick);
     bool saveScreenshot(const QString& file);
-    void showCharacterTab(bool character);  // the Character tab, or Animations
+    void showTab(const QString& name);  // animations, character or states
+    void showState(int number);         // in the States tab
 
 protected:
     void closeEvent(QCloseEvent* event) override;
@@ -79,6 +84,7 @@ private:
     QLabel* position_ = nullptr;
     QLabel* boxInfo_ = nullptr;
     QTabWidget* tabs_ = nullptr;
+    StatesPage* states_ = nullptr;
     QMap<QString, QLineEdit*> defFields_;  // "section/key"
     QMap<QString, QLabel*> fileStatus_;    // [Files] key
 
