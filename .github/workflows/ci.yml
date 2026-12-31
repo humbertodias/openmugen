@@ -94,6 +94,7 @@ jobs:
             mingw-w64-ucrt-x86_64-cmake
             mingw-w64-ucrt-x86_64-ninja
             mingw-w64-ucrt-x86_64-SDL2
+            zip
 
       - name: Build
         run: |
@@ -105,6 +106,17 @@ jobs:
 
       - name: Smoke test
         run: SDL_VIDEODRIVER=dummy SDL_AUDIODRIVER=dummy ./build/openmugen.exe --headless --frames 300 --p1 kfm --stage dojo
+
+      - name: Package
+        # Packages it as the release does and starts the packaged game, so a missing DLL shows before a release.
+        timeout-minutes: 10
+        run: tools/package_windows.sh ci
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: openmugen-windows-x86_64
+          path: openmugen-ci-windows-x86_64.zip
+          retention-days: 7
 
   format:
     # The version is pinned: another clang-format formats some lines differently.
