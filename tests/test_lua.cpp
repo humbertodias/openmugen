@@ -135,6 +135,7 @@ OM_TEST(scene_script) {
             layer("floor", { visible = false })
             text{ text = scene.screen .. " " .. scene.p1.life .. " " .. scene.p1.name .. " " .. scene.time, x = 160, y = 20, align = 0 }
             box{ x = 1, y = 2, w = scene.width, h = 4, r = 10 }
+            sprite{ group = 9000, number = 1, x = 20, flip = true }
             if scene.tick == 9 then while true do end end
         end
     )lua"));
@@ -145,8 +146,9 @@ OM_TEST(scene_script) {
     view.time = 42;
     const om::SceneOutput output = script.draw(view);
     check(output.texts.size() == 1 && output.texts[0].text == "stage 800 kfm 42" && output.boxes.size() == 1 &&
-              output.boxes[0].w == 320 && output.boxes[0].color[0] == 10,
-          "a scene script draws text and boxes");
+              output.boxes[0].w == 320 && output.boxes[0].color[0] == 10 && output.sprites.size() == 1 &&
+              output.sprites[0].group == 9000 && output.sprites[0].flip,
+          "a scene script draws text, boxes and sprites");
     om::Layer sky, floor, wall;
     sky.name = "sky";
     sky.scale = 0.5;

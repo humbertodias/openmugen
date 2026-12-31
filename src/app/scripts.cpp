@@ -59,6 +59,10 @@ void Game::runScripts([[maybe_unused]] Video& video) {
         for (const auto& change : output.layers) scene_.layers.insert(change);
         scene_.texts.insert(scene_.texts.end(), output.texts.begin(), output.texts.end());
         scene_.boxes.insert(scene_.boxes.end(), output.boxes.begin(), output.boxes.end());
+        for (SceneSprite sprite : output.sprites) {
+            sprite.stage = script == stageScript_.get();
+            scene_.sprites.push_back(sprite);
+        }
     }
 #endif
 }
@@ -70,6 +74,10 @@ void Game::overlay(Video& video, const Screenpack& pack) {
         video.fill(b.x, b.y, b.w, b.h,
                    {static_cast<Uint8>(b.color[0]), static_cast<Uint8>(b.color[1]), static_cast<Uint8>(b.color[2]),
                     static_cast<Uint8>(b.color[3])});
+    for (const SceneSprite& s : scene_.sprites) {
+        const SpriteFile& file = s.stage ? stage_->sprites : pack.sprites;
+        if (const Sprite* found = file.find(s.group, s.number)) video.sprite(*found, s.x, s.y, s.flip);
+    }
     for (const SceneText& t : scene_.texts) {
         auto font = pack.fonts.find(t.font);
         video.text(

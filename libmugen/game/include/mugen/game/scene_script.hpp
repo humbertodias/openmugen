@@ -41,10 +41,20 @@ struct SceneBox {
     std::array<int, 4> color{255, 255, 255, 255};
 };
 
+struct SceneSprite {
+    int group = 0;
+    int number = 0;
+    int x = 0;
+    int y = 0;
+    bool flip = false;
+    bool stage = false;
+};
+
 struct SceneOutput {
     std::map<std::string, LayerChange> layers;
     std::vector<SceneText> texts;
     std::vector<SceneBox> boxes;
+    std::vector<SceneSprite> sprites;
 };
 
 struct ScenePlayer {

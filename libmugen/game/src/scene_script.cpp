@@ -85,6 +85,18 @@ int box(lua_State* L) {
     return 0;
 }
 
+int sprite(lua_State* L) {
+    luaL_checktype(L, 1, LUA_TTABLE);
+    SceneOutput& output = outputOf(L);
+    if (output.sprites.size() >= drawLimit) return 0;
+    lua_getfield(L, 1, "flip");
+    bool flip = lua_toboolean(L, -1);
+    lua_pop(L, 1);
+    output.sprites.push_back(
+        {whole(L, 1, "group", 0), whole(L, 1, "number", 0), whole(L, 1, "x", 0), whole(L, 1, "y", 0), flip});
+    return 0;
+}
+
 void field(lua_State* L, const char* key, double value) {
     lua_pushnumber(L, value);
     lua_setfield(L, -2, key);
@@ -126,7 +138,8 @@ SceneScript::SceneScript(const std::filesystem::path& path) {
     std::string source = readFile(path);
     lua_ = newLuaSandbox();
     if (!lua_) throw std::runtime_error("cannot start Lua");
-    for (auto [name, function] : {std::pair{"layer", layer}, std::pair{"text", text}, std::pair{"box", box}}) {
+    for (auto [name, function] :
+         {std::pair{"layer", layer}, std::pair{"text", text}, std::pair{"box", box}, std::pair{"sprite", sprite}}) {
         lua_pushlightuserdata(lua_, &output_);
         lua_pushcclosure(lua_, function, 1);
         lua_setglobal(lua_, name);
