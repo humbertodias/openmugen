@@ -27,6 +27,10 @@ int main(int argc, char** argv) {
     parser.process(app);
 
     om::editor::MainWindow window;
+#ifdef Q_OS_WASM
+    // The page's own copy of Kung Fu Man (see editor/CMakeLists.txt), to start with.
+    window.openCharacter("/chars/kfm/kfm.def");
+#endif
     if (!parser.positionalArguments().isEmpty() && !window.openCharacter(parser.positionalArguments().first()) &&
         parser.isSet(screenshot))
         return 1;

@@ -95,4 +95,4 @@ python3 -m http.server -d build-web
 
 Then open http://localhost:8000. The page must be served over HTTP: opening `index.html` as a file does not work.
 
-The `web` workflow builds the web version on every push and pull request, and publishes it to GitHub Pages for `v*` tags or when run by hand.
+The `web` workflow builds the web version, and the [character editor's](editor.md#in-the-browser), on every push and pull request, and publishes both to GitHub Pages for `v*` tags or when run by hand: the game at the site's root, the editor in `editor/`.

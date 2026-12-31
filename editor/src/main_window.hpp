@@ -68,6 +68,8 @@ private:
     AirDocument air_;
     IniDocument def_;      // the DEF, edited as written
     std::string savedDef_;  // its text as last read or saved: it is only written when it differs
+    std::string savedAir_;  // the same for the AIR
+    bool closing_ = false;  // the user chose to close without saving, or saved
     std::vector<AirDocument::Action> actions_;
     QHash<QPair<int, int>, QImage> images_;
     int current_ = -1;  // in actions_
@@ -100,7 +102,8 @@ private:
     void editDef(const QString& section, const QString& key);
     void open();
     bool save();
-    bool maybeSave();
+    // Calls then once the changes, if any, are saved or dropped, as the user chooses; not when they cancel.
+    void whenSaved(std::function<void()> then);
     void updateTitle();
 
     void refresh();  // after the document changed

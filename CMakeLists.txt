@@ -18,7 +18,16 @@ if(OM_FUZZ)
     add_link_options(-fsanitize=address,undefined)
 endif()
 
-if(EMSCRIPTEN)
+option(OM_EDITOR "Build openmugen-editor, the character editor (needs Qt 6)" OFF)
+
+if(EMSCRIPTEN AND OM_EDITOR)
+    # The editor's web build, with Qt for WebAssembly's qt-cmake: libmugen and the editor only, not the game. Qt's
+    # prebuilt WebAssembly libraries use Emscripten's JavaScript exceptions, so libmugen is built with them too.
+    set(OM_WEB_FLAGS -fexceptions)
+    add_subdirectory(libmugen)
+    add_subdirectory(editor)
+    return()
+elseif(EMSCRIPTEN)
     # Web build: SDL3 comes from the Emscripten ports and exceptions use native Wasm exceptions.
     set(OM_WEB_FLAGS -sUSE_SDL=3 -fwasm-exceptions)
     set(OM_MAIN src/platform/main_web.cpp)
@@ -185,8 +194,7 @@ endif()
 enable_testing()
 
 # The character editor (editor/), on libmugen and Qt 6 Widgets, with its test. Off by default: the game doesn't need
-# Qt. Not in the web build yet.
-option(OM_EDITOR "Build openmugen-editor, the character editor (needs Qt 6)" OFF)
+# Qt. Its web build is configured above.
 if(OM_EDITOR)
     add_subdirectory(editor)
 endif()

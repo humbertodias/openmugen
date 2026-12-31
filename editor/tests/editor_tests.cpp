@@ -9,6 +9,7 @@
 #include <QLabel>
 #include <QLineEdit>
 #include <QListWidget>
+#include <QMessageBox>
 #include <QMouseEvent>
 #include <QPushButton>
 #include <QSignalSpy>
@@ -698,6 +699,51 @@ private slots:
         save();
         QCOMPARE(om::readFile(file), cns);
         QCOMPARE(cell("data.attack", Column::Value)->text(), QString("100"));
+        std::filesystem::remove_all(folder);
+    }
+
+    void findsTheCharacterInAFolder() {
+        // As a folder uploaded in the browser: the character's DEF, not its storyboards' (which have no [Files]).
+        std::filesystem::path folder = std::filesystem::temp_directory_path() / "om_editor_upload";
+        std::filesystem::remove_all(folder);
+        std::filesystem::create_directories(folder);
+        std::filesystem::copy("data/chars/kfm", folder / "kfm", std::filesystem::copy_options::recursive);
+        om::IniDocument::parse("[Files]\nanim = kfm.air\n").save(folder / "kfm" / "b.def");
+        om::IniDocument::parse("[Files]\nanim =\n").save(folder / "kfm" / "a.def");
+        QCOMPARE(om::editor::findCharacter(folder), folder / "kfm" / "kfm.def");
+        // None named as its folder: the first DEF with an anim, in name order.
+        std::filesystem::rename(folder / "kfm" / "kfm.def", folder / "kfm" / "zz.def");
+        QCOMPARE(om::editor::findCharacter(folder), folder / "kfm" / "b.def");
+        QVERIFY(om::editor::findCharacter(folder / "none").empty());
+        std::filesystem::remove_all(folder);
+    }
+
+    void asksBeforeDroppingChanges() {
+        std::filesystem::path folder = std::filesystem::temp_directory_path() / "om_editor_kfm_close";
+        std::filesystem::remove_all(folder);
+        std::filesystem::copy("data/chars/kfm", folder, std::filesystem::copy_options::recursive);
+        const std::string cns = om::readFile(folder / "kfm.cns");
+        om::editor::MainWindow window;
+        window.show();
+        QVERIFY(window.openCharacter(om::editor::textOf(folder / "kfm.def")));
+        auto* page = window.findChild<om::editor::ConstantsPage*>();
+        page->setConstant("data.life", "900");
+        // The question doesn't block: Cancel keeps the window, Save writes and closes.
+        auto answer = [&](QMessageBox::StandardButton button) {
+            QMessageBox* box = nullptr;
+            for (QWidget* w : QApplication::topLevelWidgets())
+                if (auto* found = qobject_cast<QMessageBox*>(w); found && found->isVisible()) box = found;
+            QVERIFY(box);
+            box->button(button)->click();
+        };
+        QVERIFY(!window.close());
+        answer(QMessageBox::Cancel);
+        QVERIFY(window.isVisible());
+        QCOMPARE(om::readFile(folder / "kfm.cns"), cns);
+        QVERIFY(!window.close());
+        answer(QMessageBox::Save);
+        QVERIFY(!window.isVisible());
+        QVERIFY(om::readFile(folder / "kfm.cns").find("life = 900") != std::string::npos);
         std::filesystem::remove_all(folder);
     }
 

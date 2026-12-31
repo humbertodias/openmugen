@@ -3,6 +3,7 @@
 `openmugen-editor` edits a character's animations (its AIR file) and shows them as the game plays them, blending each frame (translucent, additive or subtractive) with the game's own arithmetic. It is built on [libmugen](architecture.md): the AIR file is kept as written (`AirDocument`), so saving changes only what was edited, and the actions are read by the same code as the game's.
 
 - [Building](#building)
+- [In the browser](#in-the-browser)
 - [Using it](#using-it)
 - [What it doesn't do yet](#what-it-doesnt-do-yet)
 
@@ -25,6 +26,33 @@ cmake --build build --target openmugen-editor
 ```
 
 The `editor` ctest opens a copy of Kung Fu Man without a display (`QT_QPA_PLATFORM=offscreen`), edits it through the window, undoes, redoes and saves, and checks the file. CI builds and tests it on macOS with Homebrew's Qt, on Ubuntu with its own (Qt 6.10 on Ubuntu 26.04) and on Windows with MSYS2's (Qt 6.12), and keeps a screenshot of the window drawn there.
+
+## In the browser
+
+The same editor builds for the web with Qt for WebAssembly. Each Qt version is built with one Emscripten version, which the editor must use too: Qt 6.12.1 with Emscripten 5.0.5 (see [Qt for WebAssembly](https://doc.qt.io/qt-6/wasm.html)). That isn't the game's web build's (7.0.5): use an emsdk of its own. Qt for WebAssembly and the desktop Qt of the same version, which its build tools need, come from [aqtinstall](https://github.com/miurahr/aqtinstall):
+
+```bash
+git clone --depth 1 https://github.com/emscripten-core/emsdk.git emsdk-editor
+emsdk-editor/emsdk install 5.0.5 && emsdk-editor/emsdk activate 5.0.5
+python3 -m pip install aqtinstall
+python3 -m aqt install-qt all_os wasm 6.12.1 wasm_singlethread -O qt
+source emsdk-editor/emsdk_env.sh
+sh qt/6.12.1/wasm_singlethread/bin/qt-cmake -S . -B build-editor-web -DCMAKE_BUILD_TYPE=Release -DOM_EDITOR=ON \
+  -DQT_HOST_PATH=/opt/homebrew   # the desktop Qt 6.12.1: Homebrew's, or aqt's linux_gcc_64 on Linux
+cmake --build build-editor-web --target openmugen-editor
+cd build-editor-web/editor && python3 -m http.server   # then open openmugen-editor.html
+```
+
+It builds libmugen and the editor only, not the game. The `editor-web` job of the web workflow builds it, and publishes it with the game to GitHub Pages, at https://humbertodias.github.io/openmugen/editor/, for `v*` tags or when run by hand.
+
+In the browser the page has no access to the user's files:
+
+- It opens with its own copy of Kung Fu Man.
+- **Open character** asks for a folder: it is copied into the page, and its character's DEF is opened (the one named as its folder, such as `kfm/kfm.def`, otherwise the first DEF with `[Files]` naming an anim).
+- **Save** downloads the files that changed, to put back in the character's folder. Browsers may ask before allowing several downloads at once.
+- Dialogs don't block the page (Qt for WebAssembly can't wait for a dialog there), on the desktop alike.
+
+Checked in Firefox only, on macOS: opening, editing, the unsaved changes question, saving (the downloaded file has the edit, and only it) and opening an uploaded folder. Not checked in Chrome or Safari; folder upload relies on `webkitdirectory`.
 
 ## Using it
 
@@ -105,7 +133,7 @@ Keys outside the four sections, and values that are empty or hold `;`, are refus
 - What each constant means, and the built-in values of the keys no file sets other than those listed.
 - Trying a command on the keyboard, or moving commands: the game tries them in the file's order.
 - The character's other files: SFF and SND, and DEF sections other than `[Info]` and `[Files]` (`[Arcade]`, say).
-- A web build (Qt for WebAssembly).
+- In the browser: telling the user about unsaved changes when the page is closed, and sprites or sounds from outside the uploaded folder.
 
 ## In the game
 
