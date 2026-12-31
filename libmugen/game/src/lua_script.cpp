@@ -82,7 +82,12 @@ int call(lua_State* L) {
         lua_pushboolean(L, command && fighter.command(command));
         return 1;
     }
+    if ((name == "_const" || name == "const") && lua_type(L, 2) == LUA_TSTRING) {
+        lua_pushnumber(L, fighter.constant(lower(lua_tostring(L, 2))).v);
+        return 1;
+    }
     std::replace(name.begin(), name.end(), '_', '.');
+    if (name == "gethitvar" && lua_type(L, 2) == LUA_TSTRING) name += "." + lower(lua_tostring(L, 2));
     std::vector<Value> args;
     for (int i = 2; i <= lua_gettop(L); ++i) args.push_back(Value::real(lua_tonumber(L, i)));
     Value value = fighter.trigger(name, args);
