@@ -1,8 +1,10 @@
 // SPDX-License-Identifier: MIT
 
+#include <fstream>
 #include <mugen/formats/text.hpp>
 #include <mugen/game/character.hpp>
 #include <mugen/game/match.hpp>
+#include <mugen/game/mods.hpp>
 #include "harness.hpp"
 
 #ifdef OM_LUA
@@ -101,6 +103,25 @@ OM_TEST(lua) {
               "persistent and ignorehitpause");
         check(p1.vars[5].toInt() == 1 && fight.fighter(1).vars[5].toInt() == 2 && p1.vars[6].toInt() == 9,
               "each fighter has its own data and can change the other");
+    }
+    {
+        std::filesystem::path folder = sample("modprobe", "").parent_path() / "mods";
+        std::filesystem::create_directories(folder / "sparks");
+        std::ofstream(folder / "sparks" / "mod.lua") << R"lua(
+        function on_hit(hit)
+            particles{ x = hit.x, y = hit.y, count = hit.guarded and 4 or 30 }
+            if io or load then particles{} end
+        end
+    )lua";
+        om::Mods mods;
+        mods.load(folder);
+        std::vector<om::Burst> bursts = mods.hit({10, -20, 50, false, 1});
+        om::Particles particles;
+        for (const om::Burst& b : bursts) particles.spawn(b);
+        check(mods.names().size() == 1 && bursts.size() == 1 && particles.all().size() == 30, "a mod answers a hit");
+        for (int i = 0; i < 100; ++i) particles.tick();
+        check(particles.all().empty() && mods.errors().empty(), "and its particles end");
+        std::filesystem::remove_all(folder);
     }
 }
 
