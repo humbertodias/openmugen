@@ -22,7 +22,7 @@ Code follows `.clang-format`, checked in CI with clang-format 23.1.8. Other vers
 
 ```bash
 pip install clang-format==23.1.8   # or brew install clang-format, if it is that version
-git ls-files 'src/*.cpp' 'src/*.hpp' 'tests/*.cpp' | grep -v '^src/decoders.cpp$' | xargs clang-format -i
+git ls-files 'src/*.cpp' 'src/*.hpp' 'tests/*.cpp' 'tests/*.hpp' | grep -v '^src/decoders.cpp$' | xargs clang-format -i
 ```
 
 Warnings fail the CI build (`-DCMAKE_COMPILE_WARNING_AS_ERROR=ON`); local builds only show them.

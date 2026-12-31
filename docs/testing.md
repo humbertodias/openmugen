@@ -3,6 +3,7 @@
 ```bash
 cmake -S . -B build && cmake --build build
 ctest --test-dir build --output-on-failure                     # everything
+build/om_tests zoom                                            # one unit test area
 build/om_fighter_tests tests/fighters/kfm.test                 # one fighter file
 build/om_fighter_tests --record tests/fighters/kfm.test        # writes kfm.test.recorded
 ./build/openmugen --test tests/fighters/kfm.test               # watch the cases on screen
@@ -16,7 +17,18 @@ Run them from the repository root: the files load characters from `data`.
 
 ## Unit tests
 
-[`tests/tests.cpp`](../tests/tests.cpp): expressions, commands, file loading and a few match situations (`om_tests`).
+Expressions, commands, file loading, controllers and match situations, in `om_tests`. They are grouped in areas, each one a ctest of its own (`engine_<area>`), so a failure names its area and the areas run in parallel with `ctest -j`. `om_tests <area>` runs one area, `om_tests` all of them.
+
+| File | Areas |
+|------|-------|
+| [`test_core.cpp`](../tests/test_core.cpp) | random, expressions, commands, palfx, screenpack, options, png |
+| [`test_kfm.cpp`](../tests/test_kfm.cpp) | kfm_files, kfm_moves, juggle, palm, hd_characters |
+| [`test_controllers.cpp`](../tests/test_controllers.cpp) | controllers, explods, helpers, projectiles, targets, ai, simul |
+| [`test_stage.cpp`](../tests/test_stage.cpp) | stage_layers, zoom, hd_stages |
+| [`test_media.cpp`](../tests/test_media.cpp) | storyboards, music |
+| [`test_lua.cpp`](../tests/test_lua.cpp) | lua, only built with `-DOM_LUA=ON` |
+
+A new area is a function written with `OM_TEST(name)` (see [`harness.hpp`](../tests/harness.hpp)) and its name added to `OM_TEST_AREAS` in `CMakeLists.txt`; the `engine_areas` test fails when the two disagree. Each area starts from the same random seed, whatever ran before it.
 
 ## Fighter tests
 
