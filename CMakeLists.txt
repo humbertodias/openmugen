@@ -32,9 +32,9 @@ elseif(EMSCRIPTEN)
     set(OM_WEB_FLAGS -sUSE_SDL=3 -fwasm-exceptions)
     set(OM_MAIN src/platform/main_web.cpp)
 else()
-    # A portable build is the one the packages ship: SDL built into the game, and on Windows the MinGW runtime too,
+    # A portable build is the one the packages ship: SDL built into the game, and the C++ runtime too,
     # so it needs nothing the player's system doesn't have. See tools/package.cmake.
-    option(OM_PORTABLE "Build SDL into the game, and on Windows the C++ runtime, as the packages need" OFF)
+    option(OM_PORTABLE "Build SDL into the game, and the C++ runtime on Windows and Linux, as the packages need" OFF)
     # Otherwise the system's SDL3 if there is one. Without one (Ubuntu 24.04 has none) CMake downloads this release
     # and builds it into the game, statically; on Linux, see docs/building.md for the packages it needs.
     if(NOT OM_PORTABLE)
@@ -135,6 +135,10 @@ endif()
 
 if(OM_PORTABLE AND MINGW)
     target_link_options(openmugen PRIVATE -static)  # libstdc++, libgcc and winpthread in the executable
+elseif(OM_PORTABLE AND CMAKE_SYSTEM_NAME STREQUAL "Linux")
+    # libstdc++ and libgcc in the executable, so that it needs no newer libstdc++ than the player's. glibc stays
+    # shared, as the system's video and sound libraries the game uses through SDL are linked to it.
+    target_link_options(openmugen PRIVATE -static-libstdc++ -static-libgcc)
 endif()
 
 # The package: the game, its data and the notices in one folder, the layout it looks for its data in.

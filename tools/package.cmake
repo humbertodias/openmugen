@@ -69,7 +69,7 @@ else()
         string(REGEX REPLACE " .*" "" library "${line}")
         get_filename_component(library ${library} NAME)
         if(line MATCHES "not found" OR NOT library MATCHES
-                                       "^(linux-vdso|ld-linux.*|libc|libm|libstdc\\+\\+|libgcc_s|libpthread|libdl|librt)\\.so")
+                                       "^(linux-vdso|ld-linux.*|libc|libm|libpthread|libdl|librt)\\.so")
             list(APPEND foreign ${library})
         endif()
     endforeach()
