@@ -29,7 +29,7 @@
 - Experimental page in Options: the HD mod (drawing at a higher resolution, 16:9 stages), Lua states and the roster size.
 - The dojo has a parallax floor and a zooming camera.
 - Gamepad buttons documented.
-- State controllers the engine doesn't run are reported when a character loads.
+- State controllers and triggers the engine doesn't run are reported when a character loads.
 - CI runs the tests with sanitizers, fails on warnings and checks the formatting; the unit tests run as one ctest per area.
 - Sources grouped in `src/formats`, `src/game`, `src/ui` and `src/platform`, with an [architecture](docs/architecture.md) page and contribution guidelines.
 - [Discord server](https://discord.gg/tBuKzrvBux) for the community.

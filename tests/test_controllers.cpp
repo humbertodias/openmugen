@@ -7,6 +7,7 @@
 #include "controllers.hpp"
 #include "harness.hpp"
 #include "match.hpp"
+#include "triggers.hpp"
 
 // The simple controllers, from a state added to Kung Fu Man.
 OM_TEST(controllers) {
@@ -365,4 +366,35 @@ OM_TEST(controllers_known) {
     om::Match fight(tester, kfm);
     check(fight.fighter(0).unsupported.count("controller madeup") && fight.fighter(1).unsupported.empty(),
           "and listed as unsupported before its state runs");
+}
+
+// The list of known triggers matches Fighter::trigger, and the CNS's other triggers are reported on load.
+OM_TEST(triggers_known) {
+    om::Character kfm;
+    kfm.load("data/kfm/kfm.def", {"data"}, 1);
+    om::Match fight(kfm, kfm);
+    om::Fighter& p1 = fight.fighter(0);
+    std::string missed;
+    for (const std::string& name : om::fighterTriggers()) {
+        om::Expr call;
+        call.kind = om::Expr::Kind::Call;
+        call.op = name;
+        call.eval(p1);
+        if (p1.unsupported.count("trigger " + name)) missed += " " + name;
+    }
+    if (!missed.empty()) std::printf("     listed but not answered by Fighter::trigger:%s\n", missed.c_str());
+    check(missed.empty() && om::fighterTriggers().size() > 70, "every listed trigger is answered");
+
+    om::Character tester;
+    tester.load(testerDef("triggers",
+                          "[Statedef 9950]\ntype = S\n"
+                          "[State 9950, unknown]\ntype = Null\ntriggerall = time >= 0\n"
+                          "trigger1 = gametime > 10 && parent, madeup = 2\n"
+                          "[State 9950, known]\ntype = Null\ntrigger1 = abs(vel x) > 1 && var(3) = 0\n"),
+                {"data"}, 1);
+    check(tester.problems.count("trigger gametime") && tester.problems.count("trigger madeup"),
+          "an unknown trigger is reported when the CNS loads, redirected or not");
+    check(!tester.problems.count("trigger abs") && !tester.problems.count("trigger vel.x") &&
+              !tester.problems.count("trigger var") && !tester.problems.count("trigger time"),
+          "known triggers are not");
 }
