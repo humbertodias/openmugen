@@ -13,7 +13,8 @@ permissions:
 
 jobs:
   linux:
-    runs-on: ubuntu-latest
+    # The release's runner and compiler (GCC 13.3), so that the package it builds is checked before a tag.
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v7
 
