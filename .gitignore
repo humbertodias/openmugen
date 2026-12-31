@@ -1,6 +1,7 @@
 # Builds
 build
 build-web
+build-fuzz
 cmake-build-*
 *.o
 *.a

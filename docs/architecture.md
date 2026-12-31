@@ -11,15 +11,16 @@
 |--------|---------|------------|
 | `mugen::formats` | `libmugen/formats` | File formats: DEF/INI text, SFF, PCX, PNG, ACT, AIR, SND, FNT, and which music to play (`MusicCue`). |
 | `mugen::music` | `libmugen/music` | Decoding WAV, MP3 and Ogg music. Links `formats`; only what plays music needs it. |
+| `mugen::document` | `libmugen/document` | DEF, CNS, CMD and AIR text kept as written, for tools that edit and save it (`IniDocument`, and `AirDocument` for actions). Links `formats`. |
 | `mugen::game` | `libmugen/game` | The fight: expressions, commands, controllers, characters, fighters, match, stages. Links `formats`. |
 | `mugen::screens` | `libmugen/screens` | Screenpack (`system.def`, `fight.def`), storyboards and `select.def`. Links `game`. |
 | `mugen::testing` | `libmugen/testing` | The scripted fighter tests. Links `game`. |
-| `mugen::mugen` | | `formats`, `music`, `game` and `screens` together. |
+| `mugen::mugen` | | `formats`, `music`, `document`, `game` and `screens` together. |
 | `openmugen` | `src/app`, `src/platform` | The executable: screens, menus, drawing, options, and SDL's window, audio and input, on top of libmugen. |
 | `om_tests` | `tests` | Unit tests in areas, one ctest each (see [Testing](testing.md)). |
 | `om_fighter_tests` | `tests` | Runs the scripted move tests of `tests/fighters`. |
 
-libmugen is everything MUGEN without SDL, for the game and for tools such as editors. Its headers are included as `<mugen/<layer>/<name>.hpp>`, and each layer sees only the headers of the layers it links: `formats` nothing, `music` and `game` `formats`, `screens` and `testing` `game`. A header from a later layer, or from the app, doesn't build. Nothing in `libmugen` may include SDL. The app's own headers are included by name (`#include "game.hpp"`).
+libmugen is everything MUGEN without SDL, for the game and for tools such as editors. Its headers are included as `<mugen/<layer>/<name>.hpp>`, and each layer sees only the headers of the layers it links: `formats` nothing, `music`, `document` and `game` `formats`, `screens` and `testing` `game`. A header from a later layer, or from the app, doesn't build. Nothing in `libmugen` may include SDL. The app's own headers are included by name (`#include "game.hpp"`).
 
 ## One frame
 
@@ -47,9 +48,9 @@ libmugen is everything MUGEN without SDL, for the game and for tools such as edi
 
 | File | Read in |
 |------|---------|
-| INI-like DEF, CNS, CMD, AIR text | `parseIni` in `libmugen/formats/include/mugen/formats/text.hpp` |
+| INI-like DEF, CNS, CMD, AIR text | `parseIni` in `libmugen/formats/include/mugen/formats/text.hpp`; to edit and save, `IniDocument` in `libmugen/document/src/ini.cpp` |
 | SFF v1 and v2, PCX, ACT | `SpriteFile` in `libmugen/formats/src/formats.cpp` (PNG sprites through `png.cpp`) |
-| AIR | `loadAnimations` in `libmugen/formats/src/formats.cpp` |
+| AIR | `loadAnimations` and `parseAction` in `libmugen/formats/src/formats.cpp`; to edit and save, `AirDocument` in `libmugen/document/src/air.cpp` |
 | SND | `SoundFile` in `libmugen/formats/src/formats.cpp` |
 | WAV, MP3, Ogg music | `libmugen/music/src/music.cpp`, with the decoders in `libmugen/third_party`; the music files are found by `findMusic` in `libmugen/formats/src/music_cue.cpp` |
 | FNT | `Font` in `libmugen/formats/src/font.cpp` |

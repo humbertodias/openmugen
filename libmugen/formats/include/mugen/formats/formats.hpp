@@ -53,6 +53,7 @@ struct Box {
     double y1 = 0;
     double x2 = 0;
     double y2 = 0;
+    bool operator==(const Box&) const = default;
 };
 
 struct Frame {
@@ -75,11 +76,13 @@ struct Frame {
     bool lerpBlend = false;
     std::vector<Box> attack;
     std::vector<Box> body;
+    bool operator==(const Frame&) const = default;
 };
 
 struct Animation {
     std::vector<Frame> frames;
     int loopStart = 0;
+    bool operator==(const Animation&) const = default;
 
     int startOf(int element) const;
     int totalTime() const;
@@ -88,6 +91,9 @@ struct Animation {
     Frame sample(int tick) const;
 };
 
+// One [Begin Action n] of an AIR file, from its lines as parseIni gives them. frameLines, when given, gets the index
+// in lines of each frame's own line.
+Animation parseAction(const std::vector<std::string>& lines, std::vector<size_t>* frameLines = nullptr);
 std::map<int, Animation> loadAnimations(const std::filesystem::path& path);
 
 struct SoundFile {

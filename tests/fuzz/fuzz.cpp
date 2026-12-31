@@ -6,6 +6,7 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <cstdlib>
 #include <exception>
 #include <filesystem>
 #include <fstream>
@@ -13,6 +14,8 @@
 
 #include <unistd.h>
 
+#include <mugen/document/air.hpp>
+#include <mugen/document/ini.hpp>
 #include <mugen/formats/font.hpp>
 #include <mugen/formats/formats.hpp>
 #include <mugen/formats/png.hpp>
@@ -43,13 +46,17 @@ void run(const std::string& bytes) {
     om::SpriteFile sprites;
     sprites.load(asFile(bytes, ".sff"));
 #elif defined(OM_FUZZ_AIR)
-    om::loadAnimations(asFile(bytes, ".air"));
+    // The engine and the AIR document read the same actions.
+    if (om::loadAnimations(asFile(bytes, ".air")) != om::AirDocument::parse(bytes).animations()) std::abort();
 #elif defined(OM_FUZZ_SND)
     om::SoundFile sounds;
     sounds.load(asFile(bytes, ".snd"));
 #elif defined(OM_FUZZ_FNT)
     om::Font font;
     font.load(asFile(bytes, ".fnt"));
+#elif defined(OM_FUZZ_INI)
+    // Any text, made by others or not, is given back byte for byte.
+    if (om::IniDocument::parse(bytes).text() != bytes) std::abort();
 #else
 #error "define one OM_FUZZ_<target>"
 #endif

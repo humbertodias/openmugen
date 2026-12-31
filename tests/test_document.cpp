@@ -1,0 +1,201 @@
+// SPDX-License-Identifier: MIT
+
+#include <cstdio>
+#include <filesystem>
+#include <set>
+#include <stdexcept>
+#include <string>
+#include <vector>
+
+#include <mugen/document/air.hpp>
+#include <mugen/document/ini.hpp>
+#include <mugen/formats/formats.hpp>
+#include <mugen/formats/text.hpp>
+#include "harness.hpp"
+
+namespace {
+
+using Kind = om::IniDocument::Kind;
+
+bool throws(auto&& f) {
+    try {
+        f();
+    } catch (const std::invalid_argument&) {
+        return true;
+    }
+    return false;
+}
+
+// Whether the document finds the sections, entries and lines parseIni finds.
+bool sameAsEngine(const om::IniDocument& doc, const std::vector<om::Section>& sections) {
+    std::vector<om::Section> found;
+    for (const auto& line : doc.lines()) {
+        if (line.kind == Kind::Section) {
+            found.push_back({om::lower(std::string(line.name())), {}, {}});
+            continue;
+        }
+        if (line.kind != Kind::Entry && line.kind != Kind::Other) continue;
+        if (found.empty()) found.push_back({"", {}, {}});
+        found.back().lines.push_back(std::string(line.content()));
+        if (line.kind == Kind::Entry)
+            found.back().entries.emplace_back(om::lower(std::string(line.name())), std::string(line.value()));
+    }
+    if (found.size() != sections.size()) return false;
+    for (size_t i = 0; i < found.size(); ++i)
+        if (found[i].title != sections[i].title || found[i].entries != sections[i].entries ||
+            found[i].lines != sections[i].lines)
+            return false;
+    return true;
+}
+
+}
+
+// The INI document: files given back byte for byte, read as the engine reads them, and edits that change only
+// what they edit.
+OM_TEST(documents) {
+    const std::set<std::string> texts = {".def", ".cns", ".cmd", ".air", ".st", ".cfg", ".txt"};
+    int files = 0;
+    bool same = true;
+    bool agree = true;
+    for (const char* folder : {"data", "tests"})
+        for (const auto& item : std::filesystem::recursive_directory_iterator(folder)) {
+            if (!item.is_regular_file() || !texts.count(om::lower(item.path().extension().string()))) continue;
+            ++files;
+            std::string bytes = om::readFile(item.path());
+            om::IniDocument doc = om::IniDocument::parse(bytes);
+            if (doc.text() != bytes) {
+                same = false;
+                std::printf("     changed: %s\n", item.path().generic_string().c_str());
+            }
+            if (!sameAsEngine(doc, om::parseIni(item.path()))) {
+                agree = false;
+                std::printf("     read otherwise: %s\n", item.path().generic_string().c_str());
+            }
+        }
+    check(files >= 10, "documents found the data's text files");
+    check(same, "documents give back every file byte for byte");
+    check(agree, "documents read every file as parseIni does");
+
+    const std::string mixed = "\xEF\xBB\xBF; top\r\n[Info]\r\nname = \"K;F\" ; c\n\n  [Data] \r\nlife=1000\r\nlast";
+    om::IniDocument doc = om::IniDocument::parse(mixed);
+    check(doc.text() == mixed, "documents keep a byte order mark, mixed line ends and no final line end");
+    check(doc.lines()[0].kind == Kind::Comment && doc.lines()[1].kind == Kind::Section &&
+              doc.lines()[3].kind == Kind::Blank && doc.lines()[6].kind == Kind::Other,
+          "documents tell comments, sections, blank lines and other text apart");
+    check(doc.get("INFO", "Name") == "\"K;F\"" && doc.get("data", "life") == "1000" && !doc.get("data", "none"),
+          "documents find values with sections and keys in any case, a ; in quotes kept");
+
+    doc = om::IniDocument::parse("[Data]\n  Life   =  1000   ; hit points\r\nname =\n");
+    doc.setValue(1, "900");
+    doc.setValue(2, "KFM");
+    check(doc.text() == "[Data]\n  Life   =  900   ; hit points\r\nname = KFM\n",
+          "documents change a value only, keeping spacing, comment and line end");
+    check(throws([&] { doc.setValue(0, "x"); }) && throws([&] { doc.setValue(1, "a\nb"); }),
+          "documents refuse a value for a line that isn't an entry, or with a line end");
+
+    doc = om::IniDocument::parse("[Size]\nxscale = 1\n\n; Velocity\n[Velocity]\nwalk.fwd = 2.4\n[Other]\nx = 1");
+    check(doc.set("size", "Yscale", "1") == 2, "documents add an entry after the section's last one");
+    doc.set("velocity", "walk.fwd", "3");
+    doc.set("Movement", "yaccel", ".44");
+    check(doc.text() ==
+              "[Size]\nxscale = 1\nYscale = 1\n\n; Velocity\n[Velocity]\nwalk.fwd = 3\n[Other]\nx = 1\n"
+              "\n[Movement]\nyaccel = .44",
+          "documents set entries and add sections, keeping the file's ending");
+    doc.remove(doc.lines().size() - 1);
+    check(doc.text() ==
+              "[Size]\nxscale = 1\nYscale = 1\n\n; Velocity\n[Velocity]\nwalk.fwd = 3\n[Other]\nx = 1\n"
+              "\n[Movement]",
+          "documents remove a line, keeping the file's ending");
+
+    // What a tool saves, the engine reads.
+    std::filesystem::path file = std::filesystem::temp_directory_path() / "om_document.def";
+    doc = om::IniDocument::load("data/kfm/kfm.def");
+    doc.set("Info", "displayname", "\"Kung Fu Woman\"");
+    doc.save(file);
+    bool read = false;
+    for (const om::Section& s : om::parseIni(file))
+        if (s.title == "info") read = s.get("displayname") == "\"Kung Fu Woman\"";
+    check(read, "documents save a file the engine reads");
+    std::filesystem::remove(file);
+}
+
+// The AIR document: actions read as the engine reads them, and element and box edits.
+OM_TEST(air_documents) {
+    int files = 0;
+    bool same = true;
+    for (const char* folder : {"data", "tests"})
+        for (const auto& item : std::filesystem::recursive_directory_iterator(folder)) {
+            std::string extension = om::lower(item.path().extension().string());
+            if (!item.is_regular_file() || (extension != ".air" && extension != ".def")) continue;
+            ++files;
+            om::AirDocument doc = om::AirDocument::load(item.path());
+            if (doc.animations() != om::loadAnimations(item.path())) {
+                same = false;
+                std::printf("     read otherwise: %s\n", item.path().generic_string().c_str());
+            }
+        }
+    check(files >= 5, "air documents found the data's AIR and DEF files");
+    check(same, "air documents read every action as loadAnimations does");
+
+    const std::string text =
+        "; Standing\n[Begin Action 0]\nClsn2Default: 1\n Clsn2[0] = -13,  0, 16,-79\n0,0, 0,0, 10\n"
+        "Clsn1: 1\n  Clsn1[0] = 10,-60, 40,-50\n0,1, 0,0, 7 ; hit\nLoopstart\n0,2,  0,0,   7\n\n"
+        "; Empty\n[Begin Action 5]\n\n; Walk\n[Begin Action 20]\n20,0, 0,0, 5\n";
+    om::AirDocument doc = om::AirDocument::parse(text);
+    auto actions = doc.actions();
+    check(doc.text() == text && actions.size() == 3 && actions[1].animation.frames.empty(),
+          "air documents list every action, those without elements included");
+    check(actions[0].elementLines == std::vector<size_t>{4, 7, 9} && actions[0].animation.loopStart == 2 &&
+              actions[0].animation.frames[1].attack.size() == 1 && actions[0].animation.frames[2].attack.empty(),
+          "air documents know each element's line, loop start and boxes");
+    check(doc.fields(9) == std::vector<std::string>{"0", "2", "0", "0", "7"} &&
+              doc.fields(3) == std::vector<std::string>{"-13", "0", "16", "-79"} && doc.fields(2).size() == 1 &&
+              doc.fields(0).empty(),
+          "air documents split elements and boxes into fields");
+
+    doc.setField(9, om::AirDocument::Time, "12");
+    doc.setField(9, om::AirDocument::X, "-3");
+    doc.setField(7, om::AirDocument::Flip, "H");
+    doc.setField(4, om::AirDocument::ScaleX, "2");
+    doc.setField(3, 2, "20");
+    check(doc.ini().lines()[9].text == "0,2,  -3,0,   12" && doc.ini().lines()[7].text == "0,1, 0,0, 7, H ; hit" &&
+              doc.ini().lines()[4].text == "0,0, 0,0, 10, , , 2" &&
+              doc.ini().lines()[3].text == " Clsn2[0] = -13,  0, 20,-79",
+          "air documents set fields in place, adding missing ones empty");
+    om::Animation stand = doc.action(0)->animation;
+    check(stand.frames[2].time == 12 && stand.frames[2].x == -3 && stand.frames[1].flipH &&
+              stand.frames[0].scaleX == 2 && stand.frames[0].scaleY == 1 && stand.frames[0].body[0].x2 == 20,
+          "air documents' edits read back as the engine reads them");
+    check(throws([&] { doc.setField(9, 0, "1,2"); }) && throws([&] { doc.setField(1, 0, "1"); }),
+          "air documents refuse a field with a comma, or a line without fields");
+
+    doc.removeElement(7);
+    actions = doc.actions();
+    check(actions[0].elementLines.size() == 2 && actions[0].animation.frames[1].attack.empty() &&
+              doc.ini().lines()[2].text == "Clsn2Default: 1" && doc.ini().lines()[5].text == "Loopstart",
+          "air documents remove an element with its own boxes, keeping the default ones");
+    om::AirDocument boxes = om::AirDocument::parse(
+        "[Begin Action 1]\nClsn2Default: 1\n Clsn2[0] = 0,0, 1,1\nClsn1: 1\n Clsn1[0] = 2,2, 3,3\n1,0, 0,0, 5\n"
+        "1,1, 0,0, 5\n");
+    boxes.removeElement(5);
+    om::Animation left = boxes.action(1)->animation;
+    check(boxes.text() == "[Begin Action 1]\nClsn2Default: 1\n Clsn2[0] = 0,0, 1,1\n1,1, 0,0, 5\n" &&
+              left.frames.size() == 1 && left.frames[0].body.size() == 1 && left.frames[0].attack.empty(),
+          "air documents tell an element's own boxes from the default ones written just before them");
+    size_t element = doc.addElement(actions[1].line, "5,0, 0,0, 3");
+    check(doc.action(5)->elementLines == std::vector<size_t>{element} &&
+              doc.ini().lines()[element - 1].kind == om::IniDocument::Kind::Section,
+          "air documents add an element to an empty action");
+    doc.removeAction(doc.action(20)->line);
+    size_t added = doc.addAction(30);
+    doc.addElement(added, "30,0, 0,0, -1");
+    check(doc.text().ends_with("; Walk\n\n[Begin Action 30]\n30,0, 0,0, -1\n") && !doc.action(20),
+          "air documents remove an action, keeping the comments around it, and add one at the end");
+
+    std::filesystem::path file = std::filesystem::temp_directory_path() / "om_document.air";
+    doc.save(file);
+    auto loaded = om::loadAnimations(file);
+    check(loaded == doc.animations() && loaded.count(30) && loaded.count(5) && loaded.at(0).frames.size() == 2,
+          "air documents save a file the engine reads");
+    std::filesystem::remove(file);
+}
