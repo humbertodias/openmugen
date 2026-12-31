@@ -6,6 +6,7 @@ cmake-build-*
 *.a
 *.so
 *.dylib
+*.pyc
 
 # Release packages
 *.tar.gz
