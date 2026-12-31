@@ -767,6 +767,12 @@ void Fighter::execute(const Controller& c) {
         case T::PosFreeze: posFrozen = integer(c, "value", 1) != 0; break;
         case T::ScreenBound: noScreenBound = integer(c, "value", 0) == 0; break;
         case T::PlayerPush: noPush = integer(c, "value", 1) == 0; break;
+        case T::ClearClipboard: clipboard.clear(); break;
+        case T::DisplayToClipboard: clipboard = clipboardText(c); break;
+        case T::AppendToClipboard:
+            clipboard += clipboardText(c);
+            if (clipboard.size() > 1024) clipboard.erase(0, clipboard.size() - 1024);
+            break;
         case T::AssertSpecial:
             for (const char* key : {"flag", "flag2", "flag3"})
                 if (lower(text(c, key)) == "noautoturn") noAutoTurn = true;
@@ -939,6 +945,32 @@ void Fighter::setStateType(const Controller& c) {
     apply("statetype", stateType);
     apply("movetype", moveType);
     apply("physics", physics);
+}
+
+std::string Fighter::clipboardText(const Controller& c) {
+    auto text = c.params.find("text");
+    if (text == c.params.end()) return "";
+    std::string format = trim(text->second.raw);
+    if (format.size() > 1 && format.front() == '"' && format.back() == '"')
+        format = format.substr(1, format.size() - 2);
+    std::string out;
+    size_t argument = 0;
+    for (size_t i = 0; i < format.size(); ++i) {
+        char next = i + 1 < format.size() ? format[i + 1] : 0;
+        if (format[i] == '\\' && next == 'n') {
+            out += '\n';
+            ++i;
+        } else if (format[i] == '%' && (next == 'd' || next == 'i')) {
+            out += std::to_string(toInt(number(c, "params", argument++, 0)));
+            ++i;
+        } else if (format[i] == '%' && next == 'f') {
+            out += std::to_string(number(c, "params", argument++, 0));
+            ++i;
+        } else {
+            out += format[i];
+        }
+    }
+    return out;
 }
 
 void Fighter::setVars(const Controller& c) {

@@ -289,6 +289,7 @@ public:
     InputHistory input;
     std::set<std::string> active;
     std::set<std::string> unsupported;
+    std::string clipboard;
 
     double x = 0;
     double y = 0;
@@ -375,6 +376,7 @@ private:
     void stopOrPanSound(const Controller& c);
     void setStateType(const Controller& c);
     void setVars(const Controller& c);
+    std::string clipboardText(const Controller& c);
     void setVarRandom(const Controller& c);
     void setVarRange(const Controller& c);
     void bindTarget(const Controller& c);
