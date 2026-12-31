@@ -71,6 +71,37 @@ OM_TEST(lua) {
         check(p1.stateNo == 9600 && p1.stateType == 'C' && p1.vars[1].toInt() == 11 && p1.vars[2].toInt() > 1,
               "a Sourcy character runs");
     }
+    {
+        sample("helper.lua", R"lua(return { value = 5 })lua");
+        std::string def = om::readFile(testerDef("modules", ""));
+        def.insert(def.find("[Files]") + 7, "\nlua = " + sample("modules.lua", R"lua(
+            local helper = require "helper"
+            commands = { { name = "tap", command = "a", time = 1 } }
+            function state_m2(self)
+                if self:command("tap") then self:varSet{ v = 1, value = helper.value } end
+                self:varAdd{ v = 2, value = 1, persistent = 0 }
+                self:varAdd{ v = 3, value = 1, ignorehitpause = 1 }
+                self:varAdd{ v = 4, value = 1 }
+                self.data.count = (self.data.count or 0) + 1
+                self:varSet{ v = 5, value = self.data.count }
+                self:getEnemy():varSet{ v = 6, value = 9 }
+                if pcall(require, "../helper") then self:varSet{ v = 7, value = 1 } end
+            end
+        )lua")
+                                                             .generic_string());
+        om::Character scripted;
+        scripted.load(sample("modules.def", def.c_str()), {"data"}, 1);
+        om::Match fight(scripted, scripted);
+        om::Fighter& p1 = fight.fighter(0);
+        fight.step(om::KeyA, 0);
+        p1.hitPause = 2;
+        fight.step(0, 0);
+        check(p1.vars[1].toInt() == 5 && p1.vars[7].toInt() == 0, "require and commands from Lua");
+        check(p1.vars[2].toInt() == 1 && p1.vars[3].toInt() == 2 && p1.vars[4].toInt() == 1,
+              "persistent and ignorehitpause");
+        check(p1.vars[5].toInt() == 1 && fight.fighter(1).vars[5].toInt() == 2 && p1.vars[6].toInt() == 9,
+              "each fighter has its own data and can change the other");
+    }
 }
 
 #endif
