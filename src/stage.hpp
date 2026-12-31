@@ -9,8 +9,8 @@
 #include <string>
 #include <vector>
 
+#include "bounds.hpp"
 #include "formats.hpp"
-#include "match.hpp"
 #include "music.hpp"
 
 namespace om {
