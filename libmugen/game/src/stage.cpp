@@ -46,7 +46,9 @@ Layer parseLayer(const Section& s) {
     return layer;
 }
 
-void Stage::load(const std::filesystem::path& def) {
+void Stage::load(const std::filesystem::path& def) { load(def, readFile(def)); }
+
+void Stage::load(const std::filesystem::path& def, const std::string& text) {
     std::filesystem::path base = def.parent_path();
     auto number = [](const Section& s, const char* key, size_t index, double fallback) {
         return numberAt(splitList(s.get(key)), index, fallback);
@@ -56,8 +58,9 @@ void Stage::load(const std::filesystem::path& def) {
     unit = 1;
     screenWidth = 320;
     bounds.halfScreen = 160;
-    animations = loadAnimations(def);
-    for (const Section& s : parseIni(def)) {
+    const std::vector<Section> sections = parseIniText(text);
+    animations = animationsOf(sections);
+    for (const Section& s : sections) {
         if (s.title == "camera") {
             verticalFollow = number(s, "verticalfollow", 0, 0);
             boundHigh = number(s, "boundhigh", 0, 0);

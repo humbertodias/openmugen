@@ -1,0 +1,222 @@
+// SPDX-License-Identifier: MIT
+
+#include "stage_view.hpp"
+
+#include <QMouseEvent>
+#include <QPainter>
+#include <algorithm>
+#include <cmath>
+
+#include "preview.hpp"
+
+namespace om::editor {
+
+namespace {
+
+constexpr int screenHeight = 240;
+
+void parallax(QImage& target, const QImage& sprite, QPoint axis, const Layer& layer, double x, double y, double cameraX,
+              double cameraY, int tick, QRect clip) {
+    const double scale = layer.scale;
+    const double tall = std::max(0.01, (layer.yScaleStart + layer.yScaleDelta * cameraY) / 100.0) * scale;
+    const int rows = std::max(1, static_cast<int>(std::lround(sprite.height() * tall)));
+    const int top = static_cast<int>(std::floor(y - axis.y() * tall));
+    const bool byWidth = layer.widthTop > 0 && layer.widthBottom > 0;
+    for (int row = 0; row < rows; ++row) {
+        const int py = top + row;
+        if (py < clip.top() || py > clip.bottom()) continue;
+        const int sy = std::min(sprite.height() - 1, static_cast<int>(row / tall));
+        const double part = rows > 1 ? row / static_cast<double>(rows - 1) : 0;
+        const double factor = byWidth ? (layer.widthTop + (layer.widthBottom - layer.widthTop) * part) / sprite.width()
+                                      : layer.scaleTop + (layer.scaleBottom - layer.scaleTop) * part;
+        const double stretch = byWidth ? factor : scale;
+        const double motion = byWidth ? factor / scale : factor;
+        const double scroll = layer.velocityX * tick * (byWidth ? motion : 1.0) - cameraX * layer.deltaX * motion;
+        const double start = x + scroll - axis.x() * stretch;
+        const double period = (sprite.width() + layer.spacingX / scale) * stretch;
+        const auto* in = reinterpret_cast<const QRgb*>(sprite.constScanLine(sy));
+        auto* out = reinterpret_cast<QRgb*>(target.scanLine(py));
+        for (int px = clip.left(); px <= clip.right(); ++px) {
+            double offset = px + 0.5 - start;
+            if (layer.tileX) {
+                offset = std::fmod(offset, period);
+                if (offset < 0) offset += period;
+            }
+            const int sx = static_cast<int>(std::floor(offset / stretch));
+            if (sx >= 0 && sx < sprite.width()) out[px] = in[sx];
+        }
+    }
+}
+
+}
+
+StageView::StageView(QWidget* parent) : QWidget(parent) { setMinimumSize(640, 480); }
+
+void StageView::setStage(std::unique_ptr<Stage> stage) {
+    images_.clear();
+    hidden_.clear();
+    stage_ = std::move(stage);
+    cameraX_ = cameraY_ = tick_ = 0;
+    update();
+}
+
+void StageView::setCamera(int x, int y) {
+    cameraX_ = x;
+    cameraY_ = y;
+    update();
+}
+
+void StageView::setTick(int tick) {
+    tick_ = tick;
+    update();
+}
+
+void StageView::setLayerShown(int layer, bool shown) {
+    if (shown) hidden_.remove(layer);
+    else hidden_.insert(layer);
+    update();
+}
+
+void StageView::setGuides(bool shown) {
+    guides_ = shown;
+    update();
+}
+
+QImage StageView::image(const Sprite& sprite, bool masked) {
+    const auto key = qMakePair(&sprite, masked);
+    if (auto found = images_.find(key); found != images_.end()) return *found;
+    QImage made;
+    std::vector<uint32_t> colors = spriteColors(sprite);
+    if (!colors.empty() && sprite.width > 0 && sprite.height > 0) {
+        if (!masked)
+            for (uint32_t& color : colors) color |= 0xFF000000u;
+        made = QImage(reinterpret_cast<const uchar*>(colors.data()), sprite.width, sprite.height, sprite.width * 4,
+                      QImage::Format_ARGB32)
+                   .convertToFormat(QImage::Format_ARGB32_Premultiplied);
+    }
+    images_.insert(key, made);
+    return made;
+}
+
+void StageView::drawLayer(QImage& canvas, const Layer& layer) {
+    const Sprite* sprite = nullptr;
+    double offsetX = 0;
+    double offsetY = 0;
+    if (layer.anim >= 0) {
+        auto found = stage_->animations.find(layer.anim);
+        if (found == stage_->animations.end()) return;
+        const Frame frame = found->second.sample(tick_);
+        sprite = stage_->sprites.find(frame.group, frame.number);
+        offsetX = frame.x * layer.scale;
+        offsetY = frame.y * layer.scale;
+    } else {
+        sprite = stage_->sprites.find(layer.group, layer.number);
+    }
+    if (!sprite) return;
+    const QImage source = image(*sprite, layer.masked || layer.blend != 0);
+    if (source.isNull()) return;
+
+    double x = canvas.width() / 2.0 + layer.startX + offsetX;
+    const double y = layer.startY - cameraY_ * layer.deltaY + layer.velocityY * tick_ + offsetY;
+    QRect clip = canvas.rect();
+    if (layer.windowed) {
+        const int widen = canvas.width() / 2 - stage_->screenWidth / 2;
+        clip &= QRect(static_cast<int>(layer.window[0]) + widen, static_cast<int>(layer.window[1]),
+                      static_cast<int>(layer.window[2] - layer.window[0] + 1),
+                      static_cast<int>(layer.window[3] - layer.window[1] + 1));
+    }
+    if (clip.isEmpty()) return;
+
+    QImage drawn(canvas.size(), QImage::Format_ARGB32_Premultiplied);
+    drawn.fill(Qt::transparent);
+    if (layer.parallax) {
+        parallax(drawn, source, {sprite->axisX, sprite->axisY}, layer, x, y, cameraX_, cameraY_, tick_, clip);
+    } else {
+        x += layer.velocityX * tick_ - cameraX_ * layer.deltaX;
+        const double scale = layer.scale;
+        const double axisX = sprite->axisX * scale;
+        const double axisY = sprite->axisY * scale;
+        const double stepX = std::max(1.0, sprite->width * scale + layer.spacingX);
+        const double stepY = std::max(1.0, sprite->height * scale + layer.spacingY);
+        double firstX = x;
+        double firstY = y;
+        if (layer.tileX == 1) {
+            firstX = std::fmod(x - axisX, stepX);
+            if (firstX > 0) firstX -= stepX;
+            firstX += axisX;
+        }
+        if (layer.tileY == 1) {
+            firstY = std::fmod(y - axisY, stepY);
+            if (firstY > 0) firstY -= stepY;
+            firstY += axisY;
+        }
+        const int copiesX = layer.tileX == 0 ? 1 : layer.tileX == 1 ? 1 << 20 : layer.tileX;
+        const int copiesY = layer.tileY == 0 ? 1 : layer.tileY == 1 ? 1 << 20 : layer.tileY;
+        QPainter painter(&drawn);
+        painter.setClipRect(clip);
+        double py = firstY;
+        for (int row = 0; row < copiesY && py < canvas.height() + axisY; ++row, py += stepY) {
+            double px = firstX;
+            for (int column = 0; column < copiesX && px < canvas.width() + axisX; ++column, px += stepX)
+                painter.drawImage(QRectF(px - axisX, py - axisY, sprite->width * scale, sprite->height * scale),
+                                  source);
+        }
+    }
+    Frame look;
+    look.alpha = layer.alpha;
+    look.additive = layer.blend == 1;
+    look.subtractive = layer.blend == 2;
+    blendLayer(canvas, drawn, look);
+}
+
+QImage StageView::render() {
+    if (!stage_) return {};
+    QImage canvas(stage_->screenWidth, screenHeight, QImage::Format_ARGB32_Premultiplied);
+    canvas.fill(Qt::black);
+    for (bool front : {false, true})
+        for (size_t i = 0; i < stage_->layers.size(); ++i)
+            if (stage_->layers[i].front == front && !hidden_.contains(static_cast<int>(i)))
+                drawLayer(canvas, stage_->layers[i]);
+    if (guides_) {
+        QPainter painter(&canvas);
+        const double middle = canvas.width() / 2.0 - cameraX_;
+        const double ground = stage_->ground - cameraY_;
+        painter.setPen(QColor(255, 255, 255, 140));
+        painter.drawLine(QPointF(0, ground), QPointF(canvas.width(), ground));
+        const std::pair<double, QColor> starts[] = {{stage_->bounds.startLeft, QColor(80, 160, 255)},
+                                                    {stage_->bounds.startRight, QColor(255, 90, 90)}};
+        for (const auto& [x, color] : starts) {
+            painter.setPen(color);
+            painter.drawLine(QPointF(middle + x - 5, ground), QPointF(middle + x + 5, ground));
+            painter.drawLine(QPointF(middle + x, ground - 10), QPointF(middle + x, ground));
+        }
+    }
+    return canvas;
+}
+
+double StageView::shownScale() const {
+    if (!stage_) return 1;
+    return std::min(width() / static_cast<double>(stage_->screenWidth), height() / static_cast<double>(screenHeight));
+}
+
+void StageView::mousePressEvent(QMouseEvent* event) {
+    if (event->button() == Qt::LeftButton) pressed_ = event->position();
+}
+
+void StageView::mouseReleaseEvent(QMouseEvent* event) {
+    if (!pressed_ || !stage_) return;
+    const QPointF moved = (event->position() - *pressed_) / (shownScale() * stage_->unit);
+    pressed_.reset();
+    emit dragged(static_cast<int>(std::lround(moved.x())), static_cast<int>(std::lround(moved.y())));
+}
+
+void StageView::paintEvent(QPaintEvent*) {
+    QPainter painter(this);
+    painter.fillRect(rect(), QColor(40, 40, 40));
+    const QImage canvas = render();
+    if (canvas.isNull()) return;
+    const QSize size = canvas.size().scaled(this->size(), Qt::KeepAspectRatio);
+    painter.drawImage(QRect({(width() - size.width()) / 2, (height() - size.height()) / 2}, size), canvas);
+}
+
+}

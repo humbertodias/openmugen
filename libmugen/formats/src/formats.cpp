@@ -451,9 +451,11 @@ Animation parseAction(const std::vector<std::string>& lines, std::vector<size_t>
     return anim;
 }
 
-std::map<int, Animation> loadAnimations(const std::filesystem::path& path) {
+std::map<int, Animation> loadAnimations(const std::filesystem::path& path) { return animationsOf(parseIni(path)); }
+
+std::map<int, Animation> animationsOf(const std::vector<Section>& sections) {
     std::map<int, Animation> out;
-    for (const Section& section : parseIni(path)) {
+    for (const Section& section : sections) {
         if (section.title.rfind("begin action", 0) != 0) continue;
         int number = std::atoi(section.title.c_str() + 12);
         Animation anim = parseAction(section.lines);

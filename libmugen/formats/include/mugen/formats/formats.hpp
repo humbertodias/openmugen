@@ -101,6 +101,8 @@ struct Animation {
 // in lines of each frame's own line.
 Animation parseAction(const std::vector<std::string>& lines, std::vector<size_t>* frameLines = nullptr);
 std::map<int, Animation> loadAnimations(const std::filesystem::path& path);
+struct Section;
+std::map<int, Animation> animationsOf(const std::vector<Section>& sections);
 
 struct SoundFile {
     std::map<std::pair<int, int>, std::vector<uint8_t>> waves;

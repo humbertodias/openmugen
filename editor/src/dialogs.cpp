@@ -38,9 +38,8 @@ void askNumber(QWidget* parent, const QString& title, const QString& label, int 
     dialog->open();
 }
 
-void askToSave(QWidget* parent, std::function<void(bool)> then) {
-    auto* box = new QMessageBox(QMessageBox::Question, QObject::tr("Unsaved changes"),
-                                QObject::tr("Save the changes to the character?"),
+void askToSave(QWidget* parent, const QString& question, std::function<void(bool)> then) {
+    auto* box = new QMessageBox(QMessageBox::Question, QObject::tr("Unsaved changes"), question,
                                 QMessageBox::Save | QMessageBox::Discard | QMessageBox::Cancel, parent);
     box->setAttribute(Qt::WA_DeleteOnClose);
     QObject::connect(box, &QMessageBox::finished, box, [box, then = std::move(then)](int) {

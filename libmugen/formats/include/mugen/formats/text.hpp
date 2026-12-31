@@ -95,8 +95,8 @@ inline std::string stripLine(const std::string& line) {
     return trim(line);
 }
 
-inline std::vector<Section> parseIni(const std::filesystem::path& path) {
-    std::istringstream in(readFile(path));
+inline std::vector<Section> parseIniText(const std::string& text) {
+    std::istringstream in(text);
     std::vector<Section> sections;
     std::string raw;
     while (std::getline(in, raw)) {
@@ -115,6 +115,8 @@ inline std::vector<Section> parseIni(const std::filesystem::path& path) {
     }
     return sections;
 }
+
+inline std::vector<Section> parseIni(const std::filesystem::path& path) { return parseIniText(readFile(path)); }
 
 inline std::filesystem::path resolveFile(const std::filesystem::path& base, std::string name) {
     std::replace(name.begin(), name.end(), '\\', '/');

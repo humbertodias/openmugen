@@ -17,6 +17,8 @@ qt_add_library(om_editor_ui STATIC
     src/commands_page.cpp
     src/constants_page.cpp
     src/text_files.cpp
+    src/stage_view.cpp
+    src/stage_window.cpp
     src/dialogs.cpp
     src/paths.hpp)
 target_include_directories(om_editor_ui PUBLIC src)

@@ -36,6 +36,7 @@
 #include "commands_page.hpp"
 #include "constants_page.hpp"
 #include "preview.hpp"
+#include "stage_window.hpp"
 #include "states_page.hpp"
 #include "text_files.hpp"
 
@@ -83,6 +84,17 @@ MainWindow::MainWindow() {
 void MainWindow::buildUi() {
     QMenu* file = menuBar()->addMenu(tr("&File"));
     file->addAction(tr("&Open character..."), QKeySequence::Open, this, &MainWindow::open);
+#ifndef Q_OS_WASM
+    // Not in the browser yet: a stage would need its folder and its sprites uploaded, as a character's is.
+    file->addAction(tr("Open s&tage..."), this, [this] {
+        const QString def = QFileDialog::getOpenFileName(this, tr("Open stage"), {}, tr("Stage (*.def)"));
+        if (def.isEmpty()) return;
+        auto* window = new StageWindow(this);
+        window->setAttribute(Qt::WA_DeleteOnClose);
+        if (window->openStage(def)) window->show();
+        else delete window;
+    });
+#endif
     file->addAction(tr("&Save"), QKeySequence::Save, this, &MainWindow::save);
     file->addSeparator();
     file->addAction(tr("&Quit"), QKeySequence::Quit, this, &QWidget::close);
@@ -291,7 +303,7 @@ bool MainWindow::save() {
 
 void MainWindow::whenSaved(std::function<void()> then) {
     if (undo_.isClean()) return then();
-    askToSave(this, [this, then = std::move(then)](bool keep) {
+    askToSave(this, tr("Save the changes to the character?"), [this, then = std::move(then)](bool keep) {
         if (!keep || save()) then();
     });
 }
