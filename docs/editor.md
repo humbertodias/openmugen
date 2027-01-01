@@ -48,20 +48,29 @@ The `editor` ctest opens a copy of Kung Fu Man without a display (`QT_QPA_PLATFO
 
 ## In the browser
 
-The same editor builds for the web with Qt for WebAssembly. Each Qt version is built with one Emscripten version, which the editor must use too: Qt 6.12.1 with Emscripten 5.0.5 (see [Qt for WebAssembly](https://doc.qt.io/qt-6/wasm.html)). That isn't the game's web build's (7.0.5): use an emsdk of its own. Qt for WebAssembly and the desktop Qt of the same version, which its build tools need, come from [aqtinstall](https://github.com/miurahr/aqtinstall):
+The same editor builds for the web with Qt for WebAssembly. Each Qt version is built with one Emscripten version, which the editor must use too: Qt 6.12.1 with Emscripten 5.0.5 (see [Qt for WebAssembly](https://doc.qt.io/qt-6/wasm.html)). That isn't the game's web build's (7.0.5): use an emsdk of its own. [`tools/qt_wasm.sh`](../tools/qt_wasm.sh) builds the Qt for WebAssembly it links, from Qt's source; its build tools come from the desktop Qt of the same version (Homebrew's, or [aqtinstall](https://github.com/miurahr/aqtinstall)'s `linux_gcc_64` on Linux):
 
 ```bash
 git clone --depth 1 https://github.com/emscripten-core/emsdk.git emsdk-editor
 emsdk-editor/emsdk install 5.0.5 && emsdk-editor/emsdk activate 5.0.5
-python3 -m pip install aqtinstall
-python3 -m aqt install-qt all_os wasm 6.12.1 wasm_singlethread -O qt
 source emsdk-editor/emsdk_env.sh
-sh qt/6.12.1/wasm_singlethread/bin/qt-cmake -S . -B build-editor-web -DCMAKE_BUILD_TYPE=Release -DOM_EDITOR=ON \
-  -DQT_HOST_PATH=/opt/homebrew   # the desktop Qt 6.12.1: Homebrew's, or aqt's linux_gcc_64 on Linux
+tools/qt_wasm.sh $PWD/qt-wasm /opt/homebrew   # the desktop Qt 6.12.1; a few minutes
+sh qt-wasm/bin/qt-cmake -S . -B build-editor-web -DCMAKE_BUILD_TYPE=Release -DOM_EDITOR=ON -DQT_HOST_PATH=/opt/homebrew
 cmake --build build-editor-web --target openmugen-editor
 ```
 
-It builds libmugen and the editor only, not the game. The `editor-web` job of the web workflow builds it, and publishes it with the game to GitHub Pages, at https://humbertodias.github.io/openmugen/editor/, for `v*` tags or when run by hand.
+It builds libmugen and the editor only, not the game. The `editor-web` job of the web workflow builds it, with the Qt kept in its cache, and publishes it with the game to GitHub Pages, at https://humbertodias.github.io/openmugen/editor/, for `v*` tags or when run by hand. The page is [`editor/web/index.html`](../editor/web/index.html), with the project's logo while it loads, rather than the one Qt writes.
+
+That Qt is qtbase alone, without what the editor doesn't use (networking, SQL, printing, graphics view, several widgets and image formats: see the script), with native Wasm exceptions, optimized for size and with link-time optimization. With Qt 6.12.1 and Emscripten 5.0.5, the editor's `.wasm`:
+
+| Qt | Bytes | gzip (as GitHub Pages serves it) | brotli |
+|---|---|---|---|
+| Qt's prebuilt WebAssembly libraries (aqtinstall) | 19.7 MB | 6.81 MB | 4.89 MB |
+| Without the features the editor doesn't use | 17.5 MB | 6.06 MB | 4.37 MB |
+| ... and native Wasm exceptions | 16.8 MB | 5.96 MB | 4.32 MB |
+| ... and for size, with link-time optimization: `tools/qt_wasm.sh` | 13.6 MB | 5.11 MB | 3.82 MB |
+
+Qt's prebuilt libraries still build the editor (`qt-cmake` from aqtinstall's `wasm_singlethread`): CMake uses the exceptions the Qt was built with, Emscripten's JavaScript ones there. With native Wasm exceptions, Qt's `exec()` returns control to the page by unwinding `main()`, which runs its destructors: the web build's entry point, [`main_web.cpp`](../editor/src/main_web.cpp), keeps the application and the window on the heap. Qt still warns once on the console that it "caught an exception thrown from an event handler": that is this unwinding, not an error of the editor's.
 
 In the browser the page has no access to the user's files:
 
@@ -83,7 +92,7 @@ Serve the build's `editor` folder over HTTP and open the page:
 python3 -m http.server -d build-editor-web/editor 8000
 ```
 
-Then open http://localhost:8000/openmugen-editor.html. It opens with its own Kung Fu Man; **Open character** and **Open stage** take a folder from your computer. Serve it rather than open the HTML as a file: Chrome then refuses to load the `.wasm` and the page stops at "both async and sync fetching of the wasm failed". After a rebuild, reload the page without the browser's cache (a hard reload) so it gets the new `.wasm`.
+Then open http://localhost:8000/. It opens with its own Kung Fu Man; **Open character** and **Open stage** take a folder from your computer. Serve it rather than open the HTML as a file: Chrome then refuses to load the `.wasm` and the page stops at "both async and sync fetching of the wasm failed". After a rebuild, reload the page without the browser's cache (a hard reload) so it gets the new `.wasm`.
 
 The emsdk needs `source emsdk-editor/emsdk_env.sh` in each new terminal before building; serving the page doesn't.
 

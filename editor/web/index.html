@@ -1,0 +1,99 @@
+<!doctype html>
+<!-- SPDX-License-Identifier: MIT -->
+<!-- The editor's page in the browser, in place of the one Qt writes: the logo while it loads, then the editor. It
+     starts the editor with Qt's loader, qtloader.js, as Qt's own page does. -->
+<html lang="en">
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, height=device-height, user-scalable=0">
+	<title>OpenMugen Editor</title>
+	<style>
+	html, body {
+		padding: 0;
+		margin: 0;
+		overflow: hidden;
+		height: 100%;
+	}
+	body {
+		color: #ccc;
+		font-family: monospace;
+		font-size: 16px;
+		background-color: black;
+	}
+	#screen {
+		width: 100%;
+		height: 100%;
+		display: none;
+	}
+	@keyframes page-loader {
+		0% { transform: rotate(0deg); }
+		100% { transform: rotate(360deg); }
+	}
+	#loading {
+		text-align: center;
+		position: absolute;
+		top: 0;
+		bottom: 0;
+		left: 0;
+		right: 0;
+		margin: auto;
+		width: 260px;
+		height: 360px;
+	}
+	#logo {
+		display: block;
+		margin: 0 auto 24px;
+	}
+	#spinner {
+		border-radius: 50%;
+		width: 48px;
+		height: 48px;
+		margin: 0 auto 16px;
+		border: 2px solid #222;
+		border-left-color: #867ae0;
+		animation: page-loader 1.1s infinite linear;
+	}
+	</style>
+</head>
+<body>
+	<div id="loading">
+		<img id="logo" src="logo.png" width="160" height="160" alt="OpenMugen">
+		<div id="spinner"></div>
+		<div id="status">Loading...</div>
+		<noscript>The editor needs JavaScript.</noscript>
+	</div>
+	<div id="screen"></div>
+
+	<script>
+	async function start() {
+		const loading = document.getElementById('loading');
+		const screen = document.getElementById('screen');
+		const status = document.getElementById('status');
+		try {
+			await qtLoad({
+				qt: {
+					onLoaded: () => {
+						loading.style.display = 'none';
+						screen.style.display = 'block';
+					},
+					onExit: (exit) => {
+						status.textContent = 'The editor stopped' + (exit.text !== undefined ? ': ' + exit.text : '.');
+						document.getElementById('spinner').style.display = 'none';
+						screen.style.display = 'none';
+						loading.style.display = 'block';
+					},
+					entryFunction: window.openmugen_editor_entry,
+					containerElements: [screen],
+				},
+			});
+		} catch (e) {
+			console.error(e);
+			status.textContent = 'The editor could not start: ' + e;
+			document.getElementById('spinner').style.display = 'none';
+		}
+	}
+	</script>
+	<script src="openmugen-editor.js"></script>
+	<script src="qtloader.js" onload="start()"></script>
+</body>
+</html>

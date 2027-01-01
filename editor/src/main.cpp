@@ -4,6 +4,7 @@
 // n] [--stage stage.def] [--screenshot file.png]
 // With --screenshot, the window is drawn to the file and the editor quits (QT_QPA_PLATFORM=offscreen needs no display),
 // for documentation and checks. --stage opens a stage with the character standing in it, and --screenshot draws that.
+// The web build's entry point is main_web.cpp.
 
 #include <QApplication>
 #include <QCommandLineParser>
@@ -61,10 +62,6 @@ int main(int argc, char** argv) {
     }
 
     om::editor::MainWindow window;
-#ifdef Q_OS_WASM
-    // The page's own copy of Kung Fu Man (see editor/CMakeLists.txt), to start with.
-    window.openCharacter("/chars/kfm/kfm.def");
-#endif
     if (!parser.positionalArguments().isEmpty() && !window.openCharacter(parser.positionalArguments().first()) &&
         parser.isSet(screenshot))
         return 1;
