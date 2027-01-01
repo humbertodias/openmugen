@@ -121,8 +121,9 @@ void Mods::load(const std::filesystem::path& folder, const std::set<std::string>
         lua_setglobal(L, "fight");
         addDrawing(L, &drawing_);
         // sound{} and music{}: this object and the mod's place in mods_ (it isn't there yet: pushed below).
-        for (auto [global, function] : {std::pair{"sound", &Mods::luaSound}, std::pair{"music", &Mods::luaMusic},
-                                        std::pair{"cinematic", &Mods::luaCinematic}}) {
+        for (auto [global, function] :
+             {std::pair{"sound", &Mods::luaSound}, std::pair{"music", &Mods::luaMusic},
+              std::pair{"cinematic", &Mods::luaCinematic}, std::pair{"draw_model", &Mods::luaDrawModel}}) {
             lua_pushlightuserdata(L, this);
             lua_pushinteger(L, static_cast<lua_Integer>(mods_.size()));
             lua_pushcclosure(L, function, 2);
@@ -156,7 +157,7 @@ void Mods::load(const std::filesystem::path& folder, const std::set<std::string>
             lua_close(L);
             continue;
         }
-        mods_.push_back({name, L, sprites, sounds, path});
+        mods_.push_back({name, L, sprites, sounds, path, {}});
     }
 }
 
@@ -251,6 +252,46 @@ int Mods::luaCinematic(lua_State* L) {
     {
         std::filesystem::path found = modFile(mod, file ? file : "", "cinematic", error, sizeof error);
         if (!*error) mods.cinematic_ = found;
+    }
+    if (*error) return luaL_error(L, "%s", error);
+    return 0;
+}
+
+// draw_model{file, x, y, scale, yaw, pitch, roll}: a glTF model of the mod's folder, for the GPU renderer to draw. At
+// most modelLimit in a frame, all mods together.
+int Mods::luaDrawModel(lua_State* L) {
+    luaL_checktype(L, 1, LUA_TTABLE);
+    Mods& mods = self(L);
+    Mod& mod = owner(L);
+    if (mods.drawing_.models.size() >= modelLimit) return 0;
+    double values[6] = {0, 0, 1, 0, 0, 0};
+    const char* names[6] = {"x", "y", "scale", "yaw", "pitch", "roll"};
+    for (int i = 0; i < 6; ++i) {
+        lua_getfield(L, 1, names[i]);
+        if (lua_isnumber(L, -1)) values[i] = lua_tonumber(L, -1);
+        lua_pop(L, 1);
+    }
+    lua_getfield(L, 1, "file");
+    const char* file = lua_tostring(L, -1);  // stays on the stack while it is used
+    char error[512] = "";
+    {
+        // Found once, as it is asked for each frame.
+        const std::string given = file ? file : "";
+        auto known = mod.models.find(given);
+        std::filesystem::path found =
+            known != mod.models.end() ? known->second : modFile(mod, given.c_str(), "draw_model", error, sizeof error);
+        if (!*error) {
+            mod.models[given] = found;
+            SceneModel model;
+            model.file = found.string();
+            model.x = values[0];
+            model.y = values[1];
+            model.scale = values[2];
+            model.yaw = values[3];
+            model.pitch = values[4];
+            model.roll = values[5];
+            mods.drawing_.models.push_back(std::move(model));
+        }
     }
     if (*error) return luaL_error(L, "%s", error);
     return 0;

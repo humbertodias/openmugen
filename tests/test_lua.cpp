@@ -304,6 +304,39 @@ OM_TEST(lua) {
         check(mods.takeCinematic().empty(), "nor from on_draw");
         std::filesystem::remove_all(folder);
     }
+    {
+        // draw_model{}: a glTF file of the mod's folder, placed and turned, for the GPU renderer.
+        std::filesystem::path folder = sample("modmodel", "").parent_path() / "mods";
+        std::filesystem::remove_all(folder);
+        std::filesystem::create_directories(folder / "ship" / "models");
+        std::ofstream(folder / "ship" / "models" / "Ship.glb") << "glTF";
+        std::ofstream(folder / "ship" / "mod.lua") << R"lua(
+        local frame = 0
+        function on_draw()
+            frame = frame + 1
+            draw_model{ file = "models/ship.glb", x = 160, y = 120, scale = 40, yaw = frame * 90, pitch = 10 }
+            draw_model{ file = "models/ship.glb" }
+            if frame == 2 then draw_model{ file = "../ship/models/ship.glb" } end
+            if frame == 3 then draw_model{ file = "models/missing.glb" } end
+            if frame == 6 then for i = 1, 40 do draw_model{ file = "models/ship.glb" } end end
+        end
+    )lua";
+        om::Mods mods;
+        mods.load(folder);
+        const om::SceneOutput& drawn = mods.draw();
+        check(drawn.models.size() == 2 &&
+                  om::lower(std::filesystem::path(drawn.models[0].file).filename().string()) == "ship.glb" &&
+                  drawn.models[0].x == 160 && drawn.models[0].y == 120 && drawn.models[0].scale == 40 &&
+                  drawn.models[0].yaw == 90 && drawn.models[0].pitch == 10 && drawn.models[0].roll == 0,
+              "draw_model{}: a model of the mod's folder, its case loosely, placed and turned");
+        check(drawn.models[1].x == 0 && drawn.models[1].scale == 1 && drawn.models[1].yaw == 0,
+              "at 0, 0, its own size and unturned when not said");
+        check(mods.draw().models.size() == 2 && mods.draw().models.size() == 2 && mods.errors().size() == 2,
+              "none from above the mod's folder, nor one that isn't there: errors");
+        check(mods.draw().models.size() == 2 && mods.draw().models[0].yaw == 90 * 5, "asked again each frame");
+        check(mods.draw().models.size() == 32 && mods.errors().size() == 2, "at most 32 in a frame");
+        std::filesystem::remove_all(folder);
+    }
 }
 
 OM_TEST(scene_script) {

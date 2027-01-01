@@ -41,6 +41,7 @@ inline SDL_Color tintOf(const Screenpack& pack, const std::string& key) {
 }
 
 class Gpu;
+struct SceneModel;
 
 struct Dot {
     double x, y, size;
@@ -84,6 +85,9 @@ public:
     void line(int x1, int y1, int x2, int y2, SDL_Color color, bool additive = false);
     void clip(const SDL_Rect* area);
     void dots(const std::vector<Dot>& dots);
+    // Mods' 3D models (draw_model{}), over what is drawn so far. Only the GPU renderer draws them; without it, this
+    // says so once.
+    void models(const std::vector<SceneModel>& models);
     void useGpu(bool on);
     void fade(double amount);
 
@@ -94,11 +98,13 @@ private:
 
 #ifdef OM_GPU
     bool gpuDots(const std::vector<Dot>& dots);
+    bool gpuModels(const std::vector<SceneModel>& models);
     std::unique_ptr<Gpu> gpu_;
     std::vector<uint8_t> drawn_;
     bool gpuOn_ = false;
 #endif
 
+    bool modelsSaid_ = false;
     SDL_Window* window_ = nullptr;
     SDL_Renderer* renderer_ = nullptr;
     SDL_Texture* screen_ = nullptr;
