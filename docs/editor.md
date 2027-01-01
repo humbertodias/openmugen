@@ -122,7 +122,7 @@ The character's CNS, ST and CMD files, as the game reads them: `cns`, `st`, `st0
 
 A value or key with `;` is refused. Edits share the undo stack with the other tabs, and saving writes the files that changed.
 
-What the game would find wrong, as `openmugen --check` reports it, shows in red where it is: the statedef, the controller and the entry. The message, with its line, is the tooltip. These are controllers the game doesn't run or without a type, expressions it can't read and triggers it doesn't know. They follow the edits as they are made and undone.
+What the game would find wrong, as `openmugen --check` reports it, shows in red where it is: the statedef, the controller and the entry. The message, with its line, is the tooltip. These are controllers the game doesn't run or without a type, expressions it can't read, triggers it doesn't know, and controllers without a parameter M.U.G.E.N's state controller reference lists as required (a ChangeState without `value`, a HitDef without `attr`), shown at the controller's type. They follow the edits as they are made and undone.
 
 ## The Commands tab
 
@@ -269,7 +269,7 @@ To try the stage, play it in the game:
 
 ## What it doesn't do yet
 
-- Checking a controller's parameters, such as a required one missing: the States tab shows unknown controllers and triggers, and expressions the game can't read, not those.
+- Checking a parameter's value (a state number that doesn't exist, say): the States tab shows unknown controllers and triggers, expressions the game can't read and missing required parameters, not those.
 - Trying a command by pressing keys, live: **Try** takes them typed, tick by tick.
 - Moving commands. The game tries all of them each tick, so their order changes nothing it does.
 - DEF sections and keys the game doesn't read: they stay in the file as written, but have no field.

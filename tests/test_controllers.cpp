@@ -411,6 +411,38 @@ OM_TEST(triggers_known) {
     check(kfm.diagnostics.empty(), "and Kung Fu Man has none");
 }
 
+OM_TEST(required_parameters) {
+    // As M.U.G.E.N's state controller reference lists them: each missing one is said at the controller's type.
+    std::vector<om::Diagnostic> found = om::checkStates(
+        "[Statedef 1]\ntype = S\n"
+        "[State 1, a]\ntype = ChangeState\ntrigger1 = 1\n"                     // 4: no value
+        "[State 1, b]\ntype = ChangeState\ntrigger1 = 1\nvalue = 0\n"
+        "[State 1, c]\ntype = VarSet\ntrigger1 = 1\nv = 1\n"                  // 11: no value
+        "[State 1, d]\ntype = VarSet\ntrigger1 = 1\nvar(1) = 3\n"             // the other syntax
+        "[State 1, e]\ntype = VarSet\ntrigger1 = 1\nfv = 1\nvalue = 2.5\n"
+        "[State 1, f]\ntype = SndPan\ntrigger1 = 1\nchannel = 0\n"            // 24: no pan or abspan
+        "[State 1, g]\ntype = HitBy\ntrigger1 = 1\nvalue2 = SCA\n"
+        "[State 1, h]\ntype = AfterImageTime\ntrigger1 = 1\n"                  // 32: no time or value
+        "[State 1, i]\ntype = Explod\ntrigger1 = 1\nanim = F60\n"
+        "[State 1, j]\ntype = HitDef\ntrigger1 = 1\ndamage = 10\n"            // 39: no attr
+        "[State 1, k]\ntype = Null\ntrigger1 = 1\n"
+        "[State 1, l]\ntype = VelSet\ntrigger1 = 1\n",
+        "x.cns");
+    for (const om::Diagnostic& d : found) std::printf("     %s\n", om::formatDiagnostic(d).c_str());
+    std::vector<std::pair<int, std::string>> expected = {
+        {4, "changestate without value, which it requires"},
+        {11, "varset without value, which it requires"},
+        {24, "sndpan without pan or abspan, which it requires"},
+        {32, "afterimagetime without time or value, which it requires"},
+        {39, "hitdef without attr, which it requires"},
+    };
+    bool same = found.size() == expected.size();
+    for (size_t i = 0; same && i < found.size(); ++i)
+        same = found[i].place.line == expected[i].first && found[i].message == expected[i].second &&
+               found[i].severity == om::Diagnostic::Severity::Warning;
+    check(same, "a controller without a parameter it requires is reported, at its type");
+}
+
 OM_TEST(air_physics_lands_a_hit_state) {
     om::Character kfm;
     kfm.load("data/chars/kfm/kfm.def", {"data"}, 1);

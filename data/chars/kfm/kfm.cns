@@ -186,7 +186,7 @@ removetime = 35
 [State 191, Snd 1]
 type = PlaySnd
 trigger1 = AnimElem = 7
-;value = F5,2
+value = F5,2
 volume = -40
 
 [State 191, Snd 2]
