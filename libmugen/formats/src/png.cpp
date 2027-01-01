@@ -107,6 +107,156 @@ int paeth(int a, int b, int c) {
     return pa <= pb && pa <= pc ? a : pb <= pc ? b : c;
 }
 
+// Bits put least significant first, as deflate packs them.
+struct BitWriter {
+    std::vector<uint8_t> out;
+    uint32_t buffer = 0;
+    int count = 0;
+
+    void put(uint32_t value, int bits) {
+        buffer |= value << count;
+        count += bits;
+        while (count >= 8) {
+            out.push_back(static_cast<uint8_t>(buffer));
+            buffer >>= 8;
+            count -= 8;
+        }
+    }
+    // A Huffman code, whose bits go most significant first.
+    void code(uint32_t value, int bits) {
+        uint32_t reversed = 0;
+        for (int i = 0; i < bits; ++i) reversed |= ((value >> i) & 1u) << (bits - 1 - i);
+        put(reversed, bits);
+    }
+    void flush() {
+        if (count > 0) put(0, 8 - count);
+    }
+};
+
+// A literal or length symbol in the fixed code (RFC 1951, 3.2.6).
+void fixedSymbol(BitWriter& bits, int symbol) {
+    if (symbol < 144) bits.code(0x30 + symbol, 8);
+    else if (symbol < 256) bits.code(0x190 + symbol - 144, 9);
+    else if (symbol < 280) bits.code(symbol - 256, 7);
+    else bits.code(0xC0 + symbol - 280, 8);
+}
+
+void fixedMatch(BitWriter& bits, int length, int distance) {
+    int l = 28;
+    while (lengthBase[l] > length) --l;
+    fixedSymbol(bits, 257 + l);
+    bits.put(static_cast<uint32_t>(length - lengthBase[l]), lengthExtra[l]);
+    int d = 29;
+    while (distanceBase[d] > distance) --d;
+    bits.code(static_cast<uint32_t>(d), 5);
+    bits.put(static_cast<uint32_t>(distance - distanceBase[d]), distanceExtra[d]);
+}
+
+uint32_t adler32(const uint8_t* data, size_t size) {
+    uint32_t a = 1, b = 0;
+    for (size_t i = 0; i < size; ++i) {
+        a = (a + data[i]) % 65521;
+        b = (b + a) % 65521;
+    }
+    return (b << 16) | a;
+}
+
+uint32_t crc32(const uint8_t* data, size_t size, uint32_t crc = 0) {
+    static const std::array<uint32_t, 256> table = [] {
+        std::array<uint32_t, 256> t{};
+        for (uint32_t n = 0; n < 256; ++n) {
+            uint32_t c = n;
+            for (int k = 0; k < 8; ++k) c = (c & 1) ? 0xEDB88320u ^ (c >> 1) : c >> 1;
+            t[n] = c;
+        }
+        return t;
+    }();
+    crc = ~crc;
+    for (size_t i = 0; i < size; ++i) crc = table[(crc ^ data[i]) & 0xFF] ^ (crc >> 8);
+    return ~crc;
+}
+
+}
+
+std::vector<uint8_t> deflateZlib(const uint8_t* data, size_t size) {
+    BitWriter bits;
+    bits.out = {0x78, 0x01};  // deflate, 32 KB window, no dictionary
+    bits.put(1, 1);           // the last block
+    bits.put(1, 2);           // fixed codes
+    constexpr size_t window = 32768, maxLength = 258, tries = 64;
+    constexpr size_t none = static_cast<size_t>(-1);
+    std::vector<size_t> head(1 << 15, none), previous(size, none);
+    auto hash = [&](size_t i) { return ((data[i] << 10) ^ (data[i + 1] << 5) ^ data[i + 2]) & 0x7FFF; };
+    auto insert = [&](size_t i) {
+        if (i + 2 >= size) return;
+        size_t h = hash(i);
+        previous[i] = head[h];
+        head[h] = i;
+    };
+    for (size_t i = 0; i < size;) {
+        size_t best = 0, from = 0;
+        if (i + 2 < size) {
+            size_t candidate = head[hash(i)];
+            for (size_t n = 0; candidate != none && i - candidate <= window && n < tries; ++n) {
+                size_t length = 0;
+                while (length < maxLength && i + length < size && data[candidate + length] == data[i + length])
+                    ++length;
+                if (length > best) {
+                    best = length;
+                    from = candidate;
+                }
+                candidate = previous[candidate];
+            }
+        }
+        if (best >= 3) {
+            fixedMatch(bits, static_cast<int>(best), static_cast<int>(i - from));
+            for (size_t k = 0; k < best; ++k) insert(i + k);
+            i += best;
+        } else {
+            fixedSymbol(bits, data[i]);
+            insert(i);
+            ++i;
+        }
+    }
+    fixedSymbol(bits, 256);
+    bits.flush();
+    uint32_t check = adler32(data, size);
+    for (int shift = 24; shift >= 0; shift -= 8) bits.out.push_back(static_cast<uint8_t>(check >> shift));
+    return bits.out;
+}
+
+std::string encodePng(int width, int height, const std::vector<uint32_t>& colors) {
+    if (width <= 0 || height <= 0 || colors.size() != static_cast<size_t>(width) * height)
+        throw std::invalid_argument("a PNG needs a positive size and a color for each pixel");
+    // Each row: filter 0 (none), then red, green, blue and alpha of each pixel.
+    std::vector<uint8_t> rows;
+    rows.reserve(static_cast<size_t>(height) * (static_cast<size_t>(width) * 4 + 1));
+    for (int y = 0; y < height; ++y) {
+        rows.push_back(0);
+        for (int x = 0; x < width; ++x) {
+            uint32_t c = colors[static_cast<size_t>(y) * width + x];
+            for (int shift : {16, 8, 0, 24}) rows.push_back(static_cast<uint8_t>(c >> shift));
+        }
+    }
+    std::string out("\x89PNG\r\n\x1a\n", 8);
+    auto u32 = [](std::string& to, uint32_t v) {
+        for (int shift = 24; shift >= 0; shift -= 8) to.push_back(static_cast<char>((v >> shift) & 0xFF));
+    };
+    auto chunk = [&](const char* type, const std::string& body) {
+        u32(out, static_cast<uint32_t>(body.size()));
+        std::string typed = std::string(type, 4) + body;
+        out += typed;
+        u32(out, crc32(reinterpret_cast<const uint8_t*>(typed.data()), typed.size()));
+    };
+    std::string header;
+    u32(header, static_cast<uint32_t>(width));
+    u32(header, static_cast<uint32_t>(height));
+    header += std::string("\x08\x06\x00\x00\x00", 5);  // 8 bits, RGBA, deflate, adaptive filters, no interlace
+    chunk("IHDR", header);
+    std::vector<uint8_t> packed = deflateZlib(rows.data(), rows.size());
+    chunk("IDAT", std::string(packed.begin(), packed.end()));
+    chunk("IEND", "");
+    return out;
 }
 
 std::vector<uint8_t> inflateZlib(const uint8_t* data, size_t size) {

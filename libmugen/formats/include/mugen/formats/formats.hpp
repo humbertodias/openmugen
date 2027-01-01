@@ -39,17 +39,23 @@ class SpriteFile {
 public:
     void load(const std::filesystem::path& path);
     void parse(const std::string& data);  // an SFF file's bytes, as load reads them
-    // The sprites as SFF v1, which parse reads back as the same sprites: their group, number, axis, size, pixels,
-    // palette colors, and whether they are shared (those an ACT file recolors). As the game reads SFF v1, a sprite
-    // can take the palette of the sprite before it (the one before it that isn't 9000,n with n not 0), and the
-    // shared sprites are those with the first palette: a sprite takes that palette when it has its colors and is
-    // shared alike, links to an earlier sprite with its pixels too, and otherwise brings its own. So a shared sprite
-    // after one with other colors can't stay shared: it brings a copy, which reads back not shared. A sprite without
-    // a palette takes the one before it. SFF v1 holds no palette choices (an SFF v2's group 1 palettes), which are
-    // left out. Throws std::invalid_argument for a sprite SFF v1 can't hold: one with colors of its own (PNG24 and
-    // PNG32), pixels that don't match its size, or a size, group, number or axis beyond the format's fields.
-    std::string encode() const;
-    void save(const std::filesystem::path& path) const;  // encode, written to path; throws when it can't be
+    // The sprites as an SFF file of version 1 or 2, which parse reads back as the same sprites: their group, number,
+    // axis, size, pixels or colors, palette colors, and whether they are shared (those an ACT file recolors).
+    // Identical pixels are written once, the later sprites linking to the first. Throws std::invalid_argument for a
+    // version other than 1 or 2, or a sprite the version can't hold: pixels or colors that don't match its size, or
+    // a size, group, number or axis beyond the format's fields.
+    //
+    // SFF v1 holds palette sprites only, not colors of their own (PNG24 and PNG32), nor palette choices. As the game
+    // reads SFF v1, a sprite can take the palette of the sprite before it (the one before it that isn't 9000,n with n
+    // not 0), and the shared sprites are those with the first palette: a sprite takes that palette when it has its
+    // colors and is shared alike, and otherwise brings its own. So a shared sprite after one with other colors can't
+    // stay shared: it brings a copy, which reads back not shared. A sprite without a palette takes the one before it.
+    //
+    // SFF v2 (version 2.00, whose palettes' index 0 is transparent) keeps the palette choices as group 1, and holds
+    // colors of their own as PNG. Palette 0 is the shared one: the shared sprites' palette, or the first choice without
+    // them. A shared sprite with other colors than palette 0 brings its own, and reads back not shared.
+    std::string encode(int version = 1) const;
+    void save(const std::filesystem::path& path, int version = 1) const;  // encode, written; throws when it can't be
     const std::vector<Sprite>& sprites() const { return sprites_; }
     // Adds the sprite at the end, or replaces in place the one with its group and number.
     void put(Sprite sprite);
@@ -66,6 +72,8 @@ private:
     void loadFirst(const std::string& data);
     void loadSecond(const std::string& data);
     void reindex();
+    std::string encodeFirst() const;
+    std::string encodeSecond() const;
     std::map<int, std::shared_ptr<Palette>> choices_;
     std::vector<std::shared_ptr<Palette>> palettes_;
     std::vector<Sprite> sprites_;

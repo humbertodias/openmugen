@@ -170,9 +170,11 @@ bool sameSprites(const om::SpriteFile& a, const om::SpriteFile& b, std::string* 
         const om::Sprite& x = a.sprites()[i];
         const om::Sprite& y = b.sprites()[i];
         auto colors = [](const om::Sprite& s) { return s.palette ? *s.palette : om::Palette{}; };
+        // A sprite with colors of its own draws with them, whatever palette it has.
+        bool palettes = x.truecolor() || (!x.palette == !y.palette && colors(x) == colors(y));
         if (x.group != y.group || x.number != y.number || x.axisX != y.axisX || x.axisY != y.axisY ||
-            x.width != y.width || x.height != y.height || x.pixels != y.pixels || x.shared != y.shared ||
-            !x.palette != !y.palette || colors(x) != colors(y)) {
+            x.width != y.width || x.height != y.height || x.pixels != y.pixels || x.rgba != y.rgba ||
+            x.shared != y.shared || !palettes) {
             *why = "sprite " + std::to_string(x.group) + "," + std::to_string(x.number);
             return false;
         }
@@ -313,6 +315,114 @@ OM_TEST(sprite_and_sound_writers) {
         negative = true;
     }
     check(negative, "sound files refuse a negative group");
+}
+
+// Writing SFF v2: the same sprites, palette choices and colors of their own (PNG) read back; and PNG itself.
+OM_TEST(sprite_writer_v2) {
+    int files = 0, sprites = 0;
+    bool same = true, choices = true, again = true;
+    std::vector<std::filesystem::path> paths{"tests/png/png_sprites.sff"};
+    for (const auto& item : std::filesystem::recursive_directory_iterator("data"))
+        if (om::lower(item.path().extension().string()) == ".sff") paths.push_back(item.path());
+    for (const auto& path : paths) {
+        om::SpriteFile read;
+        read.load(path);
+        std::string written = read.encode(2);
+        om::SpriteFile back;
+        back.parse(written);
+        std::string why;
+        ++files;
+        sprites += static_cast<int>(read.size());
+        if (!sameSprites(read, back, &why)) {
+            same = false;
+            std::printf("     written otherwise: %s, %s\n", path.generic_string().c_str(), why.c_str());
+        }
+        // Each palette choice gives the same sprites in both.
+        if (read.paletteChoices() != back.paletteChoices()) choices = false;
+        for (int choice : read.paletteChoices()) {
+            read.selectPalette(choice);
+            back.selectPalette(choice);
+            if (!sameSprites(read, back, &why)) {
+                choices = false;
+                std::printf("     palette %d otherwise: %s, %s\n", choice, path.generic_string().c_str(), why.c_str());
+            }
+        }
+        if (back.encode(2) != written) again = false;
+        std::printf("     %s: %zu bytes, as SFF v2 %zu\n", path.generic_string().c_str(),
+                    static_cast<size_t>(std::filesystem::file_size(path)), written.size());
+    }
+    std::printf("     %d SFF files, %d sprites\n", files, sprites);
+    check(files >= 8 && sprites > 300 && same,
+          "sprite files written as SFF v2 read back the same sprites, PNG ones too");
+    check(choices, "sprite files written as SFF v2 keep the palette choices");
+    check(again, "sprite files written as SFF v2 and written again give the same bytes");
+
+    // Made by hand: a palette sprite with 0x40 to 0x7F pixels (written as runs of one) and runs past 63, colors of its
+    // own, the same colors twice (a link), an empty sprite, and a shared sprite with other colors than the shared.
+    auto grey = std::make_shared<om::Palette>(), red = std::make_shared<om::Palette>();
+    for (size_t i = 0; i < 256; ++i) {
+        (*grey)[i] = (i ? 0xFF000000u : 0u) | static_cast<uint32_t>(i) * 0x010101u;
+        (*red)[i] = (i ? 0xFF000000u : 0u) | static_cast<uint32_t>(i) << 16;
+    }
+    om::SpriteFile made;
+    om::Sprite indexed;
+    indexed.width = 70;
+    indexed.height = 3;
+    for (int i = 0; i < 210; ++i) indexed.pixels.push_back(static_cast<uint8_t>(i < 100 ? 0x45 : i));
+    indexed.palette = grey;
+    indexed.shared = true;
+    made.put(indexed);
+    om::Sprite colored;
+    colored.number = 1;
+    colored.width = 3;
+    colored.height = 2;
+    colored.rgba = {0xFF102030u, 0x80FFFFFFu, 0u, 0xFF000000u, 0xFFFF0000u, 0x01020304u};
+    made.put(colored);
+    colored.number = 2;
+    made.put(colored);
+    om::Sprite empty;
+    empty.number = 3;
+    made.put(empty);
+    om::Sprite other = indexed;
+    other.number = 4;
+    other.palette = red;
+    made.put(other);
+    om::SpriteFile back;
+    back.parse(made.encode(2));
+    std::string why;
+    om::Sprite notShared = other;
+    notShared.shared = false;
+    made.put(notShared);  // as it reads back: with its own palette
+    check(sameSprites(made, back, &why), "sprite files write SFF v2 sprites made by hand, as read back");
+    if (!why.empty()) std::printf("     %s\n", why.c_str());
+    check(back.find(0, 0)->shared && !back.find(0, 4)->shared && (*back.find(0, 4)->palette)[5] == (*red)[5],
+          "a shared sprite with other colors than the shared palette keeps them, not shared");
+    bool refused = false;
+    try {
+        made.encode(3);
+    } catch (const std::invalid_argument&) {
+        refused = true;
+    }
+    check(refused, "sprite files write SFF versions 1 and 2 only");
+
+    // PNG: 8-bit RGBA, read back as the same colors, compressed where colors repeat.
+    std::vector<uint32_t> colors;
+    uint32_t seed = 12345;
+    for (int i = 0; i < 300 * 200; ++i) {
+        seed = seed * 1103515245u + 12345u;
+        colors.push_back(i % 300 < 150 ? 0xFF336699u : seed);
+    }
+    std::string png = om::encodePng(300, 200, colors);
+    om::PngImage decoded = om::decodePng(png);
+    check(decoded.width == 300 && decoded.height == 200 && !decoded.indexed && decoded.rgba == colors,
+          "PNG written reads back the same colors");
+    std::printf("     PNG of 300 by 200, half noise: %zu bytes of %d\n", png.size(), 300 * 200 * 4);
+    check(png.size() < 300 * 200 * 4 * 6 / 10, "PNG written compresses the half that repeats");
+    std::vector<uint8_t> text(100000, 'a');
+    check(om::inflateZlib(om::deflateZlib(text.data(), text.size()).data(),
+                          om::deflateZlib(text.data(), text.size()).size()) == text &&
+              om::inflateZlib(om::deflateZlib(nullptr, 0).data(), om::deflateZlib(nullptr, 0).size()).empty(),
+          "deflate, inflated, gives back the data, or nothing");
 }
 
 // select.def: characters by folder or by DEF path, their stages and the extra stages, in the file's order.

@@ -206,6 +206,24 @@ std::string encodePcx(const Sprite& sprite, const Palette* palette) {
     return out.data;
 }
 
+// Throws std::invalid_argument for a sprite an SFF can't hold: a field past its size, or pixels or colors that don't
+// match its size. Colors of its own only in SFF v2 (truecolor). An empty sprite (0 by 0, nothing in it) is fine.
+void checkSprite(const Sprite& sprite, bool truecolor) {
+    checkField(sprite.group, 0, 0xFFFF, "group");
+    checkField(sprite.number, 0, 0xFFFF, "sprite number");
+    checkField(sprite.axisX, -32768, 32767, "axis x");
+    checkField(sprite.axisY, -32768, 32767, "axis y");
+    const std::string name = std::to_string(sprite.group) + "," + std::to_string(sprite.number);
+    if (sprite.truecolor() && !truecolor)
+        throw std::invalid_argument("sprite " + name + " has colors of its own, which SFF v1 can't hold");
+    if (sprite.width == 0 && sprite.height == 0 && sprite.pixels.empty() && sprite.rgba.empty()) return;
+    checkField(sprite.width, 1, 4096, "width");
+    checkField(sprite.height, 1, 4096, "height");
+    size_t size = static_cast<size_t>(sprite.width) * sprite.height;
+    if (sprite.truecolor() ? sprite.rgba.size() != size || !sprite.pixels.empty() : sprite.pixels.size() != size)
+        throw std::invalid_argument("sprite " + name + " has pixels that don't match its size");
+}
+
 void writeFile(const std::filesystem::path& path, const std::string& data) {
     std::ofstream out(path, std::ios::binary);
     if (!out) throw std::runtime_error("cannot write " + path.string());
@@ -394,7 +412,13 @@ bool SpriteFile::remove(int group, int number) {
     return true;
 }
 
-std::string SpriteFile::encode() const {
+std::string SpriteFile::encode(int version) const {
+    if (version == 1) return encodeFirst();
+    if (version == 2) return encodeSecond();
+    throw std::invalid_argument("SFF version " + std::to_string(version) + ": only 1 and 2 are written");
+}
+
+std::string SpriteFile::encodeFirst() const {
     Writer out;
     out.data = "ElecbyteSpr";
     out.u8(0);
@@ -416,20 +440,8 @@ std::string SpriteFile::encode() const {
     std::vector<int> ids;  // each written sprite's palette, as read back
     for (size_t i = 0; i < sprites_.size(); ++i) {
         const Sprite& sprite = sprites_[i];
-        checkField(sprite.group, 0, 0xFFFF, "group");
-        checkField(sprite.number, 0, 0xFFFF, "sprite number");
-        checkField(sprite.axisX, -32768, 32767, "axis x");
-        checkField(sprite.axisY, -32768, 32767, "axis y");
-        const std::string name = std::to_string(sprite.group) + "," + std::to_string(sprite.number);
-        if (sprite.truecolor())
-            throw std::invalid_argument("sprite " + name + " has colors of its own, which SFF v1 can't hold");
+        checkSprite(sprite, false);
         bool empty = sprite.width == 0 && sprite.height == 0 && sprite.pixels.empty();
-        if (!empty) {
-            checkField(sprite.width, 1, 4096, "width");
-            checkField(sprite.height, 1, 4096, "height");
-            if (sprite.pixels.size() != static_cast<size_t>(sprite.width) * sprite.height)
-                throw std::invalid_argument("sprite " + name + " has pixels that don't match its size");
-        }
         const Palette* own = sprite.palette.get();
         // Whether a sprite reading palette id back gets its colors and its being shared or not.
         auto keeps = [&](int id) { return sameColors(colorsOf(id), own) && sharedAs(id, main) == sprite.shared; };
@@ -479,7 +491,163 @@ std::string SpriteFile::encode() const {
     return out.data;
 }
 
-void SpriteFile::save(const std::filesystem::path& path) const { writeFile(path, encode()); }
+std::string SpriteFile::encodeSecond() const {
+    for (const Sprite& sprite : sprites_) checkSprite(sprite, true);
+    // The palettes: the shared one first, then the choices (group 1), then the other sprites' own (group 0).
+    struct Entry {
+        int group;
+        int number;
+        const Palette* colors;
+    };
+    std::vector<Entry> entries;
+    const Palette* shared = nullptr;
+    for (const Sprite& sprite : sprites_)
+        if (sprite.shared && sprite.palette) {
+            shared = sprite.palette.get();
+            break;
+        }
+    static const Palette black{};
+    auto choiceOf = [&](const Palette* colors) {
+        for (const auto& [number, palette] : choices_)
+            if (palette.get() == colors) return number;
+        return 0;
+    };
+    if (!shared && !choices_.empty()) shared = choices_.begin()->second.get();
+    if (!shared) shared = &black;
+    int first = choiceOf(shared);
+    entries.push_back({first ? 1 : 0, first, shared});
+    for (const auto& [number, palette] : choices_)
+        if (number != first) entries.push_back({1, number, palette.get()});
+    int own = 0;
+    std::vector<int> paletteOf;  // each sprite's palette entry, or 0xFFFF for none
+    for (const Sprite& sprite : sprites_) {
+        const Palette* colors = sprite.palette.get();
+        if (sprite.shared && colors && sameColors(colors, shared)) {
+            paletteOf.push_back(0);
+            continue;
+        }
+        if (!colors) {
+            paletteOf.push_back(0xFFFF);
+            continue;
+        }
+        size_t found = 0;
+        for (size_t e = 1; e < entries.size() && !found; ++e)
+            if (entries[e].colors == colors) found = e;
+        if (!found) {
+            if (entries.size() >= 0xFFFF) throw std::invalid_argument("more palettes than SFF v2 holds");
+            found = entries.size();
+            entries.push_back({0, ++own, colors});
+        }
+        paletteOf.push_back(static_cast<int>(found));
+    }
+    if (sprites_.size() > 0xFFFF) throw std::invalid_argument("more sprites than SFF v2 holds");
+
+    // Everything in the literal data: the palettes' colors, then each sprite's.
+    std::string data;
+    std::vector<std::pair<size_t, size_t>> paletteData;  // each palette's offset and color count
+    for (const Entry& entry : entries) {
+        // Up to the last color that isn't 0: those past the count a palette gives are read as 0, transparent black.
+        size_t count = 256;
+        while (count > 1 && (*entry.colors)[count - 1] == 0) --count;
+        paletteData.push_back({data.size(), count});
+        // Red, green, blue and a fourth byte, 0: version 2.00 reads index 0 as transparent and the others as opaque.
+        for (size_t c = 0; c < count; ++c) {
+            uint32_t color = (*entry.colors)[c];
+            for (int shift : {16, 8, 0}) data.push_back(static_cast<char>((color >> shift) & 0xFF));
+            data.push_back('\0');
+        }
+    }
+    struct Node {
+        int format = 0;
+        int depth = 8;
+        size_t at = 0;
+        size_t length = 0;
+        size_t linked = 0;
+    };
+    std::vector<Node> nodes;
+    for (size_t i = 0; i < sprites_.size(); ++i) {
+        const Sprite& sprite = sprites_[i];
+        Node node;
+        node.format = sprite.truecolor() ? 12 : 2;
+        node.depth = sprite.truecolor() ? 32 : 8;
+        node.linked = 0xFFFF;  // for an empty sprite: names no sprite read yet, so it reads back empty
+        bool empty = sprite.width == 0 && sprite.height == 0 && sprite.pixels.empty() && sprite.rgba.empty();
+        if (empty) node.format = 0;
+        for (size_t j = 0; j < i && !empty && node.linked == 0xFFFF; ++j)
+            if (sprites_[j].width == sprite.width && sprites_[j].height == sprite.height &&
+                sprites_[j].pixels == sprite.pixels && sprites_[j].rgba == sprite.rgba && nodes[j].length > 0)
+                node.linked = j;
+        if (!empty && node.linked == 0xFFFF) {
+            node.linked = 0;
+            Writer packed;
+            size_t raw = static_cast<size_t>(sprite.width) * sprite.height * (sprite.truecolor() ? 4 : 1);
+            packed.u32(static_cast<uint32_t>(raw));  // the uncompressed size, before the data
+            if (sprite.truecolor()) {
+                packed.data += encodePng(sprite.width, sprite.height, sprite.rgba);
+            } else {
+                // RLE8: 0x40 + n then a color is n pixels of it; any other byte, a pixel of its own color.
+                const std::vector<uint8_t>& pixels = sprite.pixels;
+                for (size_t p = 0; p < pixels.size();) {
+                    size_t run = 1;
+                    while (p + run < pixels.size() && run < 63 && pixels[p + run] == pixels[p]) ++run;
+                    if (run > 1 || (pixels[p] & 0xC0) == 0x40) packed.u8(static_cast<int>(0x40 | run));
+                    packed.u8(pixels[p]);
+                    p += run;
+                }
+            }
+            node.at = data.size();
+            node.length = packed.data.size();
+            data += packed.data;
+        }
+        nodes.push_back(node);
+    }
+
+    Writer out;
+    out.data = "ElecbyteSpr";
+    out.u8(0);
+    for (int v : {0, 0, 0, 2}) out.u8(v);  // version 2.00
+    out.zeros(36 - out.data.size());
+    size_t spriteTable = 512, paletteTable = spriteTable + nodes.size() * 28;
+    size_t literal = paletteTable + entries.size() * 16;
+    out.u32(static_cast<uint32_t>(spriteTable));
+    out.u32(static_cast<uint32_t>(nodes.size()));
+    out.u32(static_cast<uint32_t>(paletteTable));
+    out.u32(static_cast<uint32_t>(entries.size()));
+    out.u32(static_cast<uint32_t>(literal));
+    out.u32(static_cast<uint32_t>(data.size()));
+    out.u32(static_cast<uint32_t>(literal + data.size()));  // the translated data: none
+    out.u32(0);
+    out.zeros(512 - out.data.size());
+    for (size_t i = 0; i < nodes.size(); ++i) {
+        const Sprite& sprite = sprites_[i];
+        const Node& node = nodes[i];
+        out.u16(sprite.group);
+        out.u16(sprite.number);
+        out.u16(sprite.width);
+        out.u16(sprite.height);
+        out.u16(sprite.axisX);
+        out.u16(sprite.axisY);
+        out.u16(static_cast<int>(node.linked));
+        out.u8(node.format);
+        out.u8(node.depth);
+        out.u32(static_cast<uint32_t>(node.at));
+        out.u32(static_cast<uint32_t>(node.length));
+        out.u16(paletteOf[i]);
+        out.u16(0);  // in the literal data
+    }
+    for (size_t e = 0; e < entries.size(); ++e) {
+        out.u16(entries[e].group);
+        out.u16(entries[e].number);
+        out.u16(static_cast<int>(paletteData[e].second));
+        out.u16(0);
+        out.u32(static_cast<uint32_t>(paletteData[e].first));
+        out.u32(static_cast<uint32_t>(paletteData[e].second * 4));
+    }
+    out.data += data;
+    return out.data;
+}
+
+void SpriteFile::save(const std::filesystem::path& path, int version) const { writeFile(path, encode(version)); }
 
 std::vector<uint32_t> spriteColors(const Sprite& sprite, const Palette* palette) {
     if (sprite.truecolor()) return sprite.rgba;
