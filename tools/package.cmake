@@ -1,8 +1,9 @@
 # SPDX-License-Identifier: MIT
 
 # Packages a build with CPack, then checks the package as a player would get it: the game must link only to the
-# system's own libraries, and start from the package's folder. A portable build (-DOM_PORTABLE=ON) is the one
-# that passes. The package goes in <build>/package.
+# system's own libraries, and start from the package's folder with the data folder next to it, as the installers put
+# it. A portable build (-DOM_PORTABLE=ON) is the one that passes. The package goes in <build>/package. The data
+# folder isn't in it: it is a package of its own (tools/package_data.cmake).
 #
 #   cmake -DBUILD=build -P tools/package.cmake
 
@@ -32,8 +33,11 @@ set(game ${folder}/openmugen)
 if(CMAKE_HOST_WIN32)
     set(game ${folder}/openmugen.exe)
 endif()
-if(NOT EXISTS ${game} OR NOT EXISTS ${folder}/data)
-    message(FATAL_ERROR "${archive} has no game or no data folder")
+if(NOT EXISTS ${game})
+    message(FATAL_ERROR "${archive} has no game")
+endif()
+if(EXISTS ${folder}/data)
+    message(FATAL_ERROR "${archive} has a data folder, which is a package of its own")
 endif()
 
 # The libraries the game links to, each of which the system must have.
@@ -79,7 +83,9 @@ if(foreign)
     message(FATAL_ERROR "${game} needs libraries players may not have: ${foreign}. Build it with -DOM_PORTABLE=ON.")
 endif()
 
-# Start the packaged game from its own folder. On Windows only Windows' own folders are searched for DLLs.
+# Start the packaged game from its own folder, with the data folder next to it, as the installers put it.
+# On Windows only Windows' own folders are searched for DLLs.
+file(COPY ${CMAKE_CURRENT_LIST_DIR}/../data DESTINATION ${folder})
 set(ENV{SDL_VIDEODRIVER} dummy)
 set(ENV{SDL_AUDIODRIVER} dummy)
 if(CMAKE_HOST_WIN32)

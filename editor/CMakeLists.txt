@@ -108,7 +108,6 @@ foreach(library \${found})
     endif()
 endforeach()" COMPONENT editor EXCLUDE_FROM_ALL)
     endif()
-    install(DIRECTORY ${PROJECT_SOURCE_DIR}/data/chars/kfm DESTINATION . COMPONENT editor EXCLUDE_FROM_ALL)
     install(FILES ${PROJECT_SOURCE_DIR}/LICENSE ${PROJECT_SOURCE_DIR}/CREDITS.md
                   ${CMAKE_CURRENT_SOURCE_DIR}/package/README.md DESTINATION .
             COMPONENT editor EXCLUDE_FROM_ALL)

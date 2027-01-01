@@ -15,7 +15,21 @@ Engine recomp written from scratch in **C++20**, that reads M.U.G.E.N file forma
 ## 🎮 Play
 
 - **In the browser:** https://humbertodias.github.io/openmugen/game/, and the character editor at https://humbertodias.github.io/openmugen/editor/
-- **On your computer:** download a package from [Releases](https://github.com/humbertodias/openmugen/releases) (the editor has packages of its own, `openmugen-editor-…`), or build it:
+- **On your computer:** install the latest release, with the game, the character editor and the data folder:
+
+```bash
+# Linux and macOS
+curl -fsSL https://raw.githubusercontent.com/humbertodias/openmugen/main/scripts/install.sh | bash
+```
+
+```powershell
+# Windows (PowerShell)
+irm https://raw.githubusercontent.com/humbertodias/openmugen/main/scripts/install.ps1 | iex
+```
+
+It installs in `~/openmugen` (`%USERPROFILE%\openmugen` on Windows) and puts `openmugen` on your `PATH`. Run it again to update: your `openmugen.cfg` and the characters and stages you added to `data` stay. `OPENMUGEN_HOME`, `OPENMUGEN_VERSION` and `OPENMUGEN_EDITOR=0` change where, which release, and leave the editor out; see the [scripts](scripts/).
+
+Or download the packages from [Releases](https://github.com/humbertodias/openmugen/releases) and put them together: the game (`openmugen-<version>-<system>-<arch>`), the data folder next to it (`openmugen-data-<version>.zip`, the same for every system), and the editor in an `editor` folder next to it (`openmugen-editor-<version>-<system>-<arch>`). Or build it:
 
 ```bash
 cmake -S . -B build -DCMAKE_BUILD_TYPE=Release

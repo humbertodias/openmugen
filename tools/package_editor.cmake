@@ -1,8 +1,9 @@
 # SPDX-License-Identifier: MIT
 
 # Packages the character editor apart from the game, from a portable build with the editor
-# (-DOM_PORTABLE=ON -DOM_EDITOR=ON): the editor, the Qt it uses and Kung Fu Man, in one folder. Then checks the
-# package as a player would get it: the editor must find Qt in its own folder, and start and draw Kung Fu Man.
+# (-DOM_PORTABLE=ON -DOM_EDITOR=ON): the editor and the Qt it uses, in one folder. Kung Fu Man isn't in it: he is in
+# the data package (tools/package_data.cmake). Then checks the package as a player would get it: the editor must find
+# Qt in its own folder, and start and draw Kung Fu Man from the repository's data folder.
 # The package goes in <build>/package, named as the game's with openmugen-editor for openmugen.
 #
 #   cmake -DBUILD=build -P tools/package_editor.cmake
@@ -43,9 +44,13 @@ elseif(CMAKE_HOST_WIN32)
 else()
     set(editor ${folder}/openmugen-editor)
 endif()
-if(NOT EXISTS ${editor} OR NOT EXISTS ${folder}/kfm/kfm.def)
-    message(FATAL_ERROR "${archive} has no editor or no Kung Fu Man")
+if(NOT EXISTS ${editor})
+    message(FATAL_ERROR "${archive} has no editor")
 endif()
+if(EXISTS ${folder}/kfm OR EXISTS ${folder}/data)
+    message(FATAL_ERROR "${archive} has a character, which the data package brings")
+endif()
+get_filename_component(kfm ${CMAKE_CURRENT_LIST_DIR}/../data/chars/kfm/kfm.def ABSOLUTE)
 
 # The libraries it links to: Qt's must be the package's own, the rest the system's.
 set(foreign "")
@@ -118,7 +123,7 @@ if(NOT CMAKE_HOST_APPLE)
 endif()
 set(shot ${output}/${name}.png)
 file(REMOVE ${shot})
-execute_process(COMMAND ${editor} kfm/kfm.def --action 200 --tick 3 --screenshot ${shot} WORKING_DIRECTORY ${folder}
+execute_process(COMMAND ${editor} ${kfm} --action 200 --tick 3 --screenshot ${shot} WORKING_DIRECTORY ${folder}
                 RESULT_VARIABLE status OUTPUT_VARIABLE log ERROR_VARIABLE log TIMEOUT 120)
 if(NOT status EQUAL 0 OR NOT EXISTS ${shot})
     message(FATAL_ERROR "the packaged editor didn't start (${status}):\n${log}")

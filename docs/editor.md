@@ -10,7 +10,7 @@
 
 ## Packages
 
-Each [release](https://github.com/humbertodias/openmugen/releases) has the editor's own packages, apart from the game's: `openmugen-editor-<version>-<system>-<arch>`, for Linux (x86_64 and arm64), macOS (arm64) and Windows (x86_64). Each holds the editor with the Qt it uses, and Kung Fu Man in `kfm/` to try it on; its `README.md` says what Linux needs from the system. Put the package's folder in the game's folder as `editor` for the game's **Open full editor** to find it.
+Each [release](https://github.com/humbertodias/openmugen/releases) has the editor's own packages, apart from the game's: `openmugen-editor-<version>-<system>-<arch>`, for Linux (x86_64 and arm64), macOS (arm64) and Windows (x86_64). Each holds the editor with the Qt it uses; its `README.md` says what Linux needs from the system. Characters, Kung Fu Man among them, are in the data package (`openmugen-data-<version>.zip`, in `data/chars`). `scripts/install.sh` and `install.ps1` install it with the game and the data, in the game's folder as `editor`, where the game's **Open full editor** finds it.
 
 To make one, as the release does, from a portable build with the editor (with Qt's own builds on Linux and macOS, see below):
 
@@ -21,7 +21,7 @@ cmake --build build -j --target openmugen-editor
 cmake -DBUILD=build -P tools/package_editor.cmake
 ```
 
-In a portable build, `cmake --install build --component editor` puts the editor in one folder with Qt's deploy tools (`macdeployqt`, `windeployqt`, or Qt's own on Linux); the game's package leaves it out. On macOS it is then an app bundle, `openmugen-editor.app`. `tools/package_editor.cmake` archives that folder in `build/package`, unpacks it apart, checks that the editor uses the package's Qt and nothing else from outside the system, and starts it on Kung Fu Man, drawing its window to a PNG (without a display, except on macOS).
+In a portable build, `cmake --install build --component editor` puts the editor in one folder with Qt's deploy tools (`macdeployqt`, `windeployqt`, or Qt's own on Linux); the game's package leaves it out. On macOS it is then an app bundle, `openmugen-editor.app`. `tools/package_editor.cmake` archives that folder in `build/package`, unpacks it apart, checks that the editor uses the package's Qt and nothing else from outside the system and that the package has no character, and starts it on the repository's Kung Fu Man, drawing its window to a PNG (without a display, except on macOS).
 
 The `editor-package` workflow makes them for each release, and for pull requests that change the editor. It builds the commit its event is for, never a ref given to it, so a release run by hand has the editor's packages only when run on the tag itself (**Use workflow from**: the tag). On Linux and macOS it uses Qt's own builds of Qt 6.12.1 (from [aqtinstall](https://github.com/miurahr/aqtinstall)), as Ubuntu 24.04's Qt is too old and Homebrew's has no `macdeployqt`; on Windows, MSYS2's. The Linux packages are built on Ubuntu 24.04.
 
