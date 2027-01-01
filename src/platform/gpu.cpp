@@ -5,6 +5,7 @@
 #include <cstdio>
 #include <cstring>
 
+#include "shaders/particle_msl.hpp"
 #include "shaders/particle_spv.hpp"
 #include "video.hpp"
 
@@ -12,12 +13,21 @@ namespace om {
 
 namespace {
 
-SDL_GPUShader* shader(SDL_GPUDevice* device, const uint32_t* code, size_t size, SDL_GPUShaderStage stage) {
+// The shaders in the format the device takes: SPIR-V (Vulkan) or MSL (Metal), both made by tools/make_shaders.py.
+SDL_GPUShader* shader(SDL_GPUDevice* device, const uint32_t* spirv, size_t spirvSize, const char* msl,
+                      SDL_GPUShaderStage stage) {
     SDL_GPUShaderCreateInfo info{};
-    info.code = reinterpret_cast<const Uint8*>(code);
-    info.code_size = size;
-    info.entrypoint = "main";
-    info.format = SDL_GPU_SHADERFORMAT_SPIRV;
+    if (SDL_GetGPUShaderFormats(device) & SDL_GPU_SHADERFORMAT_SPIRV) {
+        info.code = reinterpret_cast<const Uint8*>(spirv);
+        info.code_size = spirvSize;
+        info.entrypoint = "main";
+        info.format = SDL_GPU_SHADERFORMAT_SPIRV;
+    } else {
+        info.code = reinterpret_cast<const Uint8*>(msl);
+        info.code_size = std::strlen(msl);
+        info.entrypoint = "main0";  // as spirv-cross names it
+        info.format = SDL_GPU_SHADERFORMAT_MSL;
+    }
     info.stage = stage;
     info.num_uniform_buffers = stage == SDL_GPU_SHADERSTAGE_VERTEX ? 1 : 0;
     return SDL_CreateGPUShader(device, &info);
@@ -26,13 +36,15 @@ SDL_GPUShader* shader(SDL_GPUDevice* device, const uint32_t* code, size_t size, 
 }
 
 Gpu::Gpu() {
-    device_ = SDL_CreateGPUDevice(SDL_GPU_SHADERFORMAT_SPIRV, false, nullptr);
+    device_ = SDL_CreateGPUDevice(SDL_GPU_SHADERFORMAT_SPIRV | SDL_GPU_SHADERFORMAT_MSL, false, nullptr);
     if (!device_) {
         std::fprintf(stderr, "gpu: %s\n", SDL_GetError());
         return;
     }
-    SDL_GPUShader* vertex = shader(device_, particleVertex, sizeof particleVertex, SDL_GPU_SHADERSTAGE_VERTEX);
-    SDL_GPUShader* fragment = shader(device_, particleFragment, sizeof particleFragment, SDL_GPU_SHADERSTAGE_FRAGMENT);
+    SDL_GPUShader* vertex =
+        shader(device_, particleVertex, sizeof particleVertex, particleVertexMsl, SDL_GPU_SHADERSTAGE_VERTEX);
+    SDL_GPUShader* fragment =
+        shader(device_, particleFragment, sizeof particleFragment, particleFragmentMsl, SDL_GPU_SHADERSTAGE_FRAGMENT);
     SDL_GPUColorTargetDescription color{};
     color.format = SDL_GPU_TEXTUREFORMAT_R8G8B8A8_UNORM;
     color.blend_state.enable_blend = true;
