@@ -49,6 +49,58 @@ int columnOf(const std::string& value, const std::string& name, int start) {
     return start;
 }
 
+// The parameters a controller must have, from the M.U.G.E.N state controller reference (sctrls.html, "Required
+// parameters"): each entry is one requirement, met by any of its names. Controllers not listed require none.
+const std::map<std::string, std::vector<std::vector<std::string>>>& requiredParameters() {
+    using R = std::vector<std::vector<std::string>>;
+    static const std::map<std::string, R> all = [] {
+        std::map<std::string, R> out;
+        for (const char* name :
+             {"angleadd",    "anglemul",    "angleset",     "attackdist",    "attackmulset",  "changeanim",
+              "changeanim2", "changestate", "selfstate",    "targetstate",   "ctrlset",       "defencemulset",
+              "hitadd",      "lifeadd",     "lifeset",      "playerpush",    "playsnd",       "poweradd",
+              "powerset",    "sprpriority", "targetfacing", "targetlifeadd", "targetpoweradd"})
+            out[name] = {{"value"}};
+        out["afterimagetime"] = {{"time", "value"}};
+        out["assertspecial"] = {{"flag"}};
+        out["displaytoclipboard"] = out["appendtoclipboard"] = {{"text"}};
+        out["envshake"] = out["pause"] = {{"time"}};
+        out["explod"] = {{"anim"}};
+        out["hitby"] = out["nothitby"] = {{"value", "value2"}};
+        out["hitdef"] = out["hitoverride"] = {{"attr"}};
+        out["reversaldef"] = {{"reversal.attr"}};
+        out["sndpan"] = {{"channel"}, {"pan", "abspan"}};
+        out["stopsnd"] = {{"channel"}};
+        out["trans"] = {{"trans"}};
+        out["varrandom"] = {{"v"}};
+        out["varrangeset"] = {{"value", "fvalue"}};
+        // Also written as var(n) = value, fvar(n), sysvar(n) or sysfvar(n): see missingParameters.
+        for (const char* name : {"varset", "varadd", "parentvarset", "parentvaradd"})
+            out[name] = {{"v", "fv"}, {"value"}};
+        return out;
+    }();
+    return all;
+}
+
+// The requirements of requiredParameters a controller of that type doesn't meet, each as its names joined by " or ".
+std::vector<std::string> missingParameters(const std::string& type, const std::map<std::string, Param>& params) {
+    auto found = requiredParameters().find(type);
+    if (found == requiredParameters().end()) return {};
+    for (const auto& [key, value] : params)
+        for (const char* form : {"var(", "fvar(", "sysvar(", "sysfvar("})
+            if (key.rfind(form, 0) == 0) return {};  // VarSet's other syntax, which gives both at once
+    std::vector<std::string> out;
+    for (const auto& names : found->second) {
+        bool met = false;
+        for (const auto& name : names) met = met || params.count(name);
+        if (met) continue;
+        std::string joined;
+        for (const auto& name : names) joined += (joined.empty() ? "" : " or ") + name;
+        out.push_back(joined);
+    }
+    return out;
+}
+
 // A trigger line, compiled: an expression the game can't read, and the triggers in it that it doesn't know, are
 // reported. Only trigger lines: many parameters are words rather than expressions (attr = SA, NA; postype = p1),
 // which would read as unknown triggers.
@@ -177,6 +229,10 @@ void Character::loadStatesText(const std::string& text, const std::filesystem::p
         if (c.type == ControllerType::Unknown)
             report.add("controller " + c.name, typePlace, Diagnostic::Severity::Warning,
                        "unknown controller '" + c.name + "'");
+        else
+            for (const std::string& missing : missingParameters(c.name, c.params))
+                report.add("", typePlace, Diagnostic::Severity::Warning,
+                           c.name + " without " + missing + ", which it requires");
         states[current].controllers.push_back(std::move(c));
     }
     // In the file's order: a controller's type is found after the triggers written above it.
