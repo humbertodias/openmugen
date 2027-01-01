@@ -786,6 +786,59 @@ std::map<std::string, std::string> engineConstantsOfText(const std::string& text
 
 }
 
+OM_TEST(constant_uses) {
+    // Each once, in its section's order, with what the game does with it.
+    std::set<std::string> keys;
+    bool unique = true, described = true, ordered = true;
+    int rank = 0;
+    for (const om::ConstantUse& use : om::constantUses()) {
+        unique = keys.insert(use.key).second && unique;
+        described = !use.use.empty() && use.use.back() == '.' && described;
+        std::string section = om::constantSection(use.key);
+        int now = section == "data"       ? 0
+                  : section == "size"     ? 1
+                  : section == "velocity" ? 2
+                  : section == "movement" ? 3
+                                          : -1;
+        ordered = now >= rank && ordered;
+        rank = std::max(rank, now);
+    }
+    check(unique && described && ordered && om::findConstantUse("data.life") && !om::findConstantUse("data.nothing"),
+          "constant uses: each key once, in the sections' order, each described");
+
+    // What common1.cns reads with const() is there, by its key or by the key before .x or .y.
+    std::string common = om::lower(om::readFile("data/common1.cns"));
+    std::set<std::string> missing;
+    for (size_t at = common.find("const("); at != std::string::npos; at = common.find("const(", at + 1)) {
+        size_t end = common.find(')', at);
+        std::string key = common.substr(at + 6, end - at - 6);
+        if (om::constantSection(key).empty()) continue;
+        std::string base = key.substr(0, key.rfind('.'));
+        if (key == "velocity.jump.y") base = "velocity.jump.neu";
+        if (!om::findConstantUse(key) && !om::findConstantUse(base)) missing.insert(key);
+    }
+    check(missing.empty(), "constant uses: every constant common1.cns reads");
+    for (const std::string& key : missing) std::printf("     not listed: %s\n", key.c_str());
+
+    // Without files setting them, the game reads the built-in values; a file's value comes first.
+    om::Character bare;
+    check(bare.constant("data.life") == 1000 && bare.constant("data.power") == 3000 &&
+              bare.constant("size.ground.front") == 16 && bare.constant("movement.yaccel") == 0.44 &&
+              bare.constant("size.head.pos.y") == 0 && bare.constant("velocity.air.gethit.groundrecover.y") == -3.5 &&
+              bare.constant("velocity.air.gethit.airrecover.add.y") == -4.5 &&
+              bare.constant("velocity.walk.fwd.x") == 0 && bare.constant("data.life", 7) == 7,
+          "constants: the built-in values without a file");
+    bare.constants["data.life"] = "900";
+    bare.constants["velocity.jump.neu"] = "0,-8";
+    check(bare.constant("data.life") == 900 && bare.constant("velocity.jump.y") == -8,
+          "constants: a file's value before the built-in one");
+    std::map<std::string, std::string> given(om::engineConstants().begin(), om::engineConstants().end());
+    bool same = true;
+    for (const om::ConstantUse& use : om::constantUses())
+        same = same && (use.builtIn.empty() ? !given.contains(use.key) : given[use.key] == use.builtIn);
+    check(same, "constants: load gives each built-in value");
+}
+
 OM_TEST(constants_documents) {
     int files = 0, constants = 0;
     bool same = true;

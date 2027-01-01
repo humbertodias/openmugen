@@ -20,7 +20,8 @@ class TextFiles;
 
 // The Constants tab: the [Data], [Size], [Velocity] and [Movement] constants as the game keeps them across the
 // character's CNS, ST and CMD files (the first of each key, in the order it reads the files), each with the file and
-// line it comes from, and the constants the game sets itself when no file does. Edits go on the window's undo stack,
+// line it comes from, the constants the game sets itself when no file does, and what the game does with each
+// (constantUses). Edits go on the window's undo stack,
 // through the shared files.
 class ConstantsPage : public QWidget {
     Q_OBJECT
@@ -34,7 +35,7 @@ public:
     void removeConstant();  // the one chosen, when a file sets it
     int rowOf(const QString& key) const;  // -1 when it isn't shown
 
-    enum Column { Key, Value, From };
+    enum Column { Key, Value, From, Use };
 
 signals:
     void message(const QString& text);

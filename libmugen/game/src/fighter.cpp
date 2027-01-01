@@ -27,7 +27,7 @@ void Fighter::reset(double startX, int startFacing) {
     x = startX;
     y = vx = vy = 0;
     facing = startFacing;
-    life = static_cast<int>(character.constant("data.life", 1000));
+    life = static_cast<int>(character.constant("data.life"));
     power = 0;
     hitPause = hitShake = notHitTime = 0;
     defence = 1;
@@ -77,11 +77,11 @@ bool attrMatches(const std::string& attr, const std::string& list) {
 }
 
 double Fighter::widthFront() const {
-    return (character.constant(stateType == 'A' ? "size.air.front" : "size.ground.front", 16) + extraFront) * unit();
+    return (character.constant(stateType == 'A' ? "size.air.front" : "size.ground.front") + extraFront) * unit();
 }
 
 double Fighter::widthBack() const {
-    return (character.constant(stateType == 'A' ? "size.air.back" : "size.ground.back", 15) + extraBack) * unit();
+    return (character.constant(stateType == 'A' ? "size.air.back" : "size.ground.back") + extraBack) * unit();
 }
 
 double Fighter::edgeDistance(bool front) const {
@@ -159,7 +159,7 @@ void Fighter::changeState(int number, int newCtrl) {
 
 bool Fighter::inGuardDistance() const {
     return opponent && opponent->moveType == 'A' &&
-           std::fabs(opponent->x - x) <= character.constant("size.attack.dist", 160) * unit();
+           std::fabs(opponent->x - x) <= character.constant("size.attack.dist") * unit();
 }
 
 void Fighter::builtinTransitions() {
@@ -170,7 +170,7 @@ void Fighter::builtinTransitions() {
     bool back = keys & KeyBack;
 
     if (y >= 0 && stateType != 'A') airJumps = 0;
-    if (stateNo == 5110 && life > 0 && time >= character.constant("data.liedown.time", 60)) {
+    if (stateNo == 5110 && life > 0 && time >= character.constant("data.liedown.time")) {
         changeState(5120);
         return;
     }
@@ -183,8 +183,8 @@ void Fighter::builtinTransitions() {
 
     if (stateType == 'A') {
         bool fresh = up && !(input.current() == 0) && command("holdup");
-        int allowed = static_cast<int>(character.constant("movement.airjump.num", 0));
-        double height = character.constant("movement.airjump.height", 35) * unit();
+        int allowed = static_cast<int>(character.constant("movement.airjump.num"));
+        double height = character.constant("movement.airjump.height") * unit();
         if (stateNo == 50 && fresh && sysvars[9].truth() && airJumps < allowed && -y >= height) {
             ++airJumps;
             changeState(45);
@@ -483,9 +483,9 @@ void Fighter::advance() {
         x += vx * facing;
         y += vy;
     }
-    if (physics == 'S') vx *= character.constant("movement.stand.friction", 0.85);
-    if (physics == 'C') vx *= character.constant("movement.crouch.friction", 0.82);
-    if (physics == 'A') vy += character.constant("movement.yaccel", 0.44) * unit();
+    if (physics == 'S') vx *= character.constant("movement.stand.friction");
+    if (physics == 'C') vx *= character.constant("movement.crouch.friction");
+    if (physics == 'A') vy += character.constant("movement.yaccel") * unit();
     if ((physics == 'S' || physics == 'C') && std::fabs(vx) < 0.05) vx = 0;
     if (physics == 'A' && y >= 0 && vy > 0) {
         y = vy = vx = 0;
@@ -586,7 +586,7 @@ Value Fighter::trigger(const std::string& name, const std::vector<Value>& args) 
         if (name == "p2stateno") return Value::of(opponent->stateNo);
         if (name == "p2life") return Value::of(opponent->life);
     }
-    if (name == "lifemax") return Value::of(static_cast<int>(character.constant("data.life", 1000)));
+    if (name == "lifemax") return Value::of(static_cast<int>(character.constant("data.life")));
     if (name == "numtarget") return Value::of(target != nullptr);
     if (name == "teamside") return Value::of(side + 1);
     if (name == "teammode") return Value::of(!teamPlayers(false).empty() ? 1 : events.turns[side] ? 2 : 0);
@@ -614,8 +614,7 @@ Value Fighter::trigger(const std::string& name, const std::vector<Value>& args) 
         if (key == "fall.damage") return Value::of(getHit.fallDamage);
         if (key == "fall") return Value::of(getHit.fall);
         if (key == "yaccel")
-            return Value::real(getHit.yaccel >= 0 ? getHit.yaccel / unit()
-                                                  : character.constant("movement.yaccel", 0.44));
+            return Value::real(getHit.yaccel >= 0 ? getHit.yaccel / unit() : character.constant("movement.yaccel"));
     }
     unsupported.insert("trigger " + name);
     return Value::of(0);
@@ -693,14 +692,14 @@ HitDef Fighter::readHitDef(const Controller& c) {
     };
     resource("hitsound", d.hitSoundGroup, d.hitSoundNumber, d.hitSoundOwn);
     resource("guardsound", d.guardSoundGroup, d.guardSoundNumber, d.guardSoundOwn);
-    auto spark = [&](const char* key, const char* fallback, int standard) {
+    auto spark = [&](const char* key, const char* fallback) {
         std::string raw = trim(text(c, key));
-        if (raw.empty()) return static_cast<int>(character.constant(fallback, standard));
+        if (raw.empty()) return static_cast<int>(character.constant(fallback));
         if (raw[0] == 'S' || raw[0] == 's') return -1;
         return std::atoi(raw.c_str());
     };
-    d.spark = spark("sparkno", "data.sparkno", 2);
-    d.guardSpark = spark("guard.sparkno", "data.guard.sparkno", 40);
+    d.spark = spark("sparkno", "data.sparkno");
+    d.guardSpark = spark("guard.sparkno", "data.guard.sparkno");
     d.juggle = juggle;
     d.priority = toInt(number(c, "priority", 0, 4));
     std::string priorityType = lower(trim(text(c, "priority")));
@@ -867,7 +866,7 @@ void Fighter::execute(const Controller& c) {
         case T::ReversalDef: setReversal(c); break;
         case T::HitOverride: setHitOverride(c); break;
         case T::LifeSet:
-            life = std::clamp(integer(c, "value", life), 0, static_cast<int>(character.constant("data.life", 1000)));
+            life = std::clamp(integer(c, "value", life), 0, static_cast<int>(character.constant("data.life")));
             break;
         case T::PowerSet: power = std::clamp(integer(c, "value", power), 0, powerMax()); break;
         case T::AttackMulSet: attackMul = number(c, "value", 0, 1); break;
@@ -1223,8 +1222,8 @@ void Fighter::bindToTarget(const Controller& c) {
         double baseX = 0, baseY = 0;
         if (where.find("mid") != std::string::npos || where.find("head") != std::string::npos) {
             std::string key = where.find("mid") != std::string::npos ? "size.mid.pos" : "size.head.pos";
-            baseX = target->character.constant(key + ".x", 0) * target->unit();
-            baseY = target->character.constant(key + ".y", 0) * target->unit();
+            baseX = target->character.constant(key + ".x") * target->unit();
+            baseY = target->character.constant(key + ".y") * target->unit();
         }
         bindTo = target;
         bindToTime = integer(c, "time", 1);

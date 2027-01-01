@@ -1161,7 +1161,13 @@ private slots:
         QCOMPARE(cell("data.power", Column::Value)->text(), QString("3000"));
         QCOMPARE(table->currentRow(), page->rowOf("data.power"));
         cell("data.attack", Column::Value)->setText("");
-        QCOMPARE(page->rowOf("data.attack"), -1);
+        // Removed from the CNS, the game's own value shows again, greyed.
+        QCOMPARE(cell("data.attack", Column::From)->text(), QString("the game"));
+        QCOMPARE(cell("data.attack", Column::Value)->text(), QString("100"));
+        // What each does, as the game reads it; a key it doesn't read says so.
+        QVERIFY(cell("data.attack", Column::Use)->text().startsWith("Damage the character's hits do"));
+        QVERIFY(cell("velocity.walk.fwd", Column::Use)->text().contains("state 20"));
+        QVERIFY(cell("data.volume", Column::Use)->text().startsWith("Neither the game's code"));
         // Refused: not a constants section, and a value with ';'.
         page->setConstant("states.life", "1");
         cell("data.defence", Column::Value)->setText("1;2");

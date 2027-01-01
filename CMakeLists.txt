@@ -204,7 +204,7 @@ set(OM_TEST_AREAS
     controllers air_physics_lands_a_hit_state size_scales_hit_boxes power_max_comes_from_data controllers_known triggers_known explods helpers projectiles targets ai simul
     stage_layers zoom hd_stages
     storyboards music
-    documents air_documents states_documents commands_documents constants_documents stage_documents mod_info char_sheet font_enye)
+    documents air_documents states_documents commands_documents constants_documents constant_uses stage_documents mod_info char_sheet font_enye)
 if(OM_LUA)
     list(APPEND OM_TEST_AREAS lua scene_script)
 endif()

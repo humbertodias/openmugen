@@ -57,12 +57,12 @@ void Rounds::step(uint16_t first, uint16_t second) {
         calmTime_ = match_.fighter(1).moveType == 'H' ? 0 : calmTime_ + 1;
         if (calmTime_ > 45)
             for (int i = 0; i < 2; ++i)
-                match_.fighter(i).life = static_cast<int>(match_.fighter(i).character.constant("data.life", 1000));
+                match_.fighter(i).life = static_cast<int>(match_.fighter(i).character.constant("data.life"));
     }
 
     for (int i = 0; i < 2; ++i) {
         const Fighter& f = match_.fighter(i);
-        double life = f.life / f.character.constant("data.life", 1000);
+        double life = f.life / f.character.constant("data.life");
         if (f.moveType != 'H') drain_[i] = std::max(life, drain_[i] - 0.008);
         drain_[i] = std::max(drain_[i], life);
         int level = f.power / 1000;
@@ -219,7 +219,7 @@ void Rounds::draw(Video& video) {
     for (int i = 0; i < 2; ++i) {
         const Fighter& f = match_.fighter(i);
         std::string side = i == 0 ? "p1" : "p2";
-        double life = f.life / f.character.constant("data.life", 1000);
+        double life = f.life / f.character.constant("data.life");
         lifebar(video, simulBars ? "simul lifebar" : "lifebar", side, life, drain_[i]);
 
         double x, y;
@@ -289,7 +289,7 @@ void Rounds::draw(Video& video) {
     for (int side = 0; side < 2 && simul; ++side) {
         const Fighter* p = match_.partner(side);
         if (!p) continue;
-        double life = std::max(0.0, p->life / p->character.constant("data.life", 1000));
+        double life = std::max(0.0, p->life / p->character.constant("data.life"));
         if (simulBars) {
             lifebar(video, "simul lifebar", side == 0 ? "p3" : "p4", life, life);
             continue;
