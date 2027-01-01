@@ -2,6 +2,7 @@
 
 - [Desktop](#desktop)
 - [Web](#web)
+- [Code documentation](#code-documentation)
 
 ## Desktop
 
@@ -168,4 +169,16 @@ Then open http://localhost:8000. The page must be served over HTTP: opening `ind
 
 The character editor has a web build of its own, with Qt for WebAssembly and another Emscripten version: see [building it](editor.md#in-the-browser) and [running it locally](editor.md#running-it-locally).
 
-The `web` workflow builds the web version, and the [character editor's](editor.md#in-the-browser), on every push and pull request, and publishes both to GitHub Pages for `v*` tags or when run by hand: a front page (`web/home.html`) at the site's root, the game in `game/` and the editor in `editor/`.
+The `web` workflow builds the web version, and the [character editor's](editor.md#in-the-browser), on every push and pull request, and publishes both to GitHub Pages for `v*` tags or when run by hand: a front page (`web/home.html`) at the site's root, the game in `game/`, the editor in `editor/` and the [code documentation](#code-documentation) in `docs/`.
+
+## Code documentation
+
+The [`Doxyfile`](../Doxyfile) makes the code documentation with [Doxygen](https://www.doxygen.nl): libmugen, the game and the editor, with these guides and the README as its front page. The class and include graphs need Graphviz's `dot`.
+
+```bash
+# brew install doxygen graphviz, or apt install doxygen graphviz
+doxygen
+open build/docs/html/index.html
+```
+
+`OM_VERSION=v1.2.0 doxygen` puts a version under the title. Warnings go to `build/docs/warnings.log`. The `web` workflow builds it on every push and pull request and publishes it with the game, in `docs/`: https://humbertodias.github.io/openmugen/docs/.

@@ -70,6 +70,7 @@
 - Releases have the editor's own packages for Linux, macOS and Windows, with the Qt it uses and Kung Fu Man, made and checked by `tools/package_editor.cmake` (the `editor-package` workflow). Unpacked in the game's folder as `editor`, the game's Open full editor finds it, on macOS too.
 - `openmugen-editor` edits stages too: it shows a stage with the camera moving inside its limits, adds, removes, moves and drags its layers, and edits their values and the stage's, with undo; libmugen's `StageDocument` keeps the DEF as written.
 - [Discord server](https://discord.gg/tBuKzrvBux) for the community.
+- Code documentation with Doxygen (`Doxyfile`): libmugen, the game, the editor and the guides, published by the `web` workflow on GitHub Pages in `docs/`.
 
 ## 2025, revival (Humberto Dias)
 

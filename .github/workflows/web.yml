@@ -93,10 +93,32 @@ jobs:
           path: editor-web
           retention-days: 7
 
+  docs:
+    # The code documentation, with Doxygen (Doxyfile) and Graphviz for its graphs.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Install Doxygen
+        run: sudo apt-get update && sudo apt-get install -y doxygen graphviz
+
+      - name: Build
+        run: |
+          mkdir -p build/docs
+          doxygen
+          cat build/docs/warnings.log
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: docs
+          path: build/docs/html
+          retention-days: 7
+
   deploy:
-    # GitHub Pages: a front page (web/home.html), the game in game/ and the editor in editor/.
+    # GitHub Pages: a front page (web/home.html), the game in game/, the editor in editor/ and the code documentation
+    # in docs/.
     if: startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch'
-    needs: [ web, editor-web ]
+    needs: [ web, editor-web, docs ]
     runs-on: ubuntu-latest
     steps:
       # The deploy action pushes to gh-pages from a checkout of the repository.
@@ -111,6 +133,11 @@ jobs:
         with:
           name: editor-web
           path: site/editor
+
+      - uses: actions/download-artifact@v8
+        with:
+          name: docs
+          path: site/docs
 
       - name: Front page
         run: |
