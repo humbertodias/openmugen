@@ -48,6 +48,8 @@ class MainWindow : public QMainWindow {
     Q_OBJECT
 
 public:
+    // A stage's window, with the character open standing in it; null when the stage can't be opened.
+    class StageWindow* openStageWindow(const QString& def);
     // Asks for each file in turn, writing the one chosen where the DEF names it, then calls then.
     void fetchFiles(const std::filesystem::path& def, std::vector<MissingFile> missing, std::function<void()> then);
     MainWindow();
@@ -120,7 +122,6 @@ private:
     void whenSaved(std::function<void()> then);
     void updateTitle();
     void showSprites();  // sprites_ made again from sff_, in the palette shown
-    void openStageWindow(const QString& def);  // with the character open standing in it
     // What the game would skip or not find in the AIR's lines from first to last (from 1), one per line.
     QString airProblems(int first, int last) const;
 

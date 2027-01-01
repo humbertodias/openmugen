@@ -242,11 +242,15 @@ QImage StageView::render() {
     const double lift = stage_->ground / zoom_ - stage_->ground;
     QImage canvas(wide, tall, QImage::Format_ARGB32_Premultiplied);
     canvas.fill(Qt::black);
-    for (bool front : {false, true}) {
+    // As the game: layerno -1, then 0, the fighters, then 1.
+    auto drawn = [&](const Layer& layer, int pass) {
+        return pass == 0 ? layer.under && !layer.front : pass == 1 ? !layer.under && !layer.front : layer.front;
+    };
+    for (int pass = 0; pass < 3; ++pass) {
         for (size_t i = 0; i < stage_->layers.size(); ++i)
-            if (stage_->layers[i].front == front && !hidden_.contains(static_cast<int>(i)))
+            if (drawn(stage_->layers[i], pass) && !hidden_.contains(static_cast<int>(i)))
                 drawLayer(canvas, stage_->layers[i], lift);
-        if (!front) drawFighters(canvas, lift);
+        if (pass == 1) drawFighters(canvas, lift);
     }
     if (zoom_ != 1)
         canvas = canvas.scaled(stage_->screenWidth, screenHeight, Qt::IgnoreAspectRatio, Qt::FastTransformation);

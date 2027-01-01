@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: MIT
 
 // openmugen-editor [--version] [character.def | stage.def] [--action n] [--tick t] [--palette n] [--tab name] [--state
-// n]
-// [--screenshot file.png] With --screenshot, the window is drawn to the file and the editor quits
-// (QT_QPA_PLATFORM=offscreen needs no display), for documentation and checks.
+// n] [--stage stage.def] [--screenshot file.png]
+// With --screenshot, the window is drawn to the file and the editor quits (QT_QPA_PLATFORM=offscreen needs no display),
+// for documentation and checks. --stage opens a stage with the character standing in it, and --screenshot draws that.
 
 #include <QApplication>
 #include <QCommandLineParser>
@@ -33,7 +33,8 @@ int main(int argc, char** argv) {
         "tab", "The tab to show: animations, character, states, commands, constants, sprites or sounds.", "name");
     QCommandLineOption state("state", "The statedef to show in the States tab.", "n");
     QCommandLineOption screenshot("screenshot", "Draw the window to this PNG and quit.", "file");
-    parser.addOptions({action, tick, palette, tab, state, screenshot});
+    QCommandLineOption stageOption("stage", "A stage to open with the character standing in it.", "stage.def");
+    parser.addOptions({action, tick, palette, tab, state, screenshot, stageOption});
     parser.process(app);
 
     if (!parser.positionalArguments().isEmpty()) {
@@ -73,6 +74,16 @@ int main(int argc, char** argv) {
     if (parser.isSet(action)) window.selectAction(parser.value(action).toInt());
     if (parser.isSet(tick)) window.setTick(parser.value(tick).toInt());
     window.show();
+    if (parser.isSet(stageOption)) {
+        om::editor::StageWindow* view = window.openStageWindow(parser.value(stageOption));
+        if (!view) return parser.isSet(screenshot) ? 1 : 0;
+        if (parser.isSet(tick)) view->setTick(parser.value(tick).toInt());
+        view->resize(900, 640);
+        if (parser.isSet(screenshot))
+            QTimer::singleShot(
+                200, [&, view] { QApplication::exit(view->saveScreenshot(parser.value(screenshot)) ? 0 : 1); });
+        return QApplication::exec();
+    }
     if (parser.isSet(screenshot)) {
         // Once the window is laid out and drawn.
         QTimer::singleShot(200, [&] { QApplication::exit(window.saveScreenshot(parser.value(screenshot)) ? 0 : 1); });

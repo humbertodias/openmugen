@@ -236,8 +236,14 @@ void Video::parallax(const Sprite& s, const Layer& layer, double x, double y, do
 
 void Video::layers(const SpriteFile& sprites, const std::vector<Layer>& list, double camera, int ticks, double cameraY,
                    const std::map<int, Animation>* animations, bool front, double lift, int widen) {
-    for (const Layer& layer : list) {
-        if (layer.front != front) continue;
+    // Behind the fighters, those of layerno -1 first, whatever their place in the file.
+    std::vector<const Layer*> order;
+    for (const Layer& layer : list)
+        if (layer.front == front && layer.under) order.push_back(&layer);
+    for (const Layer& layer : list)
+        if (layer.front == front && !layer.under) order.push_back(&layer);
+    for (const Layer* drawn : order) {
+        const Layer& layer = *drawn;
         const Sprite* s = nullptr;
         double offsetX = 0;
         double offsetY = 0;

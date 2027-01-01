@@ -211,6 +211,13 @@ A stage opens in a window of its own, from `File > Open stage...` or from the co
 ./build/editor/openmugen-editor data/stages/dojo.def
 ```
 
+With a character, `--stage` opens the stage with it standing at the start positions, as from the character's window, and `--tick t` and `--screenshot file.png` show the stage at a tick and draw it, to set beside the game's `--screenshot` of the same stage:
+
+```bash
+QT_QPA_PLATFORM=offscreen ./build/editor/openmugen-editor data/chars/kfm/kfm.def --stage data/stages/dojo.def \
+    --tick 200 --screenshot stage.png
+```
+
 Copy a stage's folder before editing it if you want to keep the original: **Save** writes over the DEF and makes no backup.
 
 The **Sprites** panel, next to **Properties**, is the stage's SFF as the character's Sprites tab shows one: sprites added or replaced from images, saved as PNG, removed, and their group, number and axis changed, drawn in the view at once. Edits are undone with the stage's; **Save** writes the SFF too, in the version it had, when it changed (in the browser it is downloaded). `--tab sprites` opens a stage with the panel shown.
