@@ -7,6 +7,8 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstdio>
+#include <mugen/game/scene_script.hpp>
 #include <stdexcept>
 
 namespace om {
@@ -334,6 +336,39 @@ bool Video::gpuDots(const std::vector<Dot>& dots) {
     return true;
 }
 #endif
+
+#ifdef OM_GPU
+bool Video::gpuModels(const std::vector<SceneModel>& models) {
+    std::vector<SceneModel> placed = models;
+    for (SceneModel& m : placed) {
+        m.x = (m.x + shift_) * detail_;
+        m.y *= detail_;
+        m.scale *= detail_;
+    }
+    if (!gpu_->drawModels(placed, width * detail_, height * detail_, drawn_)) return false;
+    // Over the frame: their alpha is premultiplied.
+    for (size_t i = 0; i < pixels_.size(); ++i) {
+        const uint8_t* from = &drawn_[i * 4];
+        const uint32_t alpha = from[3];
+        if (!alpha) continue;
+        const uint32_t out = pixels_[i];
+        auto mix = [&](uint32_t mine, int shift) {
+            return std::min(255u, mine + (((out >> shift) & 255) * (255 - alpha) + 127) / 255) << shift;
+        };
+        pixels_[i] = 0xFF000000u | mix(from[0], 16) | mix(from[1], 8) | mix(from[2], 0);
+    }
+    return true;
+}
+#endif
+
+void Video::models(const std::vector<SceneModel>& models) {
+    if (models.empty()) return;
+#ifdef OM_GPU
+    if (gpuOn_ && gpuModels(models)) return;
+#endif
+    if (!modelsSaid_) std::fprintf(stderr, "draw_model: 3D models are drawn by the GPU renderer only\n");
+    modelsSaid_ = true;
+}
 
 void Video::dots(const std::vector<Dot>& dots) {
 #ifdef OM_GPU

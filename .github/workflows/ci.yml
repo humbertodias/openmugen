@@ -148,7 +148,8 @@ jobs:
   linux-latest-gcc:
     # The newest Ubuntu and the newest GCC in it (16 on Ubuntu 26.04), next to the release's GCC 13.3 in the linux
     # job, so that code one of them refuses is found before a tag. The release stays on ubuntu-24.04, so that its
-    # packages run on systems with that glibc and newer.
+    # packages run on systems with that glibc and newer. The optional GPU renderer is built here too, with its tests
+    # (the glTF models); it isn't run, as the runner has no GPU.
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -161,7 +162,7 @@ jobs:
       - name: Build
         run: |
           gcc-16 --version | head -1
-          cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DCMAKE_COMPILE_WARNING_AS_ERROR=ON -DOM_LUA=ON \
+          cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DCMAKE_COMPILE_WARNING_AS_ERROR=ON -DOM_LUA=ON -DOM_GPU=ON \
             -DCMAKE_C_COMPILER=gcc-16 -DCMAKE_CXX_COMPILER=g++-16
           cmake --build build -j
 

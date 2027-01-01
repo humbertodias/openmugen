@@ -37,15 +37,19 @@ def text(name, value):
     return f'inline constexpr char {name}[] = R"msl(\n{value})msl";\n'
 
 
-header = "// SPDX-License-Identifier: MIT\n\n#pragma once\n\n#include <cstdint>\n\nnamespace om {\n\n"
-header += array("particleVertex", words(SHADERS / "particle.vert")) + "\n"
-header += array("particleFragment", words(SHADERS / "particle.frag")) + "\n}\n"
-(SHADERS / "particle_spv.hpp").write_text(header)
+# Each shader pair, name.vert and name.frag, as name_spv.hpp and name_msl.hpp.
+for name in ("particle", "model"):
+    vertex, fragment = SHADERS / f"{name}.vert", SHADERS / f"{name}.frag"
+    header = "// SPDX-License-Identifier: MIT\n\n#pragma once\n\n#include <cstdint>\n\nnamespace om {\n\n"
+    header += array(f"{name}Vertex", words(vertex)) + "\n"
+    header += array(f"{name}Fragment", words(fragment)) + "\n}\n"
+    (SHADERS / f"{name}_spv.hpp").write_text(header)
 
-header = "// SPDX-License-Identifier: MIT\n// Made by tools/make_shaders.py from particle.vert and particle.frag.\n\n#pragma once\n\nnamespace om {\n\n"
-header += text("particleVertexMsl", msl(SHADERS / "particle.vert")) + "\n"
-header += text("particleFragmentMsl", msl(SHADERS / "particle.frag")) + "\n}\n"
-(SHADERS / "particle_msl.hpp").write_text(header)
+    header = f"// SPDX-License-Identifier: MIT\n// Made by tools/make_shaders.py from {name}.vert and {name}.frag.\n\n"
+    header += "#pragma once\n\nnamespace om {\n\n"
+    header += text(f"{name}VertexMsl", msl(vertex)) + "\n"
+    header += text(f"{name}FragmentMsl", msl(fragment)) + "\n}\n"
+    (SHADERS / f"{name}_msl.hpp").write_text(header)
 
-# As the format check wants them.
-subprocess.run(["clang-format", "-i", str(SHADERS / "particle_spv.hpp"), str(SHADERS / "particle_msl.hpp")], check=True)
+    # As the format check wants them.
+    subprocess.run(["clang-format", "-i", str(SHADERS / f"{name}_spv.hpp"), str(SHADERS / f"{name}_msl.hpp")], check=True)

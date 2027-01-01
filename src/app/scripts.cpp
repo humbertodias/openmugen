@@ -74,6 +74,7 @@ void Game::overlay(Video& video, const Screenpack& pack, const SceneOutput& scen
         video.fill(b.x, b.y, b.w, b.h,
                    {static_cast<Uint8>(b.color[0]), static_cast<Uint8>(b.color[1]), static_cast<Uint8>(b.color[2]),
                     static_cast<Uint8>(b.color[3])});
+    video.models(scene.models);
     for (const SceneSprite& s : scene.sprites) {
         if (s.stage && !stage_) continue;
         const SpriteFile& file = s.sprites ? *s.sprites : s.stage ? stage_->sprites : pack.sprites;

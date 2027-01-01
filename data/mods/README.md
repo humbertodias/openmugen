@@ -39,13 +39,25 @@ function on_round_end(winner)
 end
 ```
 
-In `on_draw`, a mod draws over the fight and its lifebars, in the screen's coordinates (320 by 240, from the top left), as a lifebar script does ([Lua](../../docs/lua.md)). Each frame starts from nothing; mods draw in their folders' order, and in each boxes first, then sprites, then text:
+In `on_draw`, a mod draws over the fight and its lifebars, in the screen's coordinates (320 by 240, from the top left), as a lifebar script does ([Lua](../../docs/lua.md)). Each frame starts from nothing; mods draw in their folders' order, and in each boxes first, then 3D models, then sprites, then text:
 
 - `text{ text, x, y, align, font, r, g, b }`: `align` is 0 centred, 1 left or -1 right; `font` is a number from the `[Files]` of `fight.def`, the engine's own font when it names none.
 - `box{ x, y, w, h, r, g, b, a }`: a filled rectangle.
 - `sprite{ group, number, x, y, flip, file }`: from `sprites.sff` in the mod's folder, or the lifebars' SFF with `file = "fight"`, or the stage's with `file = "stage"`. A mod without `sprites.sff` draws no sprite of its own.
 
-At most 256 of each in a frame, all mods together. `fight()` and `particles` work in `on_draw` too.
+- `draw_model{ file, x, y, scale, yaw, pitch, roll }`: a 3D model of the mod's folder, glTF 2.0 (`.glb`, or `.gltf` with its files). Its origin goes at `x`, `y`; `scale` is pixels to its unit (1 unless given); it is turned by `yaw` around its up axis, then `pitch` (its top toward the viewer), then `roll`, in degrees. Only the GPU renderer draws models: with the classic one, the game says so once and leaves them out. A file outside the mod's folder is an error.
+
+At most 256 of each in a frame, and 32 models, all mods together. `fight()` and `particles` work in `on_draw` too.
+
+A model is read once, the first time it is drawn. Of glTF, the meshes of its scene are drawn as its nodes place them, with each material's base color, its PNG texture and alpha mode, and `KHR_materials_unlit`; one light from above, left and in front shades the others. Animations, skins, morph targets and the other material maps are left out, and a file that requires another extension (such as Draco compression) isn't drawn. The models of a frame are drawn together, with depth, over the fight: a nearer part hides a farther one, of any model; parts with alpha blending are drawn in the file's order, unsorted.
+
+```lua
+local frame = 0
+function on_draw()
+    frame = frame + 1
+    draw_model{ file = "models/cube.glb", x = 160, y = 110, scale = 28, yaw = frame * 3, pitch = 25 }
+end
+```
 
 ```lua
 function on_draw()
@@ -72,7 +84,7 @@ end
 
 - A mod gets Lua's base, math, string and table libraries only.
 
-To draw on the GPU (Vulkan, or Metal on macOS), build with `-DOM_GPU=ON` too and set Options → Experimental → Renderer to GPU.
+To draw on the GPU (Vulkan, or Metal on macOS), and to draw 3D models, build with `-DOM_GPU=ON` too and set Options → Experimental → Renderer to GPU.
 
 ### Mod details
 

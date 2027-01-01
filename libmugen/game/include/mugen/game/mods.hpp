@@ -5,6 +5,7 @@
 #include <cstddef>
 #include <filesystem>
 #include <functional>
+#include <map>
 #include <memory>
 #include <optional>
 #include <set>
@@ -39,9 +40,10 @@ public:
     std::vector<Burst> tick(int tick);               // on_tick(tick): each tick of the fight, from 0
     std::vector<Burst> hit(const Hit& hit);          // on_hit(hit)
     std::vector<Burst> roundEnd(int winner);         // on_round_end(winner): 1 or 2, 0 for a draw
-    // on_draw(), each frame of a fight: what the mods draw with text{}, box{} and sprite{}, over the fight and its
-    // lifebars, in the screen's coordinates. A sprite is from the mod's own sprites.sff unless file says "fight" (the
-    // lifebars') or "stage"; one from a mod without sprites.sff is left out. Bursts asked for here are in bursts().
+    // on_draw(), each frame of a fight: what the mods draw with text{}, box{}, sprite{} and draw_model{}, over the
+    // fight and its lifebars, in the screen's coordinates. A sprite is from the mod's own sprites.sff unless file says
+    // "fight" (the lifebars') or "stage"; one from a mod without sprites.sff is left out. A model is a glTF file of
+    // the mod's folder. Bursts asked for here are in bursts().
     const SceneOutput& draw();
     const std::vector<Burst>& bursts() const { return bursts_; }
     // The sounds the events asked for with sound{}, since the last call: from a mod's own sounds.snd, or the
@@ -63,11 +65,14 @@ private:
         std::shared_ptr<SpriteFile> sprites;  // its sprites.sff, if it has one
         std::shared_ptr<SoundFile> sounds;  // its sounds.snd, if it has one
         std::filesystem::path folder;
+        std::map<std::string, std::filesystem::path> models;  // draw_model{}'s files as given, and as found
     };
 
     static int luaSound(lua_State* L);
     static int luaMusic(lua_State* L);
     static int luaCinematic(lua_State* L);
+    static int luaDrawModel(lua_State* L);
+    static constexpr size_t modelLimit = 32;
     // file, of the mod's folder, as found there (its case loosely). When it is outside the folder or isn't there:
     // empty, and error (of size bytes) says so, naming what; the caller raises it once no C++ object is left.
     static std::filesystem::path modFile(const Mod& mod, const char* file, const char* what, char* error, size_t size);

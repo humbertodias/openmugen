@@ -52,11 +52,24 @@ struct SceneSprite {
     const SpriteFile* sprites = nullptr;  // where to find it, when its drawer says: a mod's own SFF
 };
 
+// A 3D model a mod draws with draw_model{}: a glTF file (.gltf or .glb), its origin at x, y of the screen, scale
+// pixels to its unit, turned by yaw (around its up axis), pitch and roll, in degrees. Only the GPU renderer draws it.
+struct SceneModel {
+    std::string file;  // the file found
+    double x = 0;
+    double y = 0;
+    double scale = 1;
+    double yaw = 0;
+    double pitch = 0;
+    double roll = 0;
+};
+
 struct SceneOutput {
     std::map<std::string, LayerChange> layers;
     std::vector<SceneText> texts;
     std::vector<SceneBox> boxes;
     std::vector<SceneSprite> sprites;
+    std::vector<SceneModel> models;
 };
 
 struct ScenePlayer {
