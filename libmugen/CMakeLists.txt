@@ -9,12 +9,23 @@
 #   testing  the scripted fighter tests (.test files)
 # Headers are included as <mugen/<layer>/<name>.hpp>; a layer only sees the headers of the layers it links, so
 # including one from a later layer fails to build. mugen::mugen is all of them but testing.
+#
+# With -DOM_INSTALL_LIBMUGEN=ON, cmake --install also installs them as a CMake package, for projects outside this
+# repository: find_package(mugen) gives the same mugen::<layer> targets (see docs/building.md).
+
+set(MUGEN_VERSION 0.1.0)  # 0.x: the layers' interfaces can still change with any minor version
+set(mugen_targets)
 
 function(mugen_layer layer)
     add_library(mugen_${layer} STATIC ${ARGN})
     add_library(mugen::${layer} ALIAS mugen_${layer})
-    target_include_directories(mugen_${layer} PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/${layer}/include)
-    target_compile_options(mugen_${layer} PUBLIC -Wall -Wextra ${OM_WEB_FLAGS})
+    set_target_properties(mugen_${layer} PROPERTIES EXPORT_NAME ${layer})
+    target_include_directories(mugen_${layer} PUBLIC $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/${layer}/include>
+                                                     $<INSTALL_INTERFACE:include>)
+    target_compile_features(mugen_${layer} PUBLIC cxx_std_20)
+    # Our warnings and the web's flags, for this repository's code only: not a user's of the installed package.
+    target_compile_options(mugen_${layer} PUBLIC $<BUILD_INTERFACE:-Wall -Wextra ${OM_WEB_FLAGS}>)
+    set(mugen_targets ${mugen_targets} mugen_${layer} PARENT_SCOPE)
 endfunction()
 
 mugen_layer(formats
@@ -80,8 +91,12 @@ if(OM_LUA)
     endif()
     target_sources(mugen_game PRIVATE game/src/lua_script.cpp game/src/mods.cpp game/src/scene_script.cpp)
     target_compile_definitions(mugen_game PUBLIC OM_LUA)
-    target_include_directories(mugen_game PUBLIC ${LUA_INCLUDE_DIR})
+    # Only its sources include Lua's headers: its own headers name lua_State and no more.
+    target_include_directories(mugen_game PRIVATE ${LUA_INCLUDE_DIR})
     target_link_libraries(mugen_game PUBLIC ${LUA_LIBRARIES})
+    if(TARGET om_lua)
+        list(APPEND mugen_targets om_lua)  # built here, so it goes with the package
+    endif()
 endif()
 
 mugen_layer(screens
@@ -97,3 +112,23 @@ target_link_libraries(mugen_testing PUBLIC mugen::game)
 add_library(mugen INTERFACE)
 add_library(mugen::mugen ALIAS mugen)
 target_link_libraries(mugen INTERFACE mugen::formats mugen::music mugen::document mugen::game mugen::screens)
+
+option(OM_INSTALL_LIBMUGEN "cmake --install installs libmugen as a CMake package too" OFF)
+if(OM_INSTALL_LIBMUGEN AND NOT EMSCRIPTEN)
+    include(GNUInstallDirs)
+    include(CMakePackageConfigHelpers)
+    set(mugen_cmake_dir ${CMAKE_INSTALL_LIBDIR}/cmake/mugen)
+    install(TARGETS ${mugen_targets} mugen EXPORT mugenTargets
+            ARCHIVE DESTINATION ${CMAKE_INSTALL_LIBDIR}
+            INCLUDES DESTINATION ${CMAKE_INSTALL_INCLUDEDIR})
+    foreach(layer formats music document game screens testing)
+        install(DIRECTORY ${layer}/include/ DESTINATION ${CMAKE_INSTALL_INCLUDEDIR})
+    endforeach()
+    install(EXPORT mugenTargets NAMESPACE mugen:: DESTINATION ${mugen_cmake_dir})
+    configure_package_config_file(mugenConfig.cmake.in ${CMAKE_CURRENT_BINARY_DIR}/mugenConfig.cmake
+                                  INSTALL_DESTINATION ${mugen_cmake_dir})
+    write_basic_package_version_file(${CMAKE_CURRENT_BINARY_DIR}/mugenConfigVersion.cmake
+                                     VERSION ${MUGEN_VERSION} COMPATIBILITY SameMinorVersion)
+    install(FILES ${CMAKE_CURRENT_BINARY_DIR}/mugenConfig.cmake ${CMAKE_CURRENT_BINARY_DIR}/mugenConfigVersion.cmake
+            DESTINATION ${mugen_cmake_dir})
+endif()
