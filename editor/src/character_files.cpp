@@ -70,6 +70,23 @@ CharacterFiles characterFiles(const std::filesystem::path& def, const IniDocumen
     return files;
 }
 
+std::vector<MissingFile> missingFiles(const std::filesystem::path& def, const IniDocument& doc) {
+    std::vector<std::string> keys{"sprite", "anim", "cmd", "cns", "st"};
+    for (int i = 0; i < 10; ++i) keys.push_back("st" + std::to_string(i));
+    keys.push_back("sound");
+    for (int i = 1; i <= 12; ++i) keys.push_back("pal" + std::to_string(i));
+    std::vector<MissingFile> out;
+    std::set<std::filesystem::path> seen;
+    for (const std::string& key : keys) {
+        auto value = doc.get("files", key);
+        if (!value || value->empty()) continue;
+        const std::filesystem::path path = resolveFile(def.parent_path(), *value).lexically_normal();
+        if (std::filesystem::exists(path) || !seen.insert(path).second) continue;
+        out.push_back({key, *value, path});
+    }
+    return out;
+}
+
 std::filesystem::path findCharacter(const std::filesystem::path& folder) {
     std::vector<std::filesystem::path> found;
     std::error_code error;

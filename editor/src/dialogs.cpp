@@ -68,6 +68,16 @@ void askChoice(QWidget* parent, const QString& title, const QString& label, cons
     dialog->open();
 }
 
+void askFile(QWidget* parent, const QString& title, const QString& text, std::function<void(bool)> then) {
+    auto* box = new QMessageBox(QMessageBox::Question, title, text, QMessageBox::NoButton, parent);
+    box->setAttribute(Qt::WA_DeleteOnClose);
+    QPushButton* choose = box->addButton(QObject::tr("Choose file..."), QMessageBox::AcceptRole);
+    box->addButton(QObject::tr("Skip"), QMessageBox::RejectRole);
+    QObject::connect(box, &QMessageBox::finished, box,
+                     [box, choose, then = std::move(then)](int) { then(box->clickedButton() == choose); });
+    box->open();
+}
+
 void askToSave(QWidget* parent, const QString& question, std::function<void(bool)> then) {
     auto* box = new QMessageBox(QMessageBox::Question, QObject::tr("Unsaved changes"), question,
                                 QMessageBox::Save | QMessageBox::Discard | QMessageBox::Cancel, parent);

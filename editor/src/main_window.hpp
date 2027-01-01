@@ -48,6 +48,8 @@ class MainWindow : public QMainWindow {
     Q_OBJECT
 
 public:
+    // Asks for each file in turn, writing the one chosen where the DEF names it, then calls then.
+    void fetchFiles(const std::filesystem::path& def, std::vector<MissingFile> missing, std::function<void()> then);
     MainWindow();
     ~MainWindow() override;
 

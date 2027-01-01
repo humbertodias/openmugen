@@ -32,6 +32,7 @@
 #include <QVBoxLayout>
 #include <algorithm>
 #include <climits>
+#include <fstream>
 #include <stdexcept>
 
 #include "commands_page.hpp"
@@ -247,6 +248,28 @@ void MainWindow::updateTitle() {
 #endif
 }
 
+void MainWindow::fetchFiles(const std::filesystem::path& def, std::vector<MissingFile> missing,
+                            std::function<void()> then) {
+    if (missing.empty()) return then();
+    const MissingFile file = missing.front();
+    missing.erase(missing.begin());
+    const QString text =
+        tr("%1 names %2 = %3, which isn't in the folder uploaded. Choose it, or skip it.")
+            .arg(textOf(def.filename()), QString::fromStdString(file.key), QString::fromStdString(file.written));
+    askFile(this, tr("Open character"), text, [this, def, file, missing, then](bool choose) mutable {
+        if (!choose) return fetchFiles(def, std::move(missing), std::move(then));
+        QFileDialog::getOpenFileContent(
+            {}, [this, def, file, missing, then](const QString& name, const QByteArray& content) mutable {
+                if (!name.isEmpty()) {
+                    std::error_code ignored;
+                    std::filesystem::create_directories(file.path.parent_path(), ignored);
+                    std::ofstream(file.path, std::ios::binary).write(content.constData(), content.size());
+                }
+                fetchFiles(def, std::move(missing), std::move(then));
+            });
+    });
+}
+
 bool MainWindow::openCharacter(const QString& def) {
     try {
         IniDocument doc = IniDocument::load(pathOf(def));
@@ -294,8 +317,15 @@ void MainWindow::open() {
         // The user's files aren't the page's: their character's folder is uploaded into it.
         chooseFolder([this](const std::filesystem::path& folder) {
             std::filesystem::path def = findCharacter(folder);
-            if (def.empty()) warn(this, tr("Open character"), tr("The folder has no character DEF."));
-            else openCharacter(textOf(def));
+            if (def.empty()) return warn(this, tr("Open character"), tr("The folder has no character DEF."));
+            // Files the DEF names outside the folder, as ../common/fx.sff: each asked for, then put where the game
+            // would look for it, in the page's files.
+            std::vector<MissingFile> missing;
+            try {
+                missing = missingFiles(def, IniDocument::load(def));
+            } catch (const std::exception&) {
+            }
+            fetchFiles(def, std::move(missing), [this, def] { openCharacter(textOf(def)); });
         });
 #else
         QString def = QFileDialog::getOpenFileName(this, tr("Open character"), {}, tr("Character (*.def)"));
