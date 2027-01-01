@@ -248,6 +248,7 @@ void Character::load(const std::filesystem::path& def, const std::vector<std::fi
     std::map<std::string, std::string> files;
     std::vector<std::string> preferred;
     Place luaPlace;
+    std::map<std::string, Place> places;  // of [Files] and [Arcade] values, for the diagnostics below
     for (const Section& section : parseIni(def)) {
         if (section.title == "info") name = unquote(section.get("displayname", section.get("name", "?")));
         if (section.title == "info" && !section.get("localcoord").empty()) {
@@ -263,6 +264,7 @@ void Character::load(const std::filesystem::path& def, const std::vector<std::fi
         if (section.title == "files")
             for (size_t i = 0; i < section.entries.size(); ++i) {
                 files.emplace(section.entries[i].first, section.entries[i].second);
+                places.emplace(section.entries[i].first, section.places[i]);
                 if (section.entries[i].first == "lua" && luaPlace.line == 0) luaPlace = section.places[i];
             }
         if (section.title == "arcade") {
@@ -270,6 +272,8 @@ void Character::load(const std::filesystem::path& def, const std::vector<std::fi
             std::string endingName = unquote(section.get("ending.storyboard"));
             if (!introName.empty()) intro = resolveFile(base, introName);
             if (!endingName.empty()) ending = resolveFile(base, endingName);
+            for (size_t i = 0; i < section.entries.size(); ++i)
+                places.emplace(section.entries[i].first, section.places[i]);
         }
     }
     for (const char* required : {"sprite", "anim", "cmd", "cns"})
@@ -280,7 +284,28 @@ void Character::load(const std::filesystem::path& def, const std::vector<std::fi
     std::string act = files["pal" + std::to_string(palette)];
     if (!act.empty() && std::filesystem::exists(resolveFile(base, act))) sprites.applyPalette(resolveFile(base, act));
     else sprites.selectPalette(palette);
-    animations = loadAnimations(resolveFile(base, files["anim"]));
+    std::filesystem::path air = resolveFile(base, files["anim"]);
+    std::vector<Section> airSections = parseIni(air);
+    animations = animationsOf(airSections);
+    for (Diagnostic& d : checkAnimations(airSections, air, &sprites)) diagnostics.push_back(std::move(d));
+    // What the DEF names that isn't there, which the game goes on without; in the DEF's order, once stcommon is looked
+    // for below.
+    std::vector<Diagnostic> defProblems;
+    auto missing = [&](const std::string& key, const std::string& then) {
+        defProblems.push_back({def, places[key], Diagnostic::Severity::Warning,
+                               key + " " + unquote(files[key]) + " isn't there: " + then});
+    };
+    for (int number = 1; number <= 12; ++number) {
+        std::string key = "pal" + std::to_string(number);
+        if (!files[key].empty() && !std::filesystem::exists(resolveFile(base, files[key])))
+            missing(key, "palette " + std::to_string(number) + " shows the SFF's own colors");
+    }
+    for (const auto& [key, story] :
+         {std::pair<std::string, const std::filesystem::path*>{"intro.storyboard", &intro},
+          std::pair<std::string, const std::filesystem::path*>{"ending.storyboard", &ending}})
+        if (!story->empty() && !std::filesystem::exists(*story))
+            defProblems.push_back({def, places[key], Diagnostic::Severity::Warning,
+                                   key + " " + story->filename().string() + " isn't there: the game skips it"});
     if (!files["sound"].empty()) sounds.load(resolveFile(base, files["sound"]));
 
     std::set<std::string> seen;
@@ -297,7 +322,12 @@ void Character::load(const std::filesystem::path& def, const std::vector<std::fi
         for (const auto& folder : data)
             if (!std::filesystem::exists(common)) common = resolveFile(folder, files["stcommon"]);
         if (std::filesystem::exists(common)) loadStates(common);
+        else
+            missing("stcommon", "it isn't in the character's folder or a data folder, and the game goes on without it");
     }
+    std::stable_sort(defProblems.begin(), defProblems.end(),
+                     [](const Diagnostic& a, const Diagnostic& b) { return a.place.line < b.place.line; });
+    diagnostics.insert(diagnostics.begin(), defProblems.begin(), defProblems.end());
     loadStates(resolveFile(data.back(), "common1.cns"));
     if (!states.count(-1)) loadStates(resolveFile(data.back(), "default.cmd"));
 

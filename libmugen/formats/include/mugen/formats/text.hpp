@@ -73,6 +73,7 @@ struct Section {
     std::vector<std::string> lines;
     Place place;               // its [header], or the file's start for the lines before the first header
     std::vector<Place> places;  // each entry's value, as entries
+    std::vector<Place> linePlaces;  // each of lines: its first character
 
     std::string get(const std::string& key, const std::string& fallback = "") const {
         for (const auto& e : entries)
@@ -122,8 +123,9 @@ inline std::vector<Section> parseIniText(const std::string& text) {
             sections.push_back(std::move(section));
             continue;
         }
-        if (sections.empty()) sections.push_back(Section{"", {}, {}, {1, 1}, {}});
+        if (sections.empty()) sections.push_back(Section{"", {}, {}, {1, 1}, {}, {}});
         sections.back().lines.push_back(line);
+        sections.back().linePlaces.push_back({number, indent + 1});
         size_t eq = line.find('=');
         if (eq != std::string::npos) {
             size_t value = line.find_first_not_of(" \t\r\v\f", eq + 1);

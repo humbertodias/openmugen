@@ -44,6 +44,7 @@
 - Editor: the Character tab edits the `[Arcade]` storyboards (`intro.storyboard`, `ending.storyboard`), saying whether each is found as the game finds it.
 - Constants: one list of every constant the game reads (`constantUses`), with its built-in value and what the game does with it; the engine takes its built-in values from it, and `const()` gives them too when no file sets the constant (it gave 0). The editor's Constants tab shows every built-in value, and what each constant does.
 - Checks: a controller without a parameter M.U.G.E.N's state controller reference lists as required is a warning, in `openmugen --check` and the editor's States tab. Kung Fu Man's state 191 had one (a PlaySnd whose `value = F5,2` was commented out): the line is back, as in Elecbyte's copy.
+- Checks: the AIR file's problems, with their line (an element whose sprite isn't in the SFF, lines the game skips, actions without elements or used twice), in `openmugen --check` and in red in the editor's Animations tab; and the DEF's palettes, `stcommon` and storyboards that aren't there.
 - libmugen writes SFF v2 files too, with PNG sprites and palette choices, and PNG images (`encodePng`).
 - libmugen writes SFF v1 and SND files (`SpriteFile::save`, `SoundFile::save`), which read back as the same sprites and sounds, and adds, replaces and removes sprites: the first step to importing sprites and sounds in the editor.
 - The editor's Commands tab tries the commands: type the keys held tick by tick, and it shows on which ticks the game would have each command active.

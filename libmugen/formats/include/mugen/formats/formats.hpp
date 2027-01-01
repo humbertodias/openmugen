@@ -10,6 +10,8 @@
 #include <string>
 #include <vector>
 
+#include <mugen/formats/diagnostic.hpp>
+
 namespace om {
 
 using Palette = std::array<uint32_t, 256>;
@@ -134,11 +136,18 @@ struct Animation {
 };
 
 // One [Begin Action n] of an AIR file, from its lines as parseIni gives them. frameLines, when given, gets the index
-// in lines of each frame's own line.
-Animation parseAction(const std::vector<std::string>& lines, std::vector<size_t>* frameLines = nullptr);
+// in lines of each frame's own line; skipped, the index of each line the game skips: an element with fewer than five
+// values, or a box before any Clsn line.
+Animation parseAction(const std::vector<std::string>& lines, std::vector<size_t>* frameLines = nullptr,
+                      std::vector<size_t>* skipped = nullptr);
 std::map<int, Animation> loadAnimations(const std::filesystem::path& path);
 struct Section;
 std::map<int, Animation> animationsOf(const std::vector<Section>& sections);
+// What the game skips or can't find in an AIR file, where it is: lines it skips, actions without elements (left out)
+// or whose number an action before them has (the first is kept), and, given the character's sprites, elements showing
+// a sprite that isn't there (group and number from 0: -1 is no sprite).
+std::vector<Diagnostic> checkAnimations(const std::vector<Section>& sections, const std::filesystem::path& file,
+                                        const SpriteFile* sprites = nullptr);
 
 // An SND's sounds, by group and number: each a WAV file's bytes. Adding, replacing or removing one is a change to
 // waves.

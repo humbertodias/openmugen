@@ -527,6 +527,32 @@ private slots:
         std::filesystem::remove_all(folder);
     }
 
+    void showsAirProblems() {
+        std::filesystem::path folder = std::filesystem::temp_directory_path() / "om_editor_kfm_air_problems";
+        std::filesystem::remove_all(folder);
+        std::filesystem::copy("data/chars/kfm", folder, std::filesystem::copy_options::recursive);
+        // Action 0's first element shows a sprite that isn't there.
+        std::string air = om::readFile(folder / "kfm.air");
+        size_t header = air.find("[Begin Action 0]");
+        size_t element = air.find("\n0,", header) + 1;
+        air.replace(element, 2, "9999,");
+        std::ofstream(folder / "kfm.air", std::ios::binary) << air;
+        om::editor::MainWindow window;
+        QVERIFY(window.openCharacter(QString::fromStdString((folder / "kfm.def").string())));
+        auto* actions = window.findChild<QListWidget*>("actions");
+        auto* elements = window.findChild<QTableWidget*>("elements");
+        const QColor red(0xc0, 0x30, 0x30);
+        window.selectAction(0);
+        QListWidgetItem* item = actions->currentItem();
+        QVERIFY(item->toolTip().contains("sprite 9999,"));
+        QCOMPARE(item->foreground().color(), red);
+        QVERIFY(elements->verticalHeaderItem(0)->toolTip().contains("isn't in the SFF"));
+        QCOMPARE(elements->item(0, 0)->foreground().color(), red);
+        QVERIFY(elements->verticalHeaderItem(1)->toolTip().isEmpty());
+        QVERIFY(actions->item(actions->currentRow() + 1)->toolTip().isEmpty());
+        std::filesystem::remove_all(folder);
+    }
+
     void opensAFolderNamedInAnyScript() {
         // Greek and Japanese are in no Windows ANSI code page of a Western system: the folder opens all the same.
         std::filesystem::path folder = std::filesystem::temp_directory_path() / u8"om_editor_kfm_ελληνικά_テスト";
