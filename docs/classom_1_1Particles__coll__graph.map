@@ -1,0 +1,7 @@
+<map id="om::Particles" name="om::Particles">
+<area shape="rect" id="Node000001" title=" " alt="" coords="51,207,157,234"/>
+<area shape="rect" id="Node000002" title=" " alt="" coords="5,106,203,134"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="106,148,107,207,101,205,102,151"/>
+<area shape="rect" id="Node000003" href="$structom_1_1Particle.html" title=" " alt="" coords="55,5,153,33"/>
+<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="105,46,107,106,101,105,103,51"/>
+</map>

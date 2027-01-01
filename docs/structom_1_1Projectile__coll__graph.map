@@ -1,0 +1,9 @@
+<map id="om::Projectile" name="om::Projectile">
+<area shape="rect" id="Node000001" title=" " alt="" coords="19,345,130,373"/>
+<area shape="rect" id="Node000002" href="$structom_1_1HitDef.html" title=" " alt="" coords="28,245,121,272"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="77,286,77,345,72,344,72,289"/>
+<area shape="rect" id="Node000003" title=" " alt="" coords="31,99,118,127"/>
+<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="76,140,77,244,72,244,73,145"/>
+<area shape="rect" id="Node000004" title=" " alt="" coords="5,5,144,50"/>
+<area shape="poly" id="edge3_Node000003_Node000004" title=" " alt="" coords="75,63,77,99,72,99,74,68"/>
+</map>

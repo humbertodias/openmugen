@@ -1,0 +1,14 @@
+<map id="om::StageDocument" name="om::StageDocument">
+<area shape="rect" id="Node000001" title=" " alt="" coords="5,564,160,591"/>
+<area shape="rect" id="Node000002" href="$classom_1_1IniDocument.html" title=" " alt="" coords="16,463,149,491"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="85,505,85,564,80,562,80,508"/>
+<area shape="rect" id="Node000003" title=" " alt="" coords="39,99,126,127"/>
+<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="85,142,85,463,80,462,80,143"/>
+<area shape="rect" id="Node000006" href="$structom_1_1IniDocument_1_1Line.html" title=" " alt="" coords="110,222,279,250"/>
+<area shape="poly" id="edge6_Node000006_Node000003" title=" " alt="" coords="105,136,185,221,180,223,105,141"/>
+<area shape="rect" id="Node000004" title=" " alt="" coords="13,5,152,50"/>
+<area shape="poly" id="edge3_Node000003_Node000004" title=" " alt="" coords="83,63,85,99,80,99,82,68"/>
+<area shape="rect" id="Node000005" title=" " alt="" coords="99,345,316,390"/>
+<area shape="poly" id="edge4_Node000002_Node000005" title=" " alt="" coords="170,402,100,464,96,460,173,398"/>
+<area shape="poly" id="edge5_Node000005_Node000006" title=" " alt="" coords="198,263,208,345,203,345,196,268"/>
+</map>

@@ -1,0 +1,41 @@
+<map id="libmugen/game/src/mod_info.cpp" name="libmugen/game/src/mod_info.cpp">
+<area shape="rect" id="Node000001" title=" " alt="" coords="304,5,484,50"/>
+<area shape="rect" id="Node000002" href="$mod__info_8hpp.html" title=" " alt="" coords="112,98,313,126"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="344,52,257,94,254,89,348,49"/>
+<area shape="rect" id="Node000007" title=" " alt="" coords="352,174,436,201"/>
+<area shape="poly" id="edge6_Node000001_Node000007" title=" " alt="" coords="396,48,396,159,392,157,392,52"/>
+<area shape="rect" id="Node000008" href="$text_8hpp.html" title=" " alt="" coords="626,98,805,126"/>
+<area shape="poly" id="edge7_Node000001_Node000008" title=" " alt="" coords="479,48,652,93,647,94,479,53"/>
+<area shape="rect" id="Node000003" title=" " alt="" coords="71,174,160,201"/>
+<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="193,128,146,166,143,162,197,125"/>
+<area shape="rect" id="Node000004" title=" " alt="" coords="5,174,47,201"/>
+<area shape="poly" id="edge3_Node000002_Node000004" title=" " alt="" coords="179,129,62,175,60,170,180,124"/>
+<area shape="rect" id="Node000005" title=" " alt="" coords="184,174,242,201"/>
+<area shape="poly" id="edge4_Node000002_Node000005" title=" " alt="" coords="214,124,215,159,210,157,211,128"/>
+<area shape="rect" id="Node000006" title=" " alt="" coords="266,174,328,201"/>
+<area shape="poly" id="edge5_Node000002_Node000006" title=" " alt="" coords="228,124,273,163,268,163,227,129"/>
+<area shape="poly" id="edge11_Node000008_Node000003" title=" " alt="" coords="623,121,423,142,176,176,175,171,423,137,628,119"/>
+<area shape="poly" id="edge16_Node000008_Node000005" title=" " alt="" coords="623,121,458,142,359,157,258,176,256,171,358,152,458,137,628,120"/>
+<area shape="poly" id="edge18_Node000008_Node000006" title=" " alt="" coords="622,125,496,147,343,176,342,171,495,141,628,124"/>
+<area shape="poly" id="edge8_Node000008_Node000007" title=" " alt="" coords="655,127,452,176,451,171,660,126"/>
+<area shape="rect" id="Node000009" title=" " alt="" coords="683,174,748,201"/>
+<area shape="poly" id="edge9_Node000008_Node000009" title=" " alt="" coords="717,124,717,160,713,156,714,128"/>
+<area shape="rect" id="Node000010" title=" " alt="" coords="771,174,836,201"/>
+<area shape="poly" id="edge10_Node000008_Node000010" title=" " alt="" coords="732,124,779,164,774,163,730,129"/>
+<area shape="rect" id="Node000011" title=" " alt="" coords="859,174,932,201"/>
+<area shape="poly" id="edge12_Node000008_Node000011" title=" " alt="" coords="748,124,852,168,847,167,747,129"/>
+<area shape="rect" id="Node000012" title=" " alt="" coords="956,174,1006,201"/>
+<area shape="poly" id="edge13_Node000008_Node000012" title=" " alt="" coords="769,124,943,173,938,173,768,129"/>
+<area shape="rect" id="Node000013" title=" " alt="" coords="1030,174,1104,201"/>
+<area shape="poly" id="edge14_Node000008_Node000013" title=" " alt="" coords="787,124,1017,173,1012,173,786,129"/>
+<area shape="rect" id="Node000014" title=" " alt="" coords="1129,174,1214,201"/>
+<area shape="poly" id="edge15_Node000008_Node000014" title=" " alt="" coords="805,122,947,142,1116,173,1111,173,946,148,805,127"/>
+<area shape="rect" id="Node000015" title=" " alt="" coords="1238,174,1297,201"/>
+<area shape="poly" id="edge17_Node000008_Node000015" title=" " alt="" coords="806,116,994,135,1107,150,1225,173,1220,173,1107,155,994,140,806,122"/>
+<area shape="rect" id="Node000016" href="$integer_8hpp.html" title=" " alt="" coords="460,174,658,201"/>
+<area shape="poly" id="edge19_Node000008_Node000016" title=" " alt="" coords="690,125,602,169,600,164,685,127"/>
+<area shape="rect" id="Node000017" title=" " alt="" coords="483,249,548,277"/>
+<area shape="poly" id="edge20_Node000016_Node000017" title=" " alt="" coords="554,201,532,238,529,234,549,203"/>
+<area shape="rect" id="Node000018" title=" " alt="" coords="572,249,634,277"/>
+<area shape="poly" id="edge21_Node000016_Node000018" title=" " alt="" coords="568,200,590,237,585,235,566,204"/>
+</map>

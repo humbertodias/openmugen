@@ -1,0 +1,12 @@
+<map id="om::SceneView" name="om::SceneView">
+<area shape="rect" id="Node000001" title=" " alt="" coords="14,401,135,429"/>
+<area shape="rect" id="Node000002" title=" " alt="" coords="31,99,118,127"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="77,142,77,401,72,401,72,143"/>
+<area shape="rect" id="Node000005" href="$structom_1_1ScenePlayer.html" title=" " alt="" coords="115,200,245,228"/>
+<area shape="poly" id="edge5_Node000005_Node000002" title=" " alt="" coords="100,135,168,198,163,200,99,140"/>
+<area shape="rect" id="Node000003" title=" " alt="" coords="5,5,144,50"/>
+<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="75,63,77,99,72,99,74,68"/>
+<area shape="rect" id="Node000004" title=" " alt="" coords="90,301,320,328"/>
+<area shape="poly" id="edge3_Node000001_Node000004" title=" " alt="" coords="179,339,93,403,91,398,174,337"/>
+<area shape="poly" id="edge4_Node000004_Node000005" title=" " alt="" coords="188,240,204,301,199,300,186,245"/>
+</map>

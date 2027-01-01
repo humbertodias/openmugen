@@ -1,0 +1,16 @@
+<map id="om::editor::Preview" name="om::editor::Preview">
+<area shape="rect" id="Node000001" title=" " alt="" coords="78,347,226,374"/>
+<area shape="rect" id="Node000002" title=" " alt="" coords="5,238,83,265"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="69,274,141,345,136,347,66,278"/>
+<area shape="rect" id="Node000003" href="$structom_1_1Frame.html" title=" " alt="" coords="106,238,198,265"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="154,279,154,347,150,345,150,282"/>
+<area shape="rect" id="Node000004" title=" " alt="" coords="52,106,226,134"/>
+<area shape="poly" id="edge3_Node000003_Node000004" title=" " alt="" coords="143,147,153,237,148,236,140,151"/>
+<area shape="rect" id="Node000005" href="$structom_1_1Box.html" title=" " alt="" coords="198,5,274,33"/>
+<area shape="poly" id="edge4_Node000004_Node000005" title=" " alt="" coords="211,46,154,107,150,104,214,42"/>
+<area shape="rect" id="Node000007" href="$structom_1_1editor_1_1PreviewBox.html" title=" " alt="" coords="249,106,423,134"/>
+<area shape="poly" id="edge7_Node000007_Node000005" title=" " alt="" coords="260,41,275,55,326,105,320,106,271,59,260,46"/>
+<area shape="rect" id="Node000006" title=" " alt="" coords="242,229,414,274"/>
+<area shape="poly" id="edge5_Node000001_Node000006" title=" " alt="" coords="282,282,175,348,172,344,277,282"/>
+<area shape="poly" id="edge6_Node000006_Node000007" title=" " alt="" coords="336,147,332,230,327,228,333,151"/>
+</map>

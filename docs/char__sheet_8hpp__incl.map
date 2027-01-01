@@ -1,0 +1,9 @@
+<map id="src/app/char_sheet.hpp" name="src/app/char_sheet.hpp">
+<area shape="rect" id="Node000001" title=" " alt="" coords="43,5,215,33"/>
+<area shape="rect" id="Node000002" title=" " alt="" coords="5,81,61,109"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="114,33,64,73,61,69,109,34"/>
+<area shape="rect" id="Node000003" title=" " alt="" coords="84,81,174,109"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="131,32,131,66,127,64,127,36"/>
+<area shape="rect" id="Node000004" title=" " alt="" coords="197,81,256,109"/>
+<area shape="poly" id="edge3_Node000001_Node000004" title=" " alt="" coords="147,31,200,71,195,72,146,36"/>
+</map>

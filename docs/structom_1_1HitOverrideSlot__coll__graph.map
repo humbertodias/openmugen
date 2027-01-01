@@ -1,0 +1,7 @@
+<map id="om::HitOverrideSlot" name="om::HitOverrideSlot">
+<area shape="rect" id="Node000001" title=" " alt="" coords="5,200,156,228"/>
+<area shape="rect" id="Node000002" title=" " alt="" coords="37,99,124,127"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="83,141,83,200,78,199,78,144"/>
+<area shape="rect" id="Node000003" title=" " alt="" coords="11,5,150,50"/>
+<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="81,63,83,99,78,98,80,68"/>
+</map>

@@ -1,0 +1,9 @@
+<map id="libmugen/game/include/mugen/game/controllers.hpp" name="libmugen/game/include/mugen/game/controllers.hpp">
+<area shape="rect" id="Node000001" title=" " alt="" coords="13,5,226,50"/>
+<area shape="rect" id="Node000002" title=" " alt="" coords="5,98,71,126"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="100,49,63,89,60,85,96,52"/>
+<area shape="rect" id="Node000003" title=" " alt="" coords="94,98,144,126"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="121,48,122,83,117,81,118,52"/>
+<area shape="rect" id="Node000004" title=" " alt="" coords="169,98,227,126"/>
+<area shape="poly" id="edge3_Node000001_Node000004" title=" " alt="" coords="141,48,177,86,172,86,139,53"/>
+</map>

@@ -1,0 +1,27 @@
+<map id="om::editor::CommandsPage" name="om::editor::CommandsPage">
+<area shape="rect" id="Node000001" title=" " alt="" coords="68,681,269,709"/>
+<area shape="rect" id="Node000002" title=" " alt="" coords="43,581,121,608"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="105,618,160,680,154,681,102,622"/>
+<area shape="rect" id="Node000003" href="$classom_1_1editor_1_1TextFiles.html" title=" " alt="" coords="91,480,244,508"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="170,522,171,682,166,680,165,525"/>
+<area shape="rect" id="Node000004" title=" " alt="" coords="5,371,79,398"/>
+<area shape="poly" id="edge3_Node000003_Node000004" title=" " alt="" coords="69,406,154,478,149,481,69,412"/>
+<area shape="rect" id="Node000005" title=" " alt="" coords="102,362,275,407"/>
+<area shape="poly" id="edge4_Node000003_Node000005" title=" " alt="" coords="183,420,172,481,167,479,180,425"/>
+<area shape="rect" id="Node000006" href="$structom_1_1editor_1_1TextFiles_1_1File.html" title=" " alt="" coords="119,222,272,267"/>
+<area shape="poly" id="edge5_Node000005_Node000006" title=" " alt="" coords="194,280,192,363,187,361,193,285"/>
+<area shape="rect" id="Node000007" title=" " alt="" coords="270,99,356,127"/>
+<area shape="poly" id="edge6_Node000006_Node000007" title=" " alt="" coords="267,137,249,153,223,188,206,223,201,221,218,185,245,149,270,133"/>
+<area shape="rect" id="Node000010" href="$classom_1_1IniDocument.html" title=" " alt="" coords="269,480,402,508"/>
+<area shape="poly" id="edge10_Node000010_Node000007" title=" " alt="" coords="316,141,337,480,332,479,312,144"/>
+<area shape="rect" id="Node000012" href="$structom_1_1IniDocument_1_1Line.html" title=" " alt="" coords="362,231,530,258"/>
+<area shape="poly" id="edge13_Node000012_Node000007" title=" " alt="" coords="337,135,435,230,430,231,337,140"/>
+<area shape="rect" id="Node000008" title=" " alt="" coords="244,5,382,50"/>
+<area shape="poly" id="edge7_Node000007_Node000008" title=" " alt="" coords="313,63,315,99,310,98,312,68"/>
+<area shape="rect" id="Node000009" href="$classom_1_1CommandsDocument.html" title=" " alt="" coords="237,581,428,608"/>
+<area shape="poly" id="edge8_Node000001_Node000009" title=" " alt="" coords="301,616,192,683,189,678,295,617"/>
+<area shape="poly" id="edge9_Node000009_Node000010" title=" " alt="" coords="336,521,335,581,331,579,333,525"/>
+<area shape="rect" id="Node000011" title=" " alt="" coords="351,362,568,407"/>
+<area shape="poly" id="edge11_Node000010_Node000011" title=" " alt="" coords="425,416,352,481,349,477,421,419"/>
+<area shape="poly" id="edge12_Node000011_Node000012" title=" " alt="" coords="450,271,460,363,455,361,447,276"/>
+</map>

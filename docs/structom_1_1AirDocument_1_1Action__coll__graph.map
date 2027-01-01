@@ -1,0 +1,15 @@
+<map id="om::AirDocument::Action" name="om::AirDocument::Action">
+<area shape="rect" id="Node000001" title=" " alt="" coords="88,531,273,559"/>
+<area shape="rect" id="Node000002" href="$structom_1_1Animation.html" title=" " alt="" coords="42,430,159,458"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="122,467,172,530,167,531,119,472"/>
+<area shape="rect" id="Node000003" title=" " alt="" coords="5,330,196,357"/>
+<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="102,371,103,430,98,429,99,375"/>
+<area shape="rect" id="Node000004" href="$structom_1_1Frame.html" title=" " alt="" coords="55,229,146,257"/>
+<area shape="poly" id="edge3_Node000003_Node000004" title=" " alt="" coords="101,270,103,329,98,329,100,275"/>
+<area shape="rect" id="Node000005" title=" " alt="" coords="13,106,188,134"/>
+<area shape="poly" id="edge4_Node000004_Node000005" title=" " alt="" coords="101,147,103,229,98,228,100,152"/>
+<area shape="rect" id="Node000006" href="$structom_1_1Box.html" title=" " alt="" coords="63,5,138,33"/>
+<area shape="poly" id="edge5_Node000005_Node000006" title=" " alt="" coords="101,46,103,106,98,105,100,51"/>
+<area shape="rect" id="Node000007" title=" " alt="" coords="183,430,341,458"/>
+<area shape="poly" id="edge6_Node000001_Node000007" title=" " alt="" coords="254,471,232,509,204,533,201,528,228,505,249,473"/>
+</map>

@@ -1,0 +1,23 @@
+<map id="om::TestCase" name="om::TestCase">
+<area shape="rect" id="Node000001" title=" " alt="" coords="1337,87,1445,115"/>
+<area shape="rect" id="Node000002" title=" " alt="" coords="193,244,279,272"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="250,229,285,172,310,139,339,106,373,76,410,51,451,34,495,28,1186,28,1238,34,1288,48,1332,67,1368,87,1363,86,1330,72,1286,53,1237,39,1186,33,495,33,452,39,413,55,376,80,343,110,314,142,289,175,254,233"/>
+<area shape="rect" id="Node000004" href="$structom_1_1Section.html" title=" " alt="" coords="1135,191,1234,219"/>
+<area shape="poly" id="edge4_Node000004_Node000002" title=" " alt="" coords="295,261,434,272,600,281,692,285,785,281,877,269,948,254,1111,217,1132,215,1138,214,1112,222,950,260,878,274,785,286,692,290,600,286,434,277,295,266"/>
+<area shape="rect" id="Node000006" title=" " alt="" coords="417,331,576,375"/>
+<area shape="poly" id="edge7_Node000006_Node000002" title=" " alt="" coords="249,284,272,323,286,340,305,353,331,363,360,368,420,370,414,370,359,374,330,368,302,357,283,343,267,326,247,289"/>
+<area shape="rect" id="Node000007" title=" " alt="" coords="600,219,785,247"/>
+<area shape="poly" id="edge9_Node000007_Node000002" title=" " alt="" coords="294,252,601,236,597,240,295,258"/>
+<area shape="rect" id="Node000003" title=" " alt="" coords="5,236,144,281"/>
+<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="159,256,195,257,190,259,160,261"/>
+<area shape="poly" id="edge3_Node000001_Node000004" title=" " alt="" coords="1227,181,1359,116,1364,115,1228,186"/>
+<area shape="rect" id="Node000005" title=" " alt="" coords="809,328,1013,373"/>
+<area shape="poly" id="edge5_Node000004_Node000005" title=" " alt="" coords="1028,356,1071,348,1110,330,1136,306,1156,275,1169,244,1178,221,1182,217,1174,246,1161,277,1141,309,1113,335,1072,353,1029,361"/>
+<area shape="poly" id="edge6_Node000005_Node000006" title=" " alt="" coords="591,350,811,351,806,351,591,355"/>
+<area shape="poly" id="edge8_Node000004_Node000007" title=" " alt="" coords="800,225,1013,213,1138,208,1132,208,1013,218,801,230"/>
+<area shape="rect" id="Node000008" href="$structom_1_1Place.html" title=" " alt="" coords="454,116,539,144"/>
+<area shape="poly" id="edge10_Node000004_Node000008" title=" " alt="" coords="554,122,684,112,846,105,1002,108,1065,116,1112,129,1133,142,1151,158,1177,192,1172,190,1147,161,1130,146,1110,134,1064,121,1001,113,846,110,684,117,556,127"/>
+<area shape="rect" id="Node000009" title=" " alt="" coords="819,151,1003,179"/>
+<area shape="poly" id="edge12_Node000009_Node000008" title=" " alt="" coords="554,138,600,145,713,154,821,162,816,163,713,160,599,150,555,144"/>
+<area shape="poly" id="edge11_Node000004_Node000009" title=" " alt="" coords="1019,178,1137,198,1132,198,1019,183"/>
+</map>

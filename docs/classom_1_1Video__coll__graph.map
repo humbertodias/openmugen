@@ -1,0 +1,9 @@
+<map id="om::Video" name="om::Video">
+<area shape="rect" id="Node000001" title=" " alt="" coords="122,246,210,274"/>
+<area shape="rect" id="Node000002" title=" " alt="" coords="5,106,146,151"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="101,161,160,245,154,246,98,165"/>
+<area shape="rect" id="Node000003" href="$structom_1_1PalFx.html" title=" " alt="" coords="33,5,118,33"/>
+<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="76,46,78,106,73,105,75,51"/>
+<area shape="rect" id="Node000004" title=" " alt="" coords="170,114,344,142"/>
+<area shape="poly" id="edge3_Node000001_Node000004" title=" " alt="" coords="244,154,199,224,179,248,176,243,195,220,239,157"/>
+</map>

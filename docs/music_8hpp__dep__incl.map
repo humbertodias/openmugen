@@ -1,0 +1,17 @@
+<map id="libmugen/music/include/mugen/music/music.hpp" name="libmugen/music/include/mugen/music/music.hpp">
+<area shape="rect" id="Node000001" title=" " alt="" coords="176,5,360,50"/>
+<area shape="rect" id="Node000002" href="$music_8cpp.html" title=" " alt="" coords="104,98,252,143"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="234,63,201,100,197,96,238,59"/>
+<area shape="rect" id="Node000003" href="$audio_8hpp.html" title=" " alt="" coords="276,106,444,134"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="301,58,350,106,344,106,300,63"/>
+<area shape="rect" id="Node000004" href="$app_8hpp.html" title=" " alt="" coords="189,191,345,218"/>
+<area shape="poly" id="edge3_Node000003_Node000004" title=" " alt="" coords="336,143,283,193,280,188,332,146"/>
+<area shape="rect" id="Node000008" href="$audio_8cpp.html" title=" " alt="" coords="369,191,536,218"/>
+<area shape="poly" id="edge7_Node000003_Node000008" title=" " alt="" coords="387,142,441,191,435,190,386,147"/>
+<area shape="rect" id="Node000005" href="$app_8cpp.html" title=" " alt="" coords="5,266,161,294"/>
+<area shape="poly" id="edge4_Node000004_Node000005" title=" " alt="" coords="222,226,117,268,115,263,217,224"/>
+<area shape="rect" id="Node000006" href="$src_2platform_2main_8cpp.html" title=" " alt="" coords="185,266,349,294"/>
+<area shape="poly" id="edge5_Node000004_Node000006" title=" " alt="" coords="269,232,269,267,265,264,265,236"/>
+<area shape="rect" id="Node000007" href="$src_2platform_2main__web_8cpp.html" title=" " alt="" coords="373,266,572,294"/>
+<area shape="poly" id="edge6_Node000004_Node000007" title=" " alt="" coords="319,221,438,266,433,266,318,227"/>
+</map>

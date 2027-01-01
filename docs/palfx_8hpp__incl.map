@@ -1,0 +1,9 @@
+<map id="libmugen/game/include/mugen/game/palfx.hpp" name="libmugen/game/include/mugen/game/palfx.hpp">
+<area shape="rect" id="Node000001" title=" " alt="" coords="57,5,233,50"/>
+<area shape="rect" id="Node000002" title=" " alt="" coords="5,98,90,126"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="122,49,76,90,73,86,117,51"/>
+<area shape="rect" id="Node000003" title=" " alt="" coords="114,98,176,126"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="147,48,147,84,142,81,143,52"/>
+<area shape="rect" id="Node000004" title=" " alt="" coords="200,98,266,126"/>
+<area shape="poly" id="edge3_Node000001_Node000004" title=" " alt="" coords="169,48,210,87,205,87,167,53"/>
+</map>

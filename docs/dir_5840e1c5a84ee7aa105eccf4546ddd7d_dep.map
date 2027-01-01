@@ -1,0 +1,24 @@
+<map id="libmugen" name="libmugen">
+<area shape="rect" id="node2" href="dir_76901652fcc7d415e0b7f3e2375793bd.html" title="document" alt="" coords="26,102,112,130"/>
+<area shape="rect" id="node3" href="dir_8279bd6e08bae032e8e0605b9b323fcf.html" title="formats" alt="" coords="186,178,259,206"/>
+<area shape="poly" id="edge1" href="dir_000004_000008.html" alt="" coords="97,128,184,170,180,172,96,133"/>
+<area shape="rect" id="edge1-headlabel" href="dir_000004_000008.html" title="7" alt="" coords="179,154,187,171"/>
+<area shape="rect" id="node4" href="dir_ef0efcf9bab4f40e6f43d879bbe47542.html" title="game" alt="" coords="248,102,306,130"/>
+<area shape="poly" id="edge2" href="dir_000010_000008.html" alt="" coords="270,129,243,167,240,163,265,132"/>
+<area shape="rect" id="edge2-headlabel" href="dir_000010_000008.html" title="16" alt="" coords="242,160,258,177"/>
+<area shape="rect" id="node5" href="dir_55e6e6b6cc9e9b9e7f0db170fd73c444.html" title="music" alt="" coords="136,102,197,130"/>
+<area shape="poly" id="edge3" href="dir_000026_000008.html" alt="" coords="178,128,206,166,201,166,176,133"/>
+<area shape="rect" id="edge3-headlabel" href="dir_000026_000008.html" title="2" alt="" coords="204,150,212,167"/>
+<area shape="rect" id="node6" href="dir_436f37c584bd969148fea349953a69a7.html" title="screens" alt="" coords="134,27,205,54"/>
+<area shape="poly" id="edge4" href="dir_000029_000008.html" alt="" coords="181,52,198,75,212,101,220,132,224,164,219,161,215,133,207,103,193,78,180,57"/>
+<area shape="rect" id="edge4-headlabel" href="dir_000029_000008.html" title="8" alt="" coords="226,150,234,167"/>
+<area shape="poly" id="edge5" href="dir_000029_000010.html" alt="" coords="189,52,248,93,243,94,188,58"/>
+<area shape="rect" id="edge5-headlabel" href="dir_000029_000010.html" title="1" alt="" coords="244,76,252,93"/>
+<area shape="rect" id="node7" href="dir_91bed0f347bb5f22c0517f84ee4d781d.html" title="testing" alt="" coords="230,27,296,54"/>
+<area shape="poly" id="edge7" href="dir_000041_000008.html" alt="" coords="282,52,300,68,316,87,325,109,321,131,300,156,274,174,271,169,297,152,316,129,320,109,311,90,296,72,281,58"/>
+<area shape="rect" id="edge7-headlabel" href="dir_000041_000008.html" title="1" alt="" coords="275,169,283,186"/>
+<area shape="poly" id="edge6" href="dir_000041_000010.html" alt="" coords="267,53,274,88,269,86,264,57"/>
+<area shape="rect" id="edge6-headlabel" href="dir_000041_000010.html" title="2" alt="" coords="275,74,283,91"/>
+<area shape="rect" id="node8" href="dir_0445551fd9bb2f99e32862de53657d55.html" title="third_party" alt="" coords="320,27,413,54"/>
+<area shape="rect" id="clust1" href="dir_5840e1c5a84ee7aa105eccf4546ddd7d.html" alt="" coords="16,16,424,216"/>
+</map>

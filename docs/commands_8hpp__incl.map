@@ -1,0 +1,23 @@
+<map id="libmugen/document/include/mugen/document/commands.hpp" name="libmugen/document/include/mugen/document/commands.hpp">
+<area shape="rect" id="Node000001" title=" " alt="" coords="181,5,424,50"/>
+<area shape="rect" id="Node000002" title=" " alt="" coords="5,174,75,201"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="253,52,167,100,71,166,68,162,164,96,258,49"/>
+<area shape="rect" id="Node000003" title=" " alt="" coords="99,174,189,201"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="257,49,222,73,191,100,170,130,155,161,151,158,166,127,187,96,219,69,253,52"/>
+<area shape="rect" id="Node000004" title=" " alt="" coords="212,174,286,201"/>
+<area shape="poly" id="edge3_Node000001_Node000004" title=" " alt="" coords="252,49,223,73,201,99,197,115,201,131,224,163,219,162,197,133,192,115,196,97,219,69,248,52"/>
+<area shape="rect" id="Node000005" title=" " alt="" coords="311,174,369,201"/>
+<area shape="poly" id="edge4_Node000001_Node000005" title=" " alt="" coords="356,48,386,69,409,97,413,116,406,135,393,152,376,167,373,162,389,148,402,133,408,116,404,99,382,73,355,53"/>
+<area shape="rect" id="Node000006" title=" " alt="" coords="393,174,490,201"/>
+<area shape="poly" id="edge5_Node000001_Node000006" title=" " alt="" coords="366,48,401,68,429,97,442,127,445,160,441,157,437,128,424,99,397,73,365,53"/>
+<area shape="rect" id="Node000007" title=" " alt="" coords="514,174,576,201"/>
+<area shape="poly" id="edge6_Node000001_Node000007" title=" " alt="" coords="360,48,407,69,452,96,493,128,527,163,522,162,489,132,449,100,404,74,359,53"/>
+<area shape="rect" id="Node000008" href="$ini_8hpp.html" title=" " alt="" coords="211,98,394,126"/>
+<area shape="poly" id="edge7_Node000001_Node000008" title=" " alt="" coords="304,48,305,84,300,81,301,53"/>
+<area shape="poly" id="edge8_Node000008_Node000002" title=" " alt="" coords="256,129,91,175,89,170,255,124"/>
+<area shape="poly" id="edge9_Node000008_Node000003" title=" " alt="" coords="277,126,187,169,185,164,272,127"/>
+<area shape="poly" id="edge10_Node000008_Node000004" title=" " alt="" coords="295,125,269,163,266,159,291,127"/>
+<area shape="poly" id="edge11_Node000008_Node000005" title=" " alt="" coords="311,124,329,161,324,159,308,129"/>
+<area shape="poly" id="edge12_Node000008_Node000006" title=" " alt="" coords="328,124,406,166,401,166,327,129"/>
+<area shape="poly" id="edge13_Node000008_Node000007" title=" " alt="" coords="346,124,502,172,496,173,346,129"/>
+</map>

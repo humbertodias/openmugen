@@ -1,0 +1,22 @@
+<map id="libmugen/game/src/triggers.cpp" name="libmugen/game/src/triggers.cpp">
+<area shape="rect" id="Node000001" title=" " alt="" coords="5,5,233,33"/>
+<area shape="rect" id="Node000002" href="$triggers_8hpp.html" title=" " alt="" coords="24,81,214,109"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="120,31,122,66,116,65,118,36"/>
+<area shape="rect" id="Node000003" title=" " alt="" coords="40,157,81,184"/>
+<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="107,112,82,146,78,143,110,107"/>
+<area shape="rect" id="Node000004" title=" " alt="" coords="90,232,148,260"/>
+<area shape="poly" id="edge3_Node000002_Node000004" title=" " alt="" coords="121,107,122,217,116,216,117,111"/>
+<area shape="rect" id="Node000005" href="$expr_8hpp.html" title=" " alt="" coords="157,157,324,184"/>
+<area shape="poly" id="edge4_Node000002_Node000005" title=" " alt="" coords="141,107,208,147,203,149,141,112"/>
+<area shape="poly" id="edge6_Node000005_Node000004" title=" " alt="" coords="216,186,155,226,152,222,221,183"/>
+<area shape="rect" id="Node000006" title=" " alt="" coords="173,232,249,260"/>
+<area shape="poly" id="edge5_Node000005_Node000006" title=" " alt="" coords="237,183,224,219,220,216,233,187"/>
+<area shape="rect" id="Node000007" title=" " alt="" coords="273,232,336,260"/>
+<area shape="poly" id="edge7_Node000005_Node000007" title=" " alt="" coords="253,182,286,221,280,220,251,187"/>
+<area shape="rect" id="Node000008" href="$integer_8hpp.html" title=" " alt="" coords="360,232,558,260"/>
+<area shape="poly" id="edge8_Node000005_Node000008" title=" " alt="" coords="280,182,408,226,403,228,279,188"/>
+<area shape="rect" id="Node000009" title=" " alt="" coords="382,308,448,336"/>
+<area shape="poly" id="edge9_Node000008_Node000009" title=" " alt="" coords="453,259,432,297,429,292,449,262"/>
+<area shape="rect" id="Node000010" title=" " alt="" coords="472,308,534,336"/>
+<area shape="poly" id="edge10_Node000008_Node000010" title=" " alt="" coords="468,258,490,296,485,294,466,263"/>
+</map>

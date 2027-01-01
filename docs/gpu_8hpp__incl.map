@@ -1,0 +1,15 @@
+<map id="src/platform/gpu.hpp" name="src/platform/gpu.hpp">
+<area shape="rect" id="Node000001" title=" " alt="" coords="204,5,360,33"/>
+<area shape="rect" id="Node000002" title=" " alt="" coords="5,81,101,109"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="242,36,109,78,108,73,241,31"/>
+<area shape="rect" id="Node000003" title=" " alt="" coords="124,81,190,109"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="263,33,193,76,191,71,257,34"/>
+<area shape="rect" id="Node000004" title=" " alt="" coords="213,81,264,109"/>
+<area shape="poly" id="edge3_Node000001_Node000004" title=" " alt="" coords="277,32,256,70,252,66,272,35"/>
+<area shape="rect" id="Node000005" title=" " alt="" coords="288,81,364,109"/>
+<area shape="poly" id="edge4_Node000001_Node000005" title=" " alt="" coords="291,31,313,68,308,67,289,36"/>
+<area shape="rect" id="Node000006" title=" " alt="" coords="389,81,448,109"/>
+<area shape="poly" id="edge5_Node000001_Node000006" title=" " alt="" coords="307,31,383,73,378,73,306,36"/>
+<area shape="rect" id="Node000007" title=" " alt="" coords="471,81,534,109"/>
+<area shape="poly" id="edge6_Node000001_Node000007" title=" " alt="" coords="322,31,459,78,454,79,321,36"/>
+</map>

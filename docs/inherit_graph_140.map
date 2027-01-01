@@ -1,0 +1,11 @@
+<map id="Graphical Class Hierarchy" name="Graphical Class Hierarchy">
+<area shape="rect" id="Node000000" title=" " alt="" coords="5,84,138,112"/>
+<area shape="rect" id="Node000001" href="$classom_1_1editor_1_1CallEdit.html" title=" " alt="" coords="192,5,338,33"/>
+<area shape="poly" id="edge5_Node000000_Node000001" title=" " alt="" coords="114,75,185,43,221,32,216,35,187,48,117,79"/>
+<area shape="rect" id="Node000002" href="$classom_1_1editor_1_1FileEdit.html" title=" " alt="" coords="193,57,337,85"/>
+<area shape="poly" id="edge6_Node000000_Node000002" title=" " alt="" coords="152,84,195,80,190,82,154,89"/>
+<area shape="rect" id="Node000003" href="$classom_1_1editor_1_1StageEdit.html" title=" " alt="" coords="186,109,344,137"/>
+<area shape="poly" id="edge7_Node000000_Node000003" title=" " alt="" coords="153,106,188,112,183,113,153,111"/>
+<area shape="rect" id="Node000004" href="$classom_1_1editor_1_1TextEdit.html" title=" " alt="" coords="191,161,339,189"/>
+<area shape="poly" id="edge8_Node000000_Node000004" title=" " alt="" coords="117,116,187,146,222,161,217,161,185,151,116,121"/>
+</map>

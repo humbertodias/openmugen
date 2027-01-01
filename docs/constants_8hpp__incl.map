@@ -1,0 +1,21 @@
+<map id="libmugen/document/include/mugen/document/constants.hpp" name="libmugen/document/include/mugen/document/constants.hpp">
+<area shape="rect" id="Node000001" title=" " alt="" coords="90,5,324,50"/>
+<area shape="rect" id="Node000002" title=" " alt="" coords="5,174,75,201"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="186,52,67,165,63,161,182,49"/>
+<area shape="rect" id="Node000003" title=" " alt="" coords="99,174,157,201"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="199,50,143,161,139,158,193,51"/>
+<area shape="rect" id="Node000004" title=" " alt="" coords="181,174,278,201"/>
+<area shape="poly" id="edge3_Node000001_Node000004" title=" " alt="" coords="212,48,228,159,223,157,208,52"/>
+<area shape="rect" id="Node000005" title=" " alt="" coords="513,174,575,201"/>
+<area shape="poly" id="edge4_Node000001_Node000005" title=" " alt="" coords="313,48,378,68,441,96,487,127,525,164,520,162,484,131,439,100,376,73,313,53"/>
+<area shape="rect" id="Node000006" href="$ini_8hpp.html" title=" " alt="" coords="244,98,428,126"/>
+<area shape="poly" id="edge5_Node000001_Node000006" title=" " alt="" coords="241,48,305,89,300,90,241,53"/>
+<area shape="poly" id="edge6_Node000006_Node000002" title=" " alt="" coords="281,129,90,176,89,170,280,124"/>
+<area shape="poly" id="edge9_Node000006_Node000003" title=" " alt="" coords="301,126,172,173,171,168,296,126"/>
+<area shape="poly" id="edge10_Node000006_Node000004" title=" " alt="" coords="319,125,262,167,259,162,314,127"/>
+<area shape="poly" id="edge11_Node000006_Node000005" title=" " alt="" coords="374,124,501,170,496,170,373,129"/>
+<area shape="rect" id="Node000007" title=" " alt="" coords="302,174,391,201"/>
+<area shape="poly" id="edge7_Node000006_Node000007" title=" " alt="" coords="340,124,345,160,340,157,336,128"/>
+<area shape="rect" id="Node000008" title=" " alt="" coords="415,174,489,201"/>
+<area shape="poly" id="edge8_Node000006_Node000008" title=" " alt="" coords="357,124,421,165,416,165,356,129"/>
+</map>

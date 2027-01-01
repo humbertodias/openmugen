@@ -1,0 +1,53 @@
+<map id="libmugen/formats/include/mugen/formats/font.hpp" name="libmugen/formats/include/mugen/formats/font.hpp">
+<area shape="rect" id="Node000001" title=" " alt="" coords="330,5,518,50"/>
+<area shape="rect" id="Node000002" title=" " alt="" coords="1070,325,1159,353"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="485,48,630,101,798,171,956,249,1081,317,1076,317,954,253,796,176,628,106,485,53"/>
+<area shape="rect" id="Node000003" title=" " alt="" coords="1183,325,1233,353"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="509,48,667,95,815,153,959,215,1172,318,1166,318,956,219,813,157,666,101,509,53"/>
+<area shape="rect" id="Node000004" title=" " alt="" coords="146,174,222,201"/>
+<area shape="poly" id="edge3_Node000001_Node000004" title=" " alt="" coords="385,52,311,100,215,166,212,162,308,96,389,49"/>
+<area shape="rect" id="Node000005" title=" " alt="" coords="5,325,64,353"/>
+<area shape="poly" id="edge4_Node000001_Node000005" title=" " alt="" coords="350,52,301,73,243,100,186,134,135,176,106,209,82,245,48,312,43,309,77,243,102,206,131,172,183,130,241,95,299,68,354,49"/>
+<area shape="rect" id="Node000006" href="$formats_8hpp.html" title=" " alt="" coords="322,98,526,126"/>
+<area shape="poly" id="edge5_Node000001_Node000006" title=" " alt="" coords="425,48,426,83,421,81,423,53"/>
+<area shape="poly" id="edge8_Node000006_Node000002" title=" " alt="" coords="526,121,636,140,694,154,750,171,806,196,848,221,888,247,942,275,1059,320,1054,320,940,279,885,251,845,225,804,200,748,176,692,159,635,145,527,127"/>
+<area shape="poly" id="edge9_Node000006_Node000003" title=" " alt="" coords="526,121,657,140,798,171,905,205,1010,245,1171,319,1166,318,1008,250,904,210,796,176,656,145,527,126"/>
+<area shape="poly" id="edge10_Node000006_Node000004" title=" " alt="" coords="379,128,238,172,236,168,383,124"/>
+<area shape="poly" id="edge11_Node000006_Node000005" title=" " alt="" coords="412,125,369,164,315,204,252,240,188,273,79,322,77,317,186,268,250,235,312,199,366,160,407,128"/>
+<area shape="rect" id="Node000007" title=" " alt="" coords="246,174,301,201"/>
+<area shape="poly" id="edge6_Node000006_Node000007" title=" " alt="" coords="395,128,315,169,312,164,399,125"/>
+<area shape="rect" id="Node000008" title=" " alt="" coords="427,174,492,201"/>
+<area shape="poly" id="edge7_Node000006_Node000008" title=" " alt="" coords="431,124,449,160,444,159,429,129"/>
+<area shape="rect" id="Node000009" title=" " alt="" coords="87,325,150,353"/>
+<area shape="poly" id="edge12_Node000006_Node000009" title=" " alt="" coords="424,124,420,158,409,199,389,242,375,262,359,279,336,296,313,308,270,317,223,320,165,327,164,322,223,314,270,312,312,303,333,292,355,275,371,258,384,239,404,197,415,156,421,128"/>
+<area shape="rect" id="Node000010" href="$diagnostic_8hpp.html" title=" " alt="" coords="516,174,737,201"/>
+<area shape="poly" id="edge13_Node000006_Node000010" title=" " alt="" coords="460,124,579,167,573,169,460,129"/>
+<area shape="poly" id="edge14_Node000010_Node000002" title=" " alt="" coords="644,199,699,238,734,258,771,275,847,297,909,306,973,311,1057,325,1052,325,973,316,908,311,846,302,770,279,732,263,696,242,643,205"/>
+<area shape="poly" id="edge15_Node000010_Node000005" title=" " alt="" coords="590,203,489,241,358,280,281,296,220,304,158,312,80,327,78,322,157,307,219,299,281,290,357,274,487,236,595,201"/>
+<area shape="rect" id="Node000011" href="$text_8hpp.html" title=" " alt="" coords="506,249,686,277"/>
+<area shape="poly" id="edge16_Node000010_Node000011" title=" " alt="" coords="623,200,609,237,605,233,619,204"/>
+<area shape="poly" id="edge20_Node000011_Node000002" title=" " alt="" coords="686,271,853,292,1057,325,1052,325,853,297,686,277"/>
+<area shape="poly" id="edge22_Node000011_Node000003" title=" " alt="" coords="686,265,903,281,1034,298,1170,325,1165,324,1033,303,902,286,686,270"/>
+<area shape="poly" id="edge25_Node000011_Node000005" title=" " alt="" coords="503,275,285,299,80,327,78,322,284,294,508,272"/>
+<area shape="poly" id="edge27_Node000011_Node000009" title=" " alt="" coords="503,274,351,296,166,327,164,322,350,290,508,273"/>
+<area shape="rect" id="Node000012" title=" " alt="" coords="872,325,957,353"/>
+<area shape="poly" id="edge17_Node000011_Node000012" title=" " alt="" coords="653,275,860,324,855,325,653,280"/>
+<area shape="rect" id="Node000013" title=" " alt="" coords="981,325,1045,353"/>
+<area shape="poly" id="edge18_Node000011_Node000013" title=" " alt="" coords="686,273,815,293,969,325,963,325,814,298,686,279"/>
+<area shape="rect" id="Node000014" title=" " alt="" coords="174,325,239,353"/>
+<area shape="poly" id="edge19_Node000011_Node000014" title=" " alt="" coords="503,278,390,300,255,327,253,322,389,294,508,277"/>
+<area shape="rect" id="Node000015" title=" " alt="" coords="262,325,335,353"/>
+<area shape="poly" id="edge21_Node000011_Node000015" title=" " alt="" coords="538,278,350,327,349,322,543,277"/>
+<area shape="rect" id="Node000016" title=" " alt="" coords="359,325,433,353"/>
+<area shape="poly" id="edge23_Node000011_Node000016" title=" " alt="" coords="563,277,446,322,445,317,558,278"/>
+<area shape="rect" id="Node000017" title=" " alt="" coords="457,325,542,353"/>
+<area shape="poly" id="edge24_Node000011_Node000017" title=" " alt="" coords="581,277,530,318,528,313,576,279"/>
+<area shape="rect" id="Node000018" title=" " alt="" coords="566,325,626,353"/>
+<area shape="poly" id="edge26_Node000011_Node000018" title=" " alt="" coords="598,276,598,311,594,308,594,280"/>
+<area shape="rect" id="Node000019" href="$integer_8hpp.html" title=" " alt="" coords="650,325,848,353"/>
+<area shape="poly" id="edge28_Node000011_Node000019" title=" " alt="" coords="624,275,711,318,706,318,623,280"/>
+<area shape="rect" id="Node000020" title=" " alt="" coords="672,401,738,428"/>
+<area shape="poly" id="edge29_Node000019_Node000020" title=" " alt="" coords="744,352,722,389,719,385,739,355"/>
+<area shape="rect" id="Node000021" title=" " alt="" coords="762,401,824,428"/>
+<area shape="poly" id="edge30_Node000019_Node000021" title=" " alt="" coords="758,351,780,388,775,386,756,356"/>
+</map>

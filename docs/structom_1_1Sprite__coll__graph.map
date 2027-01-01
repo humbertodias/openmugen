@@ -1,0 +1,11 @@
+<map id="om::Sprite" name="om::Sprite">
+<area shape="rect" id="Node000001" title=" " alt="" coords="248,224,336,251"/>
+<area shape="rect" id="Node000002" title=" " alt="" coords="5,123,171,151"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="129,155,267,222,263,225,128,160"/>
+<area shape="rect" id="Node000003" title=" " alt="" coords="195,123,389,151"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="294,165,294,224,290,222,290,168"/>
+<area shape="rect" id="Node000004" title=" " alt="" coords="222,5,362,50"/>
+<area shape="poly" id="edge3_Node000003_Node000004" title=" " alt="" coords="294,63,294,124,290,122,290,68"/>
+<area shape="rect" id="Node000005" title=" " alt="" coords="413,123,587,151"/>
+<area shape="poly" id="edge4_Node000001_Node000005" title=" " alt="" coords="461,157,321,226,319,221,456,158"/>
+</map>

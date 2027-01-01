@@ -1,0 +1,35 @@
+var classom_1_1editor_1_1CommandsPage =
+[
+    [ "Column", "classom_1_1editor_1_1CommandsPage.html#a719c11688805ac5fea8f0984d1c5ac26", [
+      [ "Name", "classom_1_1editor_1_1CommandsPage.html#a719c11688805ac5fea8f0984d1c5ac26aee239e3f95b0de25b21918ae6c5ae8dd", null ],
+      [ "Keys", "classom_1_1editor_1_1CommandsPage.html#a719c11688805ac5fea8f0984d1c5ac26a7e78ac416bb81cdedd3a1bbc33e4cb2d", null ],
+      [ "Time", "classom_1_1editor_1_1CommandsPage.html#a719c11688805ac5fea8f0984d1c5ac26af45de93bdce2ecd1746a2cf508a8391d", null ],
+      [ "Buffer", "classom_1_1editor_1_1CommandsPage.html#a719c11688805ac5fea8f0984d1c5ac26aa70711c7cf1fc8b7e70bccf81ade84a0", null ],
+      [ "ReadAs", "classom_1_1editor_1_1CommandsPage.html#a719c11688805ac5fea8f0984d1c5ac26afc672cebd05280fe92ff07095c41a86c", null ],
+      [ "Active", "classom_1_1editor_1_1CommandsPage.html#a719c11688805ac5fea8f0984d1c5ac26a0ccb4bf8bfef8c7bb82e037e0872f7fd", null ]
+    ] ],
+    [ "CommandsPage", "classom_1_1editor_1_1CommandsPage.html#ad3e69f90812911e85e1664434f9b0273", null ],
+    [ "addCommand", "classom_1_1editor_1_1CommandsPage.html#a43270c281b22f0df328374e8cd66595f", null ],
+    [ "changed", "classom_1_1editor_1_1CommandsPage.html#a2ab21f50524e28288ecc9aba66482f88", null ],
+    [ "edit", "classom_1_1editor_1_1CommandsPage.html#a10b14a29c82860c8b194f09409e4f37b", null ],
+    [ "editCell", "classom_1_1editor_1_1CommandsPage.html#a624ff10811f59989dbd4638f52f6ed13", null ],
+    [ "editDefault", "classom_1_1editor_1_1CommandsPage.html#a8f553717718a9803f70c0782ee58381e", null ],
+    [ "edited", "classom_1_1editor_1_1CommandsPage.html#a0cc042a1c89b56aa32af763fe38868f6", null ],
+    [ "fill", "classom_1_1editor_1_1CommandsPage.html#ae3fa2966c267771e1693f20dd5c53744", null ],
+    [ "message", "classom_1_1editor_1_1CommandsPage.html#a2befa36d5e18149707d2b60d1d338553", null ],
+    [ "open", "classom_1_1editor_1_1CommandsPage.html#a3700bb19fa9a4058ddfa293bf916d1f3", null ],
+    [ "removeCommand", "classom_1_1editor_1_1CommandsPage.html#af31437835058610d77e5bc96681348f3", null ],
+    [ "selectCommand", "classom_1_1editor_1_1CommandsPage.html#aed8b2988eb651cb64083422745726d13", null ],
+    [ "tryCommands", "classom_1_1editor_1_1CommandsPage.html#a44ccd902709359ade2d519b86719f0a4", null ],
+    [ "defaultBuffer_", "classom_1_1editor_1_1CommandsPage.html#a3d3d6226d4fee2bdd51598ad53afc828", null ],
+    [ "defaultTime_", "classom_1_1editor_1_1CommandsPage.html#a9b03aad754d7b506a17ffa9c0bb4e40b", null ],
+    [ "doc_", "classom_1_1editor_1_1CommandsPage.html#afa32ba6a70be6da030d7a9634c1849cf", null ],
+    [ "file_", "classom_1_1editor_1_1CommandsPage.html#af94dac872a18f76459b6737f33da467b", null ],
+    [ "files_", "classom_1_1editor_1_1CommandsPage.html#a405b1b8be5748c6e7c6493275175342d", null ],
+    [ "filling_", "classom_1_1editor_1_1CommandsPage.html#ac02395952c2a155fceb0527670d7aa71", null ],
+    [ "note_", "classom_1_1editor_1_1CommandsPage.html#ac482e1c2f1e49501ca615c6737784909", null ],
+    [ "table_", "classom_1_1editor_1_1CommandsPage.html#aea09e8e6b8ba032352e4e515f6becd22", null ],
+    [ "tryKeys_", "classom_1_1editor_1_1CommandsPage.html#a03e2c182b962028d2ff4cf79fc1c04c6", null ],
+    [ "tryNote_", "classom_1_1editor_1_1CommandsPage.html#ab9b7539c02d91b2339b5d5b87a65128b", null ],
+    [ "undo_", "classom_1_1editor_1_1CommandsPage.html#ae917fc7eace9af9241377b732896ace9", null ]
+];

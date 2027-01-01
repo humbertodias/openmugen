@@ -1,0 +1,28 @@
+var searchData=
+[
+  ['id_0',['id',['../structom_1_1Explod.html#a3ba037728b068642f0e5de687c1eed39',1,'om::Explod::id'],['../structom_1_1Projectile.html#a5fe7f9cb0094feaaad88f8e4e316cb27',1,'om::Projectile::id'],['../structom_1_1HelperSpawn.html#a2d971186e8934e83afe7a7622b964d58',1,'om::HelperSpawn::id']]],
+  ['ignorehitpause_1',['ignoreHitPause',['../structom_1_1Controller.html#aa3519feff191f32373ecb5c39da13c39',1,'om::Controller']]],
+  ['image_2',['image',['../structom_1_1Model_1_1Material.html#acd1d4f1b7bc9ed8fc4023c57a0ad5d4d',1,'om::Model::Material']]],
+  ['images_3',['images',['../structom_1_1Model.html#a2f12dca3ed11d928e55d3b7982884742',1,'om::Model']]],
+  ['images_5f_4',['images_',['../classom_1_1editor_1_1MainWindow.html#adea3fa978228eee196791faba2e301aa',1,'om::editor::MainWindow::images_'],['../classom_1_1editor_1_1StageView.html#af5db653139c7171f3bf36a79c0c46e2a',1,'om::editor::StageView::images_']]],
+  ['index_5',['index',['../structom_1_1VarChange.html#a0a4c5afe16f1e9cf7f07e73cb9356b7a',1,'om::VarChange']]],
+  ['index_5f_6',['index_',['../classom_1_1SpriteFile.html#aac97e2d0b576082d21cd950e7de9c8f7',1,'om::SpriteFile::index_'],['../classom_1_1TestPlayer.html#a86a6a9e49cd490d477bdf58190d9ba16',1,'om::TestPlayer::index_']]],
+  ['indexed_7',['indexed',['../structom_1_1PngImage.html#a710ff613268df450bf62479cb1e4ca0f',1,'om::PngImage']]],
+  ['indices_8',['indices',['../structom_1_1PngImage.html#a7770b4b9662261f830c87390c0dd09be',1,'om::PngImage::indices'],['../structom_1_1Gpu_1_1Loaded.html#a35687930a35955d6925fde457a40be80',1,'om::Gpu::Loaded::indices'],['../structom_1_1Model.html#ab019d4fe938f1323795da9f2f8c36b77',1,'om::Model::indices']]],
+  ['info_5f_9',['info_',['../classom_1_1editor_1_1SpritesPage.html#a8a17802516768fb4dd75051f59eab697',1,'om::editor::SpritesPage']]],
+  ['infokeys_10',['infoKeys',['../namespaceom_1_1editor_1_1anonymous__namespace_02main__window_8cpp_03.html#a52f9e56cd6a81bf070ff6cb1b91618b4',1,'om::editor::anonymous_namespace{main_window.cpp}']]],
+  ['ini_5f_11',['ini_',['../classom_1_1AirDocument.html#a9b43d75d0a7e29da2ae2d030172777fb',1,'om::AirDocument::ini_'],['../classom_1_1CommandsDocument.html#ac7b7ac723f3cf63537cf04bd16be1dde',1,'om::CommandsDocument::ini_'],['../classom_1_1StageDocument.html#a6b744d95cad0e3eaae7c2a483f0b7d3c',1,'om::StageDocument::ini_'],['../classom_1_1StatesDocument.html#a2dde27c31378bf211b6ee6631dbcbd3a',1,'om::StatesDocument::ini_']]],
+  ['input_12',['input',['../classom_1_1Fighter.html#a9fa8a4af10522ef3e416536bf41d0b14',1,'om::Fighter']]],
+  ['inspect_13',['inspect',['../structom_1_1Settings.html#a0ade891ad2125f7b11b18137b5793dab',1,'om::Settings']]],
+  ['inspection_14',['inspection',['../classom_1_1Fighter.html#a926c056d1d23355087dbaa385de3227e',1,'om::Fighter']]],
+  ['inspectlog_5f_15',['inspectLog_',['../classom_1_1Game.html#aa4b6ad86cc57c302b2b6cfa054b3deb9',1,'om::Game']]],
+  ['inspector_16',['inspector',['../classom_1_1Match.html#ae28e9b4369fbb835c24d1bd4fdd9ac8a',1,'om::Match']]],
+  ['instructionlimit_17',['instructionLimit',['../namespaceom_1_1anonymous__namespace_02lua__script_8cpp_03.html#a0e075cd915d182ac7c2f46f621898fd7',1,'om::anonymous_namespace{lua_script.cpp}']]],
+  ['integer_18',['integer',['../structom_1_1Value.html#a5fce83dc78380bf0cd6f304572bcb7cc',1,'om::Value']]],
+  ['intro_19',['intro',['../structom_1_1Character.html#a8ba1cb38b7e5f909fd20c72522066342',1,'om::Character']]],
+  ['intro_5f_20',['intro_',['../classom_1_1Rounds.html#ab626330c70dc0c31c6aa4fec6f286386',1,'om::Rounds']]],
+  ['invert_21',['invert',['../structom_1_1AfterImage.html#aa90d911d43b78292642865876975eb49',1,'om::AfterImage::invert'],['../structom_1_1PalFx.html#a6074d2540ff14732dee7f686ead9d328',1,'om::PalFx::invert']]],
+  ['isdefault_22',['isDefault',['../structom_1_1AirDocument_1_1BoxBlock.html#a09c79f2d43a4b71484d7542944b6ae05',1,'om::AirDocument::BoxBlock::isDefault'],['../structom_1_1editor_1_1PreviewBox.html#a585a9f646d54773f95013144c02b170f',1,'om::editor::PreviewBox::isDefault']]],
+  ['items_23',['items',['../namespaceom_1_1anonymous__namespace_02menu_8cpp_03.html#af786c1b34664505d371db39b7d595f6d',1,'om::anonymous_namespace{menu.cpp}']]],
+  ['items_5f_24',['items_',['../classom_1_1anonymous__namespace_02gpu_8cpp_03_1_1Upload.html#adf36c8898a796523bfd1e808d62ece0a',1,'om::anonymous_namespace{gpu.cpp}::Upload']]]
+];

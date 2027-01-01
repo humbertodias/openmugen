@@ -1,0 +1,9 @@
+<map id="editor/src/sprites_page.hpp" name="editor/src/sprites_page.hpp">
+<area shape="rect" id="Node000001" title=" " alt="" coords="232,5,362,50"/>
+<area shape="rect" id="Node000002" href="$main__window_8cpp.html" title=" " alt="" coords="5,106,208,134"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="240,57,135,108,133,104,235,57"/>
+<area shape="rect" id="Node000003" href="$sprites__page_8cpp.html" title=" " alt="" coords="232,98,362,143"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="299,64,299,99,295,96,295,68"/>
+<area shape="rect" id="Node000004" href="$stage__window_8cpp.html" title=" " alt="" coords="386,106,592,134"/>
+<area shape="poly" id="edge3_Node000001_Node000004" title=" " alt="" coords="357,54,464,106,459,106,356,59"/>
+</map>

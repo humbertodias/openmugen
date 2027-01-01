@@ -1,0 +1,11 @@
+<map id="src/platform/model.hpp" name="src/platform/model.hpp">
+<area shape="rect" id="Node000001" title=" " alt="" coords="101,5,274,33"/>
+<area shape="rect" id="Node000002" title=" " alt="" coords="5,81,71,109"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="162,36,79,76,77,71,159,31"/>
+<area shape="rect" id="Node000003" title=" " alt="" coords="95,81,184,109"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="181,32,158,70,154,66,176,35"/>
+<area shape="rect" id="Node000004" title=" " alt="" coords="208,81,266,109"/>
+<area shape="poly" id="edge3_Node000001_Node000004" title=" " alt="" coords="197,31,222,69,217,67,195,36"/>
+<area shape="rect" id="Node000005" title=" " alt="" coords="290,81,352,109"/>
+<area shape="poly" id="edge4_Node000001_Node000005" title=" " alt="" coords="212,31,287,73,282,74,210,36"/>
+</map>

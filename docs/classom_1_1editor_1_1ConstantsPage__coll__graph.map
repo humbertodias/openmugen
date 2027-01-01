@@ -1,0 +1,22 @@
+<map id="om::editor::ConstantsPage" name="om::editor::ConstantsPage">
+<area shape="rect" id="Node000001" title=" " alt="" coords="92,578,285,606"/>
+<area shape="rect" id="Node000002" title=" " alt="" coords="10,477,87,505"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="80,512,172,576,168,579,78,517"/>
+<area shape="rect" id="Node000003" href="$classom_1_1editor_1_1TextFiles.html" title=" " alt="" coords="112,477,265,505"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="191,519,191,579,186,576,187,522"/>
+<area shape="rect" id="Node000004" title=" " alt="" coords="5,348,79,376"/>
+<area shape="poly" id="edge3_Node000003_Node000004" title=" " alt="" coords="69,384,176,475,171,478,68,389"/>
+<area shape="rect" id="Node000005" title=" " alt="" coords="102,340,275,385"/>
+<area shape="poly" id="edge4_Node000003_Node000005" title=" " alt="" coords="190,398,191,478,186,476,187,402"/>
+<area shape="rect" id="Node000006" href="$structom_1_1editor_1_1TextFiles_1_1File.html" title=" " alt="" coords="68,222,221,267"/>
+<area shape="poly" id="edge5_Node000005_Node000006" title=" " alt="" coords="159,279,183,339,178,340,158,284"/>
+<area shape="rect" id="Node000007" title=" " alt="" coords="208,99,294,127"/>
+<area shape="poly" id="edge6_Node000006_Node000007" title=" " alt="" coords="230,141,164,224,160,221,233,136"/>
+<area shape="rect" id="Node000010" href="$structom_1_1editor_1_1ConstantsPage_1_1Row.html" title=" " alt="" coords="245,231,474,258"/>
+<area shape="poly" id="edge10_Node000010_Node000007" title=" " alt="" coords="272,136,351,230,346,231,271,142"/>
+<area shape="rect" id="Node000008" title=" " alt="" coords="182,5,320,50"/>
+<area shape="poly" id="edge7_Node000007_Node000008" title=" " alt="" coords="252,63,254,99,249,98,251,68"/>
+<area shape="rect" id="Node000009" title=" " alt="" coords="247,409,424,453"/>
+<area shape="poly" id="edge8_Node000001_Node000009" title=" " alt="" coords="314,465,280,511,238,556,209,580,206,575,235,552,276,508,309,468"/>
+<area shape="poly" id="edge9_Node000009_Node000010" title=" " alt="" coords="358,272,341,409,336,407,354,276"/>
+</map>

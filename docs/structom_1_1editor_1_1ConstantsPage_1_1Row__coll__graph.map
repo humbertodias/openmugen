@@ -1,0 +1,7 @@
+<map id="om::editor::ConstantsPage::Row" name="om::editor::ConstantsPage::Row">
+<area shape="rect" id="Node000001" title=" " alt="" coords="5,222,234,250"/>
+<area shape="rect" id="Node000002" title=" " alt="" coords="76,99,163,127"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="122,141,122,222,117,221,117,144"/>
+<area shape="rect" id="Node000003" title=" " alt="" coords="50,5,189,50"/>
+<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="121,63,122,99,117,98,118,68"/>
+</map>

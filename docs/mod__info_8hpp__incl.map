@@ -1,0 +1,11 @@
+<map id="libmugen/game/include/mugen/game/mod_info.hpp" name="libmugen/game/include/mugen/game/mod_info.hpp">
+<area shape="rect" id="Node000001" title=" " alt="" coords="73,5,278,50"/>
+<area shape="rect" id="Node000002" title=" " alt="" coords="5,98,95,126"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="145,50,84,92,81,87,140,51"/>
+<area shape="rect" id="Node000003" title=" " alt="" coords="119,98,160,126"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="168,49,153,85,149,82,164,52"/>
+<area shape="rect" id="Node000004" title=" " alt="" coords="184,98,242,126"/>
+<area shape="poly" id="edge3_Node000001_Node000004" title=" " alt="" coords="187,48,203,84,198,83,184,53"/>
+<area shape="rect" id="Node000005" title=" " alt="" coords="266,98,328,126"/>
+<area shape="poly" id="edge4_Node000001_Node000005" title=" " alt="" coords="208,48,267,89,262,89,206,53"/>
+</map>

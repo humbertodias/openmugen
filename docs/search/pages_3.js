@@ -1,0 +1,25 @@
+var searchData=
+[
+  ['c_2020_20engine_20thevixcho_20humberto_20dias_0',['2026, C++20 engine (TheVixcho, Humberto Dias)',['../md_CHANGELOG.html#autotoc_md2026-c20-engine-thevixcho-humberto-dias',1,'']]],
+  ['c_20version_1',['&lt;a href=&quot;https://github.com/TheVixcho&quot;&gt;TheVixcho&lt;/a&gt;: creator of the modern C++ version',['../md_CREDITS.html#thevixchohttpsgithubcomthevixcho-creator-of-the-modern-c-version',1,'']]],
+  ['changelog_2',['Changelog',['../md_CHANGELOG.html',1,'']]],
+  ['character_20editor_3',['Character editor',['../md_docs_2editor.html',1,'']]],
+  ['character_20scripts_4',['Character scripts',['../dir_e3b5f5d0a6f088e123c7ae2a18771e32.html#character-scripts',1,'']]],
+  ['character_20tab_5',['The Character tab',['../md_docs_2editor.html#the-character-tab',1,'']]],
+  ['characters_6',['Sourcy characters',['../md_docs_2lua.html#sourcy-characters',1,'']]],
+  ['cmake_20package_7',['libmugen as a CMake package',['../md_docs_2building.html#libmugen-as-a-cmake-package',1,'']]],
+  ['code_8',['Third-party code',['../dir_0445551fd9bb2f99e32862de53657d55.html#third-party-code',1,'']]],
+  ['code_20documentation_9',['Code documentation',['../md_docs_2building.html#code-documentation',1,'']]],
+  ['commands_10',['Trying commands',['../md_docs_2editor.html#trying-commands',1,'']]],
+  ['commands_20hit_20pause_20and_20more_11',['Commands, hit pause and more',['../md_docs_2lua.html#commands-hit-pause-and-more',1,'']]],
+  ['commands_20tab_12',['The Commands tab',['../md_docs_2editor.html#the-commands-tab',1,'']]],
+  ['community_13',['💬 Community',['../index.html#autotoc_md-community',1,'']]],
+  ['constants_20tab_14',['The Constants tab',['../md_docs_2editor.html#the-constants-tab',1,'']]],
+  ['content_15',['Third-party content',['../md_CREDITS.html#third-party-content',1,'']]],
+  ['contributing_16',['Contributing',['../md_CONTRIBUTING.html',1,'']]],
+  ['controls_17',['Controls',['../md_docs_2playing.html#controls',1,'']]],
+  ['creator_20of_20the_20modern_20c_20version_18',['&lt;a href=&quot;https://github.com/TheVixcho&quot;&gt;TheVixcho&lt;/a&gt;: creator of the modern C++ version',['../md_CREDITS.html#thevixchohttpsgithubcomthevixcho-creator-of-the-modern-c-version',1,'']]],
+  ['creator_20of_20the_20project_19',['Sahin Vardar: creator of the project',['../md_CREDITS.html#sahin-vardar-creator-of-the-project',1,'']]],
+  ['credits_20',['Credits',['../md_CREDITS.html',1,'Credits'],['../md_docs_2lua.html#credits',1,'Credits']]],
+  ['credits_21',['credits',['../md_audio_2CREDITS.html',1,'Audio credits'],['../md_fonts_2CREDITS.html',1,'Font credits'],['../md_data_2sound_2CREDITS.html',1,'Music credits']]]
+];

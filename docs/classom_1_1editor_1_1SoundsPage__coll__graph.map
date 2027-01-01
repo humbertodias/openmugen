@@ -1,0 +1,16 @@
+<map id="om::editor::SoundsPage" name="om::editor::SoundsPage">
+<area shape="rect" id="Node000001" title=" " alt="" coords="44,344,218,372"/>
+<area shape="rect" id="Node000002" title=" " alt="" coords="5,243,83,271"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="67,280,122,342,117,344,64,285"/>
+<area shape="rect" id="Node000003" href="$structom_1_1SoundFile.html" title=" " alt="" coords="201,243,314,271"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="231,280,149,346,146,341,226,281"/>
+<area shape="rect" id="Node000004" title=" " alt="" coords="172,106,342,168"/>
+<area shape="poly" id="edge3_Node000003_Node000004" title=" " alt="" coords="259,181,260,244,255,242,256,185"/>
+<area shape="rect" id="Node000005" title=" " alt="" coords="58,5,204,33"/>
+<area shape="poly" id="edge4_Node000004_Node000005" title=" " alt="" coords="180,38,207,55,228,79,245,105,240,105,224,82,204,59,181,43"/>
+<area shape="rect" id="Node000007" title=" " alt="" coords="58,192,203,219"/>
+<area shape="poly" id="edge7_Node000007_Node000005" title=" " alt="" coords="132,46,133,192,128,191,129,50"/>
+<area shape="rect" id="Node000006" title=" " alt="" coords="228,5,393,33"/>
+<area shape="poly" id="edge5_Node000004_Node000006" title=" " alt="" coords="300,45,273,107,269,104,297,49"/>
+<area shape="poly" id="edge6_Node000001_Node000007" title=" " alt="" coords="133,234,133,344,128,343,128,236"/>
+</map>

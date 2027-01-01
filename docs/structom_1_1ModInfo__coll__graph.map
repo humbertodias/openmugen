@@ -1,0 +1,10 @@
+<map id="om::ModInfo" name="om::ModInfo">
+<area shape="rect" id="Node000001" title=" " alt="" coords="23,410,126,437"/>
+<area shape="rect" id="Node000002" title=" " alt="" coords="31,99,118,127"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="72,139,69,200,67,268,69,337,76,410,70,409,64,337,62,268,64,200,71,145"/>
+<area shape="rect" id="Node000004" title=" " alt="" coords="158,254,343,282"/>
+<area shape="poly" id="edge4_Node000004_Node000002" title=" " alt="" coords="102,135,238,253,233,255,100,140"/>
+<area shape="rect" id="Node000003" title=" " alt="" coords="5,5,144,50"/>
+<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="75,63,77,99,72,99,74,68"/>
+<area shape="poly" id="edge3_Node000001_Node000004" title=" " alt="" coords="226,294,91,411,88,407,222,291"/>
+</map>

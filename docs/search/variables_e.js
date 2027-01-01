@@ -1,0 +1,22 @@
+var searchData=
+[
+  ['offsetx_0',['offsetX',['../structom_1_1Font.html#ab40759d7585b5252f3066a47631b2560',1,'om::Font::offsetX'],['../structom_1_1Explod.html#a62dbcd05b933fbfac9dd3b7ed8b72754',1,'om::Explod::offsetX'],['../classom_1_1Fighter.html#a2b4644b973709f245d677a65bc68c92f',1,'om::Fighter::offsetX']]],
+  ['offsety_1',['offsetY',['../structom_1_1Font.html#ae14b480314b5837e5e5c2bf40bd881f9',1,'om::Font::offsetY'],['../structom_1_1Explod.html#a1f643535d2c0f3b9ab1687513e05a41b',1,'om::Explod::offsetY'],['../classom_1_1Fighter.html#a928ddeddba9f8fb6135eb80ff3197dfd',1,'om::Fighter::offsetY']]],
+  ['ontop_2',['onTop',['../structom_1_1Explod.html#aa90fdfc6432f4cd914f873478a6c96d4',1,'om::Explod']]],
+  ['op_3',['op',['../structom_1_1Expr.html#ab1c0d0644d15c4cafa46a186c0b5a8a6',1,'om::Expr']]],
+  ['opaque_4',['opaque',['../structom_1_1Model_1_1Material.html#af75d42a6b4cb94140a0e4b48832e411e',1,'om::Model::Material::opaque'],['../structom_1_1Look.html#a1dcdc054ba978a69637526c65285f4bf',1,'om::Look::opaque']]],
+  ['openhigh_5',['openHigh',['../structom_1_1Expr.html#af8365e69d8b43d0bcad2cd80bb831290',1,'om::Expr']]],
+  ['openlow_6',['openLow',['../structom_1_1Expr.html#a599fab510c5297d78a896ea25180e9c0',1,'om::Expr']]],
+  ['opponent_7',['opponent',['../classom_1_1Fighter.html#a8de69d251d2c313c2799b8d3d083f7be',1,'om::Fighter']]],
+  ['opponent_5f_8',['opponent_',['../classom_1_1Game.html#a517dc1c21dc0fe3b4abb927fd2738615',1,'om::Game']]],
+  ['option_5f_9',['option_',['../classom_1_1Game.html#a3a543431405d891b25cec47876aaf13e',1,'om::Game']]],
+  ['options_5f_10',['options_',['../classom_1_1App.html#a1ce938c1edf17ca3d7adcb640619fbeb',1,'om::App']]],
+  ['order_5f_11',['order_',['../classom_1_1Game.html#a9a6f4d490efa1aad72b6129b44f5f3f8',1,'om::Game']]],
+  ['out_12',['out',['../structom_1_1anonymous__namespace_02png_8cpp_03_1_1BitWriter.html#a9fa0eae198be7686260ce74e9f9bc8d4',1,'om::anonymous_namespace{png.cpp}::BitWriter']]],
+  ['output_13',['output',['../namespaceom_1_1anonymous__namespace_02audio_8cpp_03.html#ab22546bb2f4b3af8e3954fafb0e34f9a',1,'om::anonymous_namespace{audio.cpp}']]],
+  ['output_5f_14',['output_',['../classom_1_1SceneScript.html#a2207061ae92faf41604a710803f05313',1,'om::SceneScript']]],
+  ['overtick_5f_15',['overTick_',['../classom_1_1Rounds.html#a8308694147c854f099c4e56b226df195',1,'om::Rounds']]],
+  ['ownbuffer_16',['ownBuffer',['../structom_1_1CommandsDocument_1_1Command.html#aeb14e95029ba31ce86447c1ad0fa334b',1,'om::CommandsDocument::Command']]],
+  ['owner_17',['owner',['../structom_1_1Sound.html#a69b5d08577926513247d785ed4f80206',1,'om::Sound']]],
+  ['owntime_18',['ownTime',['../structom_1_1CommandsDocument_1_1Command.html#a7e5f241b3d265bc9d98a3087281d248d',1,'om::CommandsDocument::Command']]]
+];

@@ -1,0 +1,9 @@
+<map id="om::Diagnostic" name="om::Diagnostic">
+<area shape="rect" id="Node000001" title=" " alt="" coords="34,200,153,228"/>
+<area shape="rect" id="Node000002" href="$structom_1_1Place.html" title=" " alt="" coords="5,99,91,127"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="55,140,69,175,85,199,79,199,64,177,53,144"/>
+<area shape="rect" id="Node000003" title=" " alt="" coords="114,99,200,127"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="143,139,104,201,100,198,138,140"/>
+<area shape="rect" id="Node000004" title=" " alt="" coords="88,5,226,50"/>
+<area shape="poly" id="edge3_Node000003_Node000004" title=" " alt="" coords="159,63,160,100,155,98,156,68"/>
+</map>

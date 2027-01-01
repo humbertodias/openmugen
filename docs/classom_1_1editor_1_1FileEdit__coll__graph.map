@@ -1,0 +1,18 @@
+<map id="om::editor::FileEdit" name="om::editor::FileEdit">
+<area shape="rect" id="Node000001" title=" " alt="" coords="103,561,248,589"/>
+<area shape="rect" id="Node000002" title=" " alt="" coords="5,460,138,488"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="97,496,164,560,159,561,95,501"/>
+<area shape="rect" id="Node000003" href="$classom_1_1editor_1_1TextFiles.html" title=" " alt="" coords="266,460,419,488"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="310,496,199,563,197,558,304,496"/>
+<area shape="rect" id="Node000004" title=" " alt="" coords="452,350,526,378"/>
+<area shape="poly" id="edge3_Node000003_Node000004" title=" " alt="" coords="462,386,361,462,359,457,457,388"/>
+<area shape="rect" id="Node000005" title=" " alt="" coords="256,341,428,386"/>
+<area shape="poly" id="edge4_Node000003_Node000005" title=" " alt="" coords="344,399,345,461,340,459,340,403"/>
+<area shape="rect" id="Node000006" href="$structom_1_1editor_1_1TextFiles_1_1File.html" title=" " alt="" coords="239,222,392,267"/>
+<area shape="poly" id="edge5_Node000005_Node000006" title=" " alt="" coords="325,279,340,341,335,340,323,284"/>
+<area shape="rect" id="Node000007" title=" " alt="" coords="154,99,240,127"/>
+<area shape="poly" id="edge8_Node000001_Node000007" title=" " alt="" coords="190,140,183,190,178,243,178,476,178,562,173,560,173,476,173,243,178,189,189,145"/>
+<area shape="poly" id="edge6_Node000006_Node000007" title=" " alt="" coords="219,136,298,221,293,223,219,141"/>
+<area shape="rect" id="Node000008" title=" " alt="" coords="128,5,266,50"/>
+<area shape="poly" id="edge7_Node000007_Node000008" title=" " alt="" coords="197,63,199,99,194,98,196,68"/>
+</map>

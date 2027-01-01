@@ -1,0 +1,14 @@
+<map id="om::StatesDocument::State" name="om::StatesDocument::State">
+<area shape="rect" id="Node000001" title=" " alt="" coords="21,435,180,480"/>
+<area shape="rect" id="Node000002" title=" " alt="" coords="5,99,164,127"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="88,142,102,435,97,435,83,143"/>
+<area shape="rect" id="Node000004" href="$structom_1_1StatesDocument_1_1Controller.html" title=" " alt="" coords="155,200,313,245"/>
+<area shape="poly" id="edge6_Node000004_Node000002" title=" " alt="" coords="115,134,206,198,201,200,115,139"/>
+<area shape="rect" id="Node000003" title=" " alt="" coords="117,318,359,362"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="203,372,128,437,125,433,198,373"/>
+<area shape="poly" id="edge3_Node000003_Node000004" title=" " alt="" coords="237,258,240,318,235,316,234,263"/>
+<area shape="rect" id="Node000005" title=" " alt="" coords="191,99,277,127"/>
+<area shape="poly" id="edge4_Node000004_Node000005" title=" " alt="" coords="235,140,236,200,231,199,233,145"/>
+<area shape="rect" id="Node000006" title=" " alt="" coords="165,5,303,50"/>
+<area shape="poly" id="edge5_Node000005_Node000006" title=" " alt="" coords="235,63,236,99,231,98,233,68"/>
+</map>

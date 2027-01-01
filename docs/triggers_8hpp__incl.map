@@ -1,0 +1,20 @@
+<map id="libmugen/game/include/mugen/game/triggers.hpp" name="libmugen/game/include/mugen/game/triggers.hpp">
+<area shape="rect" id="Node000001" title=" " alt="" coords="5,5,199,50"/>
+<area shape="rect" id="Node000002" title=" " alt="" coords="23,98,64,126"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="86,53,64,86,59,84,88,48"/>
+<area shape="rect" id="Node000003" title=" " alt="" coords="73,174,131,201"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="104,48,105,158,99,158,100,52"/>
+<area shape="rect" id="Node000004" href="$expr_8hpp.html" title=" " alt="" coords="140,98,307,126"/>
+<area shape="poly" id="edge3_Node000001_Node000004" title=" " alt="" coords="134,48,194,88,189,90,134,53"/>
+<area shape="poly" id="edge5_Node000004_Node000003" title=" " alt="" coords="200,128,138,168,135,163,204,125"/>
+<area shape="rect" id="Node000005" title=" " alt="" coords="156,174,232,201"/>
+<area shape="poly" id="edge4_Node000004_Node000005" title=" " alt="" coords="220,124,207,161,203,158,216,128"/>
+<area shape="rect" id="Node000006" title=" " alt="" coords="256,174,318,201"/>
+<area shape="poly" id="edge6_Node000004_Node000006" title=" " alt="" coords="236,124,269,162,263,162,234,129"/>
+<area shape="rect" id="Node000007" href="$integer_8hpp.html" title=" " alt="" coords="343,174,541,201"/>
+<area shape="poly" id="edge7_Node000004_Node000007" title=" " alt="" coords="263,124,391,167,386,169,262,129"/>
+<area shape="rect" id="Node000008" title=" " alt="" coords="365,249,431,277"/>
+<area shape="poly" id="edge8_Node000007_Node000008" title=" " alt="" coords="436,201,415,238,412,234,432,203"/>
+<area shape="rect" id="Node000009" title=" " alt="" coords="455,249,517,277"/>
+<area shape="poly" id="edge9_Node000007_Node000009" title=" " alt="" coords="451,200,473,237,468,235,449,204"/>
+</map>
