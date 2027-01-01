@@ -72,7 +72,7 @@ In the browser the page has no access to the user's files:
 - **Open stage** asks for a folder too, such as a MUGEN folder's `stages`: the stage DEFs in it are listed if there are more than one, and the one chosen opens. Its sprites are looked for next to it and in the folder above, as the game does, so they must be in the folder uploaded. **Save** downloads its DEF.
 - While a character or a stage has changes not saved, closing or leaving the page makes the browser ask first. Browsers show their own question, not the editor's.
 
-Checked in Firefox only, on macOS: opening, editing, the unsaved changes question, saving (the downloaded file has the edit, and only it), opening an uploaded folder, opening, editing and saving a stage from an uploaded folder, and the page asking before it is left while an edit isn't saved, and not once it is. Not checked in Chrome or Safari; folder upload relies on `webkitdirectory`.
+Checked in Firefox only, on macOS: opening, editing, the unsaved changes question, saving (the downloaded file has the edit, and only it), opening an uploaded folder, opening, editing and saving a stage from an uploaded folder, and the page asking before it is left while an edit isn't saved, and not once it is; replacing and adding a sprite from a PNG and saving (the SFF downloaded has them, the other sprites as they were, and the game draws it). Not checked in Chrome or Safari; folder upload relies on `webkitdirectory`.
 
 ## Using it
 
@@ -99,7 +99,7 @@ Open a character's `.def` (`File > Open character`, or on the command line). Its
 
 A value that would break the line, such as one with a comma, is refused and the cell goes back. On macOS, `Ctrl` is `Cmd`.
 
-`--action n`, `--tick t`, `--palette n`, `--tab name` (animations, character, states, commands or constants), `--state n` and `--screenshot file.png` open an action at a tick in a palette, or a tab or a statedef, and draw the window to a PNG, then quit, for documentation: `QT_QPA_PLATFORM=offscreen ./build/editor/openmugen-editor data/chars/kfm/kfm.def --action 200 --tick 3 --screenshot shot.png`.
+`--action n`, `--tick t`, `--palette n`, `--tab name` (animations, character, states, commands, constants, sprites or sounds), `--state n` and `--screenshot file.png` open an action at a tick in a palette, or a tab or a statedef, and draw the window to a PNG, then quit, for documentation: `QT_QPA_PLATFORM=offscreen ./build/editor/openmugen-editor data/chars/kfm/kfm.def --action 200 --tick 3 --screenshot shot.png`.
 
 ## The Character tab
 
@@ -161,6 +161,30 @@ The `[Data]`, `[Size]`, `[Velocity]` and `[Movement]` constants as the game keep
 | Remove constant | The entry chosen |
 
 Keys outside the four sections, and values that are empty or hold `;`, are refused. The tab shares the CNS's text with the States tab.
+
+## The Sprites tab
+
+The character's SFF, a sprite per row in the file's order: group, number, size, axis and colors (shared, its own palette, or colors of its own in an SFF v2). The sprite chosen is drawn in the palette the Animations tab shows, with its axis as a red cross, and the actions that show it are named below.
+
+| Control | What it does |
+|---|---|
+| Group, Number, Axis X, Axis Y | Change them in the table; a group and number another sprite has are refused |
+| Add from image | A PNG, BMP or GIF as the sprite of the group and number below it, at the end, its axis at the middle of its bottom edge |
+| Replace from image | The image in place of the sprite chosen, keeping its axis |
+| Save as PNG | The sprite chosen: a palette sprite as a paletted PNG in the SFF's own colors, so that adding it back gives the same sprite |
+| Remove | The sprite chosen; the status bar says when actions still show it |
+
+An image becomes a sprite this way:
+
+- Pixels with alpha below 128 are transparent: index 0.
+- A paletted image keeps its indices. When its colors are the character's shared palette's, it is shared (the character's palettes recolor it); otherwise it brings its own palette.
+- Other images are shared when every color is in the shared palette, and bring a palette of their own with 255 colors at most. With more, an SFF v2 keeps their colors (PNG); an SFF v1 can't, and the image is refused.
+
+**Save** writes the SFF in the version it had, as libmugen's writer does (see [Architecture](architecture.md)): its bytes aren't the original's, the sprites are. In an SFF v1, the shared palette is the first one in the file, so when a sprite of its own colors would come first or between shared ones, the shared sprites are written first; the game finds sprites by group and number, so their order doesn't matter to it.
+
+## The Sounds tab
+
+The character's SND (`[Files] sound`), a sound per row in group and number order, with each WAV's format and length. **Add from WAV** (as the group and number below it), **Replace from WAV**, **Save as WAV** and **Remove** work as in the Sprites tab, and the group and number are changed in the table. Only RIFF WAVE files are taken; **Save** writes the SND. The tab doesn't play sounds.
 
 ## Stages
 
@@ -247,7 +271,8 @@ To try the stage, play it in the game:
 - What each constant means, and the built-in values of the keys no file sets other than those listed.
 - Trying a command by pressing keys, live: **Try** takes them typed, tick by tick.
 - Moving commands. The game tries all of them each tick, so their order changes nothing it does.
-- The character's other files: SFF and SND, and DEF sections other than `[Info]` and `[Files]` (`[Arcade]`, say).
+- DEF sections other than `[Info]` and `[Files]` (`[Arcade]`, say).
+- Playing sounds, drawing or recoloring sprites in the editor, and palettes (ACT files, an SFF v2's palette choices).
 - In the browser: sprites or sounds from outside the uploaded folder.
 
 ## In the game

@@ -16,6 +16,8 @@ qt_add_library(om_editor_ui STATIC
     src/states_page.cpp
     src/commands_page.cpp
     src/constants_page.cpp
+    src/sprites_page.cpp
+    src/sounds_page.cpp
     src/text_files.cpp
     src/stage_view.cpp
     src/stage_window.cpp

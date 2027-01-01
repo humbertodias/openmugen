@@ -268,6 +268,7 @@ void SpriteFile::parse(const std::string& data) {
     if (in.u8(15) == 2) loadSecond(data);
     else if (in.u8(15) == 1) loadFirst(data);
     else throw std::runtime_error("unsupported SFF version");
+    version_ = in.u8(15);
 }
 
 void SpriteFile::loadFirst(const std::string& data) {
@@ -404,6 +405,15 @@ void SpriteFile::put(Sprite sprite) {
     reindex();
 }
 
+void SpriteFile::insert(size_t position, Sprite sprite) {
+    if (index_.contains({sprite.group, sprite.number}))
+        throw std::invalid_argument("sprite " + std::to_string(sprite.group) + "," + std::to_string(sprite.number) +
+                                    " is there already");
+    sprites_.insert(sprites_.begin() + static_cast<std::ptrdiff_t>(std::min(position, sprites_.size())),
+                    std::move(sprite));
+    reindex();
+}
+
 bool SpriteFile::remove(int group, int number) {
     auto it = index_.find({group, number});
     if (it == index_.end()) return false;
@@ -431,6 +441,22 @@ std::string SpriteFile::encodeFirst() const {
     out.u32(32);  // a subfile header's size
     out.u8(1);    // palettes shared
     out.zeros(512 - out.data.size());
+    // The sprites in their order; when that would leave a shared sprite not shared, the shared ones first.
+    std::vector<const Sprite*> list;
+    for (const Sprite& sprite : sprites_) list.push_back(&sprite);
+    bool kept = true;
+    std::string subfiles = encodeSubfiles(list, out.data.size(), kept);
+    if (!kept) {
+        std::stable_partition(list.begin(), list.end(), [](const Sprite* s) { return s->shared; });
+        subfiles = encodeSubfiles(list, out.data.size(), kept);
+    }
+    return out.data + subfiles;
+}
+
+std::string SpriteFile::encodeSubfiles(const std::vector<const Sprite*>& list, size_t start, bool& kept) {
+    Writer out;
+    out.data.assign(start, '\0');  // the offsets count from the file's start
+    kept = true;
     // As loadFirst reads them back, each palette read is a number: -1 for none, or the subfile it comes from. A sprite
     // is shared when its palette is the first one read (main), and a sprite without its own takes the previous one.
     std::vector<const Palette*> read;  // each palette read's colors
@@ -438,8 +464,8 @@ std::string SpriteFile::encodeFirst() const {
     auto sharedAs = [&](int id, int main) { return id == (main < 0 ? id : main); };
     int previous = -1, main = -1;
     std::vector<int> ids;  // each written sprite's palette, as read back
-    for (size_t i = 0; i < sprites_.size(); ++i) {
-        const Sprite& sprite = sprites_[i];
+    for (size_t i = 0; i < list.size(); ++i) {
+        const Sprite& sprite = *list[i];
         checkSprite(sprite, false);
         bool empty = sprite.width == 0 && sprite.height == 0 && sprite.pixels.empty();
         const Palette* own = sprite.palette.get();
@@ -457,8 +483,8 @@ std::string SpriteFile::encodeFirst() const {
         size_t linked = i;
         if (!empty)
             for (size_t j = 0; j < i && j <= 0xFFFF && linked == i; ++j)
-                if (sprites_[j].width == sprite.width && sprites_[j].height == sprite.height &&
-                    !sprites_[j].pixels.empty() && sprites_[j].pixels == sprite.pixels && keeps(ids[j]))
+                if (list[j]->width == sprite.width && list[j]->height == sprite.height && !list[j]->pixels.empty() &&
+                    list[j]->pixels == sprite.pixels && keeps(ids[j]))
                     linked = j;
         int id = -1;
         if (linked != i || empty) {
@@ -485,10 +511,11 @@ std::string SpriteFile::encodeFirst() const {
             if (sprite.group != 9000 || sprite.number == 0) previous = id;
         }
         if (main < 0) main = id;
+        if (sprite.shared && !sharedAs(id, main)) kept = false;
         ids.push_back(id);
         out.setU32(header, static_cast<uint32_t>(out.data.size()));  // the last one's: the end of the file
     }
-    return out.data;
+    return out.data.substr(start);
 }
 
 std::string SpriteFile::encodeSecond() const {

@@ -281,6 +281,25 @@ OM_TEST(sprite_and_sound_writers) {
           "sprite files replace a sprite in place");
     check(made.remove(0, 0) && !made.remove(0, 0) && made.size() == 9 && !made.find(0, 0) && made.find(0, 2),
           "sprite files remove a sprite");
+    // A sprite of its own colors put first, as an editor would: the shared ones stay shared, written first, as the
+    // game takes the first palette read for the shared one.
+    made.insert(0, sprite(7, 0, 2, 1, second));
+    bool taken = false;
+    try {
+        made.insert(3, sprite(7, 0, 1, 1, second));
+    } catch (const std::invalid_argument&) {
+        taken = true;
+    }
+    check(taken && made.size() == 10 && made.sprites()[0].group == 7 && !made.sprites()[0].shared,
+          "sprite files insert a sprite where asked, and refuse one whose group and number are taken");
+    back.parse(made.encode());
+    bool kept = back.version() == 1 && back.size() == made.size() && back.sprites()[0].group == 0 &&
+                back.sprites()[0].number == 2;
+    for (const om::Sprite& s : made.sprites()) {
+        const om::Sprite* read = back.find(s.group, s.number);
+        kept = kept && read && read->shared == s.shared && om::spriteColors(*read) == om::spriteColors(s);
+    }
+    check(kept, "sprite files write the shared sprites first, when the first sprite isn't shared");
     auto refused = [](om::Sprite s) {
         s.shared = false;
         om::SpriteFile one;

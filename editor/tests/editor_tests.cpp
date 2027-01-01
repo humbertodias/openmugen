@@ -36,6 +36,8 @@
 #include "openmugen_version.hpp"
 #include "paths.hpp"
 #include "preview.hpp"
+#include "sounds_page.hpp"
+#include "sprites_page.hpp"
 #include "stage_view.hpp"
 #include "stage_window.hpp"
 #include "states_page.hpp"
@@ -58,6 +60,52 @@ QAction* actionWith(QWidget& window, QKeySequence::StandardKey key) {
     for (QAction* action : window.findChildren<QAction*>())
         if (action->shortcut() == QKeySequence(key)) return action;
     return nullptr;
+}
+
+// A sprite's colors as an image.
+QImage imageOf(const om::Sprite& sprite) {
+    std::vector<uint32_t> colors = om::spriteColors(sprite);
+    return QImage(reinterpret_cast<const uchar*>(colors.data()), sprite.width, sprite.height, sprite.width * 4,
+                  QImage::Format_ARGB32)
+        .copy();
+}
+
+// An image of width × height in count colors, none of them in a character's palette (their green is odd) and the
+// first column transparent.
+QImage manyColors(int width, int height, int count) {
+    QImage image(width, height, QImage::Format_ARGB32);
+    for (int y = 0; y < height; ++y)
+        for (int x = 0; x < width; ++x) {
+            int c = (y * width + x) % count;
+            image.setPixel(x, y, x == 0 ? 0u : qRgba(c % 256, 1 + 2 * (c / 256), 77, 255));
+        }
+    return image;
+}
+
+// A PCM WAV of 16-bit mono samples.
+QByteArray wave(int rate, int samples) {
+    QByteArray out;
+    auto u32 = [&](uint32_t v) {
+        for (int i = 0; i < 4; ++i) out.append(static_cast<char>(v >> (8 * i)));
+    };
+    auto u16 = [&](uint16_t v) {
+        out.append(static_cast<char>(v));
+        out.append(static_cast<char>(v >> 8));
+    };
+    out.append("RIFF");
+    u32(36 + samples * 2);
+    out.append("WAVEfmt ");
+    u32(16);
+    u16(1);
+    u16(1);
+    u32(rate);
+    u32(rate * 2);
+    u16(2);
+    u16(16);
+    out.append("data");
+    u32(samples * 2);
+    for (int i = 0; i < samples; ++i) u16(static_cast<uint16_t>(i * 97));
+    return out;
 }
 
 int differentLines(const std::string& a, const std::string& b) {
@@ -642,6 +690,201 @@ private slots:
         save();
         QCOMPARE(om::readFile(folder / "kfm.cns"), cns);
         QCOMPARE(om::readFile(folder / "kfm.cmd"), cmd);
+        std::filesystem::remove_all(folder);
+    }
+
+    void convertsImagesToSprites() {
+        om::SpriteFile sff;
+        sff.load("data/chars/kfm/kfm.sff");
+        std::shared_ptr<om::Palette> shared = om::editor::sharedPalette(sff);
+        QVERIFY(shared);
+        const om::Sprite& standing = *sff.find(0, 0);
+        QString error;
+
+        // The colors of a shared sprite, in the character's palette: shared again, the same colors.
+        auto again = om::editor::spriteFromImage(imageOf(standing), shared, 1, error);
+        QVERIFY(again);
+        QVERIFY(again->shared && again->palette == shared);
+        QCOMPARE(om::spriteColors(*again), om::spriteColors(standing));
+        QCOMPARE(again->axisX, standing.width / 2);
+        QCOMPARE(again->axisY, standing.height);
+
+        // A paletted image keeps its indices.
+        QImage indexed(standing.width, standing.height, QImage::Format_Indexed8);
+        QList<QRgb> table;
+        for (int i = 0; i < 256; ++i) table << (*shared)[i];
+        indexed.setColorTable(table);
+        for (int y = 0; y < standing.height; ++y)
+            std::copy_n(standing.pixels.begin() + y * standing.width, standing.width, indexed.scanLine(y));
+        auto same = om::editor::spriteFromImage(indexed, shared, 1, error);
+        QVERIFY(same && same->shared);
+        QCOMPARE(same->pixels, standing.pixels);
+        uint8_t used = *std::find_if(standing.pixels.begin(), standing.pixels.end(), [](uint8_t i) { return i; });
+        table[used] = qRgb(1, 2, 3);  // another color at an index used: a palette of its own
+        indexed.setColorTable(table);
+        auto recolored = om::editor::spriteFromImage(indexed, shared, 1, error);
+        QVERIFY(recolored && !recolored->shared && recolored->palette != shared);
+        QCOMPARE(recolored->pixels, standing.pixels);
+        QCOMPARE((*recolored->palette)[used], 0xFF010203u);
+
+        // Colors outside the palette: a palette of their own, up to 255, transparency kept.
+        auto own = om::editor::spriteFromImage(manyColors(20, 10, 255), shared, 1, error);
+        QVERIFY(own && !own->shared && !own->truecolor());
+        QCOMPARE(om::spriteColors(*own),
+                 om::spriteColors(*om::editor::spriteFromImage(manyColors(20, 10, 255), nullptr, 1, error)));
+        QImage back = imageOf(*own);
+        QCOMPARE(back.pixel(0, 0), 0u);
+        QCOMPARE(back, manyColors(20, 10, 255));
+
+        // More: SFF v2 keeps the colors, SFF v1 can't.
+        QVERIFY(!om::editor::spriteFromImage(manyColors(20, 20, 300), shared, 1, error));
+        QVERIFY(error.contains("255 colors"));
+        auto truecolor = om::editor::spriteFromImage(manyColors(20, 20, 300), shared, 2, error);
+        QVERIFY(truecolor && truecolor->truecolor());
+        QCOMPARE(imageOf(*truecolor), manyColors(20, 20, 300));
+
+        QVERIFY(!om::editor::spriteFromImage(QImage(), shared, 1, error));
+    }
+
+    void editsSprites() {
+        std::filesystem::path folder = std::filesystem::temp_directory_path() / "om_editor_kfm_sprites";
+        std::filesystem::remove_all(folder);
+        std::filesystem::copy("data/chars/kfm", folder, std::filesystem::copy_options::recursive);
+        om::SpriteFile original;
+        original.load(folder / "kfm.sff");
+        om::editor::MainWindow window;
+        QVERIFY(window.openCharacter(om::editor::textOf(folder / "kfm.def")));
+        om::editor::SpritesPage* page = window.spritesPage();
+        auto* table = page->findChild<QTableWidget*>("sprites");
+        QCOMPARE(table->rowCount(), static_cast<int>(original.size()));
+        QAction* undo = actionWith(window, QKeySequence::Undo);
+        QAction* redo = actionWith(window, QKeySequence::Redo);
+
+        // Added at the end; undone and redone.
+        QString error;
+        QVERIFY(page->importImage(manyColors(12, 8, 40), 9999, 0, error));
+        QCOMPARE(table->rowCount(), static_cast<int>(original.size()) + 1);
+        QCOMPARE(table->item(table->currentRow(), om::editor::SpritesPage::Group)->text(), QString("9999"));
+        QVERIFY(window.windowTitle().contains('*'));
+        undo->trigger();
+        QCOMPARE(table->rowCount(), static_cast<int>(original.size()));
+        QVERIFY(!window.windowTitle().contains('*'));
+        redo->trigger();
+        QCOMPARE(page->image(9999, 0), manyColors(12, 8, 40));
+
+        // Replaced in place, keeping the axis; the Animations tab shows the new one.
+        const om::Sprite& standing = *original.find(0, 0);
+        QVERIFY(page->importImage(manyColors(30, 60, 5), 0, 0, error));
+        int at = table->currentRow();
+        QCOMPARE(at, static_cast<int>(original.find(0, 0) - original.sprites().data()));
+        QCOMPARE(table->item(at, om::editor::SpritesPage::Width)->text(), QString("30"));
+        QCOMPARE(table->item(at, om::editor::SpritesPage::AxisX)->text(), QString::number(standing.axisX));
+
+        // The axis and the number in the table; a number taken is refused.
+        table->item(at, om::editor::SpritesPage::AxisY)->setText("50");
+        QCOMPARE(table->item(at, om::editor::SpritesPage::AxisY)->text(), QString("50"));
+        int last = table->rowCount() - 1;
+        table->item(last, om::editor::SpritesPage::Number)->setText("0");  // 9999,0 is itself
+        table->item(last, om::editor::SpritesPage::Group)->setText("0");   // 0,0 is there
+        QCOMPARE(table->item(last, om::editor::SpritesPage::Group)->text(), QString("9999"));
+        table->item(last, om::editor::SpritesPage::Number)->setText("7");
+        QCOMPARE(table->item(last, om::editor::SpritesPage::Number)->text(), QString("7"));
+        table->item(last, om::editor::SpritesPage::AxisX)->setText("x");
+        QCOMPARE(table->item(last, om::editor::SpritesPage::AxisX)->text(), QString("6"));
+
+        // Removed, from the middle: the row after it is chosen.
+        page->select(5, 0);
+        int row = table->currentRow();
+        QString next = table->item(row + 1, om::editor::SpritesPage::Group)->text() + "," +
+                       table->item(row + 1, om::editor::SpritesPage::Number)->text();
+        page->removeSprite();
+        QCOMPARE(table->item(table->currentRow(), om::editor::SpritesPage::Group)->text() + "," +
+                     table->item(table->currentRow(), om::editor::SpritesPage::Number)->text(),
+                 next);
+        undo->trigger();
+        QCOMPARE(table->item(row, om::editor::SpritesPage::Group)->text(), QString("5"));
+        redo->trigger();
+
+        // Saved as SFF v1, as it was; the engine reads the sprites as edited, and the others as they were.
+        actionWith(window, QKeySequence::Save)->trigger();
+        QVERIFY(!window.windowTitle().contains('*'));
+        om::SpriteFile saved;
+        saved.load(folder / "kfm.sff");
+        QCOMPARE(saved.version(), 1);
+        QCOMPARE(saved.size(), original.size());  // one added, one removed
+        QVERIFY(!saved.find(5, 0) && !saved.find(9999, 0));
+        QCOMPARE(imageOf(*saved.find(9999, 7)), manyColors(12, 8, 40));
+        QCOMPARE(saved.find(0, 0)->axisY, 50);
+        QCOMPARE(imageOf(*saved.find(0, 0)), manyColors(30, 60, 5));
+        for (const om::Sprite& sprite : original.sprites()) {
+            if ((sprite.group == 0 && sprite.number == 0) || (sprite.group == 5 && sprite.number == 0)) continue;
+            const om::Sprite* after = saved.find(sprite.group, sprite.number);
+            QVERIFY(after);
+            QCOMPARE(after->shared, sprite.shared);
+            QCOMPARE(om::spriteColors(*after), om::spriteColors(sprite));
+        }
+
+        // An SFF v2 keeps more than 255 colors, and stays v2.
+        original.save(folder / "kfm.sff", 2);
+        QVERIFY(window.openCharacter(om::editor::textOf(folder / "kfm.def")));
+        QVERIFY(window.spritesPage()->importImage(manyColors(20, 20, 300), 9000, 1, error));
+        actionWith(window, QKeySequence::Save)->trigger();
+        saved.load(folder / "kfm.sff");
+        QCOMPARE(saved.version(), 2);
+        QVERIFY(saved.find(9000, 1)->truecolor());
+        QCOMPARE(imageOf(*saved.find(9000, 1)), manyColors(20, 20, 300));
+        for (const om::Sprite& sprite : original.sprites()) {
+            if (sprite.group == 9000 && sprite.number == 1) continue;
+            const om::Sprite* after = saved.find(sprite.group, sprite.number);
+            QVERIFY(after);
+            QCOMPARE(after->shared, sprite.shared);
+            QCOMPARE(om::spriteColors(*after), om::spriteColors(sprite));
+        }
+        std::filesystem::remove_all(folder);
+    }
+
+    void editsSounds() {
+        std::filesystem::path folder = std::filesystem::temp_directory_path() / "om_editor_kfm_sounds";
+        std::filesystem::remove_all(folder);
+        std::filesystem::copy("data/chars/kfm", folder, std::filesystem::copy_options::recursive);
+        om::SoundFile original;
+        original.load(folder / "kfm.snd");
+        om::editor::MainWindow window;
+        QVERIFY(window.openCharacter(om::editor::textOf(folder / "kfm.def")));
+        om::editor::SoundsPage* page = window.soundsPage();
+        auto* table = page->findChild<QTableWidget*>("sounds");
+        QCOMPARE(table->rowCount(), static_cast<int>(original.waves.size()));
+
+        // Each sound's format and length.
+        auto info = om::editor::waveInfo(original.waves.begin()->second);
+        QVERIFY(info);
+        QVERIFY(info->rate > 0 && info->seconds > 0);
+        QVERIFY(!om::editor::waveInfo({'R', 'I', 'F', 'F'}));
+
+        QString error;
+        QVERIFY(!page->importWave("not a wave", 99, 0, error));
+        QVERIFY(page->importWave(wave(11025, 5513), 99, 0, error));
+        int row = table->currentRow();
+        QCOMPARE(table->item(row, om::editor::SoundsPage::Format)->text(), QString("PCM 16-bit, 11025 Hz, mono"));
+        QCOMPARE(table->item(row, om::editor::SoundsPage::Length)->text(), QString("0.50 s"));
+        table->item(row, om::editor::SoundsPage::Number)->setText("3");
+        QCOMPARE(table->item(table->currentRow(), om::editor::SoundsPage::Number)->text(), QString("3"));
+        const auto first = original.waves.begin()->first;
+        page->select(first.first, first.second);
+        page->removeSound();
+        QCOMPARE(table->rowCount(), static_cast<int>(original.waves.size()));
+        actionWith(window, QKeySequence::Undo)->trigger();
+        QCOMPARE(table->rowCount(), static_cast<int>(original.waves.size()) + 1);
+        actionWith(window, QKeySequence::Redo)->trigger();
+
+        actionWith(window, QKeySequence::Save)->trigger();
+        om::SoundFile saved;
+        saved.load(folder / "kfm.snd");
+        QByteArray made = wave(11025, 5513);
+        QCOMPARE(saved.waves.at({99, 3}), std::vector<uint8_t>(made.begin(), made.end()));
+        QVERIFY(!saved.waves.contains(first));
+        for (const auto& [key, bytes] : original.waves)
+            if (key != first) QCOMPARE(saved.waves.at(key), bytes);
         std::filesystem::remove_all(folder);
     }
 

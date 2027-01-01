@@ -50,6 +50,9 @@ public:
     // not 0), and the shared sprites are those with the first palette: a sprite takes that palette when it has its
     // colors and is shared alike, and otherwise brings its own. So a shared sprite after one with other colors can't
     // stay shared: it brings a copy, which reads back not shared. A sprite without a palette takes the one before it.
+    // When that would leave a shared sprite not shared (one of its own colors first, or between shared ones), the
+    // shared sprites are written first, then the others, each in their order: parse reads them back in that order,
+    // which the game doesn't mind (it finds sprites by group and number).
     //
     // SFF v2 (version 2.00, whose palettes' index 0 is transparent) keeps the palette choices as group 1, and holds
     // colors of their own as PNG. Palette 0 is the shared one: the shared sprites' palette, or the first choice without
@@ -59,6 +62,10 @@ public:
     const std::vector<Sprite>& sprites() const { return sprites_; }
     // Adds the sprite at the end, or replaces in place the one with its group and number.
     void put(Sprite sprite);
+    // Adds the sprite before the one at position (at the end past them); throws std::invalid_argument when a sprite
+    // has its group and number already.
+    void insert(size_t position, Sprite sprite);
+    int version() const { return version_; }  // the SFF version parse read, 1 or 2; 1 before any
     bool remove(int group, int number);  // false when there is no such sprite
     void applyPalette(const std::filesystem::path& act);
     void selectPalette(int number);
@@ -73,11 +80,14 @@ private:
     void loadSecond(const std::string& data);
     void reindex();
     std::string encodeFirst() const;
+    // The subfiles of an SFF v1 from offset start on; kept tells whether each shared sprite reads back shared.
+    static std::string encodeSubfiles(const std::vector<const Sprite*>& list, size_t start, bool& kept);
     std::string encodeSecond() const;
     std::map<int, std::shared_ptr<Palette>> choices_;
     std::vector<std::shared_ptr<Palette>> palettes_;
     std::vector<Sprite> sprites_;
     std::map<std::pair<int, int>, size_t> index_;
+    int version_ = 1;
 };
 
 struct Box {

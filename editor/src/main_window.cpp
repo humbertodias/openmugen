@@ -36,6 +36,8 @@
 #include "commands_page.hpp"
 #include "constants_page.hpp"
 #include "preview.hpp"
+#include "sounds_page.hpp"
+#include "sprites_page.hpp"
 #include "stage_window.hpp"
 #include "states_page.hpp"
 #include "text_files.hpp"
@@ -215,6 +217,27 @@ void MainWindow::buildUi() {
             [this](const QString& text) { statusBar()->showMessage(text, 6000); });
     connect(constants_, &ConstantsPage::edited, this, [this] { tabs_->setCurrentWidget(constants_); });
     tabs_->addTab(constants_, tr("Constants"));
+    spritesPage_ = new SpritesPage(&sff_, &sprites_, &undo_);
+    spritesPage_->setUsage([this](int group, int number) {
+        std::vector<int> out;
+        for (const auto& action : actions_)
+            for (const Frame& frame : action.animation.frames)
+                if (frame.group == group && frame.number == number) {
+                    out.push_back(action.number);
+                    break;
+                }
+        return out;
+    });
+    connect(spritesPage_, &SpritesPage::message, this,
+            [this](const QString& text) { statusBar()->showMessage(text, 6000); });
+    connect(spritesPage_, &SpritesPage::edited, this, [this] { tabs_->setCurrentWidget(spritesPage_); });
+    connect(spritesPage_, &SpritesPage::spritesChanged, this, &MainWindow::showSprites);
+    tabs_->addTab(spritesPage_, tr("Sprites"));
+    soundsPage_ = new SoundsPage(&snd_, &undo_);
+    connect(soundsPage_, &SoundsPage::message, this,
+            [this](const QString& text) { statusBar()->showMessage(text, 6000); });
+    connect(soundsPage_, &SoundsPage::edited, this, [this] { tabs_->setCurrentWidget(soundsPage_); });
+    tabs_->addTab(soundsPage_, tr("Sounds"));
     setCentralWidget(tabs_);
     resize(1100, 760);
 }
@@ -233,13 +256,14 @@ bool MainWindow::openCharacter(const QString& def) {
         CharacterFiles files = characterFiles(pathOf(def), doc);
         SpriteFile sprites;
         sprites.load(files.sprite);
-        if (!files.act.empty()) sprites.applyPalette(files.act);
-        else sprites.selectPalette(files.palette);
+        SoundFile sounds;
+        if (!files.sound.empty() && std::filesystem::exists(files.sound)) sounds.load(files.sound);
         AirDocument air = AirDocument::load(files.anim);
         // Last: it reads all its files before showing any, so a failure leaves the character shown as it was.
         sources_->open(stateFiles(pathOf(def), doc));
         files_ = files;
-        sprites_ = std::move(sprites);
+        sff_ = std::move(sprites);
+        snd_ = std::move(sounds);
         air_ = std::move(air);
         def_ = std::move(doc);
         savedDef_ = def_.text();
@@ -248,15 +272,18 @@ bool MainWindow::openCharacter(const QString& def) {
         warn(this, tr("Open character"), tr("Can't open %1:\n%2").arg(def, e.what()));
         return false;
     }
-    images_.clear();
     undo_.clear();
     current_ = -1;
     box_.reset();
+    shownPalette_ = files_.palette;
+    showSprites();
     fillPalettes();
     fillCharacter();
     states_->open();
     commands_->open(files_.cmd.empty() ? -1 : sources_->find(files_.cmd));
     constants_->open();
+    spritesPage_->open();
+    soundsPage_->open(!files_.sound.empty() && std::filesystem::exists(files_.sound));
     refresh();
     if (!actions_.empty()) actionList_->setCurrentRow(0);
     statusBar()->showMessage(textOf(files_.anim));
@@ -296,6 +323,17 @@ bool MainWindow::save() {
         }
         QString error;
         if (!sources_->save(error, &written)) throw std::runtime_error(error.toStdString());
+        // In the version it was read in; SFF v1 can't hold what the Sprites tab doesn't let into one.
+        if (spritesPage_->changed()) {
+            sff_.save(files_.sprite, sff_.version());
+            spritesPage_->setSaved();
+            written.push_back(files_.sprite);
+        }
+        if (soundsPage_->changed()) {
+            snd_.save(files_.sound);
+            soundsPage_->setSaved();
+            written.push_back(files_.sound);
+        }
     } catch (const std::exception& e) {
         warn(this, tr("Save"), e.what());
         return false;
@@ -642,13 +680,20 @@ void MainWindow::fillPalettes() {
 }
 
 void MainWindow::choosePalette(int number) {
-    auto act = files_.acts.find(number);
-    if (act != files_.acts.end()) sprites_.applyPalette(act->second);
-    else sprites_.selectPalette(number);
+    shownPalette_ = number;
     {
         QSignalBlocker block(palette_);
         palette_->setCurrentIndex(palette_->findData(number));
     }
+    showSprites();
+    spritesPage_->redraw();
+}
+
+void MainWindow::showSprites() {
+    sprites_ = sff_;
+    auto act = files_.acts.find(shownPalette_);
+    if (act != files_.acts.end()) sprites_.applyPalette(act->second);
+    else sprites_.selectPalette(shownPalette_);
     images_.clear();
     updatePreview();
 }
@@ -827,6 +872,8 @@ void MainWindow::showTab(const QString& name) {
                            : name == "states"    ? 2
                            : name == "commands"  ? 3
                            : name == "constants" ? 4
+                           : name == "sprites"   ? 5
+                           : name == "sounds"    ? 6
                                                  : 0);
 }
 
