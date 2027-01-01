@@ -299,6 +299,46 @@ private slots:
         QCOMPARE(farRows, QList<int>{static_cast<int>(view->stage()->ground)});
     }
 
+    void showsFightersInAStage() {
+        om::editor::StageWindow window;
+        QVERIFY(window.openStage("data/stages/dojo.def"));
+        auto* view = window.findChild<om::editor::StageView*>();
+        auto* fighters = window.findChild<QCheckBox*>("fighters");
+        QVERIFY(!fighters->isEnabled());
+        window.findChild<QCheckBox*>("guides")->setChecked(false);
+        const QImage empty = view->render();
+
+        // Kung Fu Man standing (action 0) at the dojo's start positions, -70 and 70 around the middle, on its ground.
+        auto sprites = std::make_shared<om::SpriteFile>();
+        sprites->load("data/chars/kfm/kfm.sff");
+        window.setFighter(sprites, om::loadAnimations("data/chars/kfm/kfm.air").at(0));
+        QVERIFY(fighters->isEnabled() && fighters->isChecked());
+        const QImage shown = view->render();
+        const int ground = static_cast<int>(view->stage()->ground);
+        // What changed in a box around a point, and how bright it is on average, before and after.
+        auto changed = [&](int x, int top, int bottom) {
+            int count = 0;
+            for (int y = top; y < bottom; ++y)
+                for (int px = x - 20; px <= x + 20; ++px) count += shown.pixel(px, y) != empty.pixel(px, y);
+            return count;
+        };
+        auto brightness = [&](const QImage& image, int x, int top, int bottom) {
+            double sum = 0;
+            for (int y = top; y < bottom; ++y)
+                for (int px = x - 20; px <= x + 20; ++px) sum += QColor(image.pixel(px, y)).value();
+            return sum;
+        };
+        for (int x : {160 - 70, 160 + 70}) {
+            QVERIFY(changed(x, ground - 90, ground) > 600);  // its body
+            // Its shadow, under its feet: the floor darker.
+            QVERIFY(brightness(shown, x, ground + 1, ground + 20) < brightness(empty, x, ground + 1, ground + 20));
+        }
+        QCOMPARE(changed(30, ground - 90, ground + 20), 0);  // nowhere else
+
+        fighters->setChecked(false);
+        QCOMPARE(view->render(), empty);
+    }
+
     void makesAStage() {
         const std::filesystem::path folder = std::filesystem::temp_directory_path() / "om_editor_new_stage";
         std::filesystem::remove_all(folder);

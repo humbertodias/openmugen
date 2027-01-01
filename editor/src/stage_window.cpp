@@ -326,6 +326,11 @@ StageWindow::StageWindow(QWidget* parent) : QMainWindow(parent) {
     play_->setCheckable(true);
     auto* guides = new QCheckBox(tr("Ground and start positions"));
     guides->setObjectName("guides");
+    fighters_ = new QCheckBox(tr("Fighters"));
+    fighters_->setObjectName("fighters");
+    fighters_->setEnabled(false);
+    fighters_->setToolTip(tr("Open the stage from a character's window to see that character here."));
+    connect(fighters_, &QCheckBox::toggled, this, [this](bool on) { view_->setFightersShown(on); });
     guides->setChecked(true);
 
     auto* controls = new QFormLayout;
@@ -335,7 +340,11 @@ StageWindow::StageWindow(QWidget* parent) : QMainWindow(parent) {
     zoomRow->addWidget(zoom_, 1);
     zoomRow->addWidget(zoomText_);
     controls->addRow(tr("Zoom"), zoomRow);
-    controls->addRow(play_, guides);
+    auto* shown = new QHBoxLayout;
+    shown->addWidget(guides);
+    shown->addWidget(fighters_);
+    shown->addStretch();
+    controls->addRow(play_, shown);
     auto* central = new QWidget;
     auto* column = new QVBoxLayout(central);
     column->addWidget(view_, 1);
@@ -650,6 +659,16 @@ void StageWindow::closeEvent(QCloseEvent* event) {
 
 void StageWindow::open() {
     whenSaved([this] { chooseStage(this, [this](const QString& def) { openStage(def); }); });
+}
+
+void StageWindow::setFighter(std::shared_ptr<const SpriteFile> sprites, const Animation& standing) {
+    const bool has = sprites != nullptr;
+    view_->setFighter(std::move(sprites), standing);
+    fighters_->setEnabled(has);
+    fighters_->setChecked(has);
+    fighters_->setToolTip(has ? tr("The character open in the editor, standing at the start positions, with the "
+                                   "stage's shadow and reflection.")
+                              : fighters_->toolTip());
 }
 
 void StageWindow::fitCamera() {

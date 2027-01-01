@@ -93,22 +93,10 @@ MainWindow::MainWindow() {
 void MainWindow::buildUi() {
     QMenu* file = menuBar()->addMenu(tr("&File"));
     file->addAction(tr("&Open character..."), QKeySequence::Open, this, &MainWindow::open);
-    file->addAction(tr("Open s&tage..."), this, [this] {
-        chooseStage(this, [this](const QString& def) {
-            auto* window = new StageWindow(this);
-            window->setAttribute(Qt::WA_DeleteOnClose);
-            if (window->openStage(def)) window->show();
-            else delete window;
-        });
-    });
-    file->addAction(tr("&New stage..."), this, [this] {
-        newStage(this, [this](const QString& def) {
-            auto* window = new StageWindow(this);
-            window->setAttribute(Qt::WA_DeleteOnClose);
-            if (window->openStage(def)) window->show();
-            else delete window;
-        });
-    });
+    file->addAction(tr("Open s&tage..."), this,
+                    [this] { chooseStage(this, [this](const QString& def) { openStageWindow(def); }); });
+    file->addAction(tr("&New stage..."), this,
+                    [this] { newStage(this, [this](const QString& def) { openStageWindow(def); }); });
     file->addAction(tr("&Save"), QKeySequence::Save, this, &MainWindow::save);
     file->addSeparator();
     file->addAction(tr("&Quit"), QKeySequence::Quit, this, &QWidget::close);
@@ -724,6 +712,22 @@ void MainWindow::choosePalette(int number) {
     }
     showSprites();
     spritesPage_->redraw();
+}
+
+void MainWindow::openStageWindow(const QString& def) {
+    auto* window = new StageWindow(this);
+    window->setAttribute(Qt::WA_DeleteOnClose);
+    if (!window->openStage(def)) {
+        delete window;
+        return;
+    }
+    // The character open here, standing in the stage: action 0, in the palette shown.
+    for (const auto& action : actions_)
+        if (action.number == 0) {
+            window->setFighter(std::make_shared<SpriteFile>(sprites_), action.animation);
+            break;
+        }
+    window->show();
 }
 
 void MainWindow::showSprites() {

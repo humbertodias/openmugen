@@ -16,6 +16,7 @@
 #include <mugen/formats/formats.hpp>
 
 class QImage;
+class QCheckBox;
 class QLabel;
 class QLineEdit;
 class QListWidget;
@@ -61,6 +62,9 @@ public:
     SpritesPage* spritesPage() const { return spritesPage_; }
     StageAnimations* animations() const { return animations_; }
     const SpriteFile& sprites() const { return sff_; }
+    // The character drawn standing at the start positions, with its shadow and reflection, while Fighters is ticked:
+    // its sprites as shown and the animation it stands in (action 0).
+    void setFighter(std::shared_ptr<const SpriteFile> sprites, const Animation& standing);
     QUndoStack& undoStack() { return undo_; }
 
 protected:
@@ -85,6 +89,7 @@ private:
     QSlider* cameraY_ = nullptr;
     QSlider* zoom_ = nullptr;  // in percent, between the stage's zoomout and zoomin
     QLabel* zoomText_ = nullptr;
+    QCheckBox* fighters_ = nullptr;
     QPushButton* play_ = nullptr;
     QList<QLineEdit*> layerFields_;
     QList<QLineEdit*> stageFields_;

@@ -82,6 +82,65 @@ void StageView::setZoom(double zoom) {
     update();
 }
 
+void StageView::setFighter(std::shared_ptr<const SpriteFile> sprites, const Animation& standing) {
+    fighterSprites_ = std::move(sprites);
+    standing_ = standing;
+    fighterImages_.clear();
+    update();
+}
+
+void StageView::setFightersShown(bool shown) {
+    fightersShown_ = shown;
+    update();
+}
+
+// As the game's drawCast: each at its start position, facing the other; their reflections and shadows first, then
+// them. A shadow is the sprite upside down and black, squashed to the stage's shadow scale; a reflection upside down.
+void StageView::drawFighters(QImage& canvas, double lift) {
+    if (!fighterSprites_ || !fightersShown_ || standing_.frames.empty()) return;
+    const Frame frame = standing_.sample(tick_);
+    const Sprite* sprite = fighterSprites_->find(frame.group, frame.number);
+    if (!sprite) return;
+    QImage source = fighterImages_.value(sprite);
+    if (source.isNull()) {
+        std::vector<uint32_t> colors = spriteColors(*sprite);
+        if (colors.empty()) return;
+        source = QImage(reinterpret_cast<const uchar*>(colors.data()), sprite->width, sprite->height, sprite->width * 4,
+                        QImage::Format_ARGB32)
+                     .convertToFormat(QImage::Format_ARGB32_Premultiplied);
+        fighterImages_.insert(sprite, source);
+    }
+    QImage black = source;
+    {
+        QPainter tint(&black);
+        tint.setCompositionMode(QPainter::CompositionMode_SourceIn);
+        tint.fillRect(black.rect(), Qt::black);
+    }
+    const double originX = canvas.width() / 2.0 - cameraX_;
+    const double originY = stage_->ground - cameraY_ + lift;
+    QPainter painter(&canvas);
+    // cast: a shadow or reflection, upside down at scale (drawCast); otherwise the fighter (drawFighter). Alpha is
+    // the game's, 255 opaque.
+    auto draw = [&](const QImage& image, double x, int facing, bool cast, double scale, int alpha) {
+        if (scale == 0 || alpha <= 0) return;
+        const bool flipH = (facing < 0) != frame.flipH;
+        const bool flipV = cast ? (scale > 0) != frame.flipV : frame.flipV;
+        const double y = cast ? originY - frame.y * scale : originY + frame.y;
+        painter.save();
+        painter.setOpacity(std::min(255, alpha) / 255.0);
+        painter.translate(originX + x + frame.x * facing, y);
+        painter.scale(flipH ? -1 : 1, (flipV ? -1 : 1) * std::fabs(scale));
+        painter.drawImage(QPointF(-sprite->axisX, -sprite->axisY), image);
+        painter.restore();
+    };
+    const std::pair<double, int> fighters[] = {{stage_->bounds.startLeft, 1}, {stage_->bounds.startRight, -1}};
+    for (const auto& [x, facing] : fighters) {
+        draw(source, x, facing, true, 1.0, stage_->reflection * 255 / 256);
+        draw(black, x, facing, true, stage_->shadowScale, stage_->shadowAlpha);
+    }
+    for (const auto& [x, facing] : fighters) draw(source, x, facing, false, 1.0, 255);
+}
+
 void StageView::setGuides(bool shown) {
     guides_ = shown;
     update();
@@ -183,10 +242,12 @@ QImage StageView::render() {
     const double lift = stage_->ground / zoom_ - stage_->ground;
     QImage canvas(wide, tall, QImage::Format_ARGB32_Premultiplied);
     canvas.fill(Qt::black);
-    for (bool front : {false, true})
+    for (bool front : {false, true}) {
         for (size_t i = 0; i < stage_->layers.size(); ++i)
             if (stage_->layers[i].front == front && !hidden_.contains(static_cast<int>(i)))
                 drawLayer(canvas, stage_->layers[i], lift);
+        if (!front) drawFighters(canvas, lift);
+    }
     if (zoom_ != 1)
         canvas = canvas.scaled(stage_->screenWidth, screenHeight, Qt::IgnoreAspectRatio, Qt::FastTransformation);
     // Drawn on the screen, not the zoomed scene, so that they stay a pixel wide: the ground line at its place in the
