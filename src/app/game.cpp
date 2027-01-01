@@ -192,14 +192,28 @@ void Game::beginFight(bool intro, bool nextTurn) {
     loadScripts();
     screen_ = Screen::Fight;
     ticks_ = 0;
+    modTick_ = 0;
+    roundOver_ = false;
+#ifdef OM_LUA
+    mods_.setFight(match_.get(), rounds_->round());
+    for (const Burst& burst : mods_.matchStart()) particles_.spawn(burst);
+#endif
 }
 
 void Game::stepMods() {
     particles_.tick();
 #ifdef OM_LUA
+    mods_.setFight(match_.get(), rounds_->round());
     for (const Hit& hit : match_->hits)
         for (const Burst& burst : mods_.hit(hit)) particles_.spawn(burst);
+    for (const Burst& burst : mods_.tick(modTick_)) particles_.spawn(burst);
+    // Once, when the round's winner is known; the next round starts with none.
+    const bool over = match_->winner >= 0;
+    if (over && !roundOver_)
+        for (const Burst& burst : mods_.roundEnd(match_->winner == 2 ? 0 : match_->winner + 1)) particles_.spawn(burst);
+    roundOver_ = over;
 #endif
+    ++modTick_;
     match_->hits.clear();
 }
 
@@ -235,6 +249,9 @@ void Game::drawMatch(Video& video, Match& match, const std::string& stage, int t
 }
 
 void Game::leaveFight() {
+#ifdef OM_LUA
+    mods_.setFight(nullptr, 0);  // the match is going: fight() gives nil until the next one
+#endif
     int winner = rounds_->champion();
     if (turnsMatch()) {
         // The winner keeps its life into the next fight; the loser sends in its next member.

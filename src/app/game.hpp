@@ -153,6 +153,8 @@ private:
     void overlay(Video& video, const Screenpack& pack);
     SceneOutput scene_;
     Particles particles_;
+    int modTick_ = 0;         // the fight's ticks, for the mods' on_tick
+    bool roundOver_ = false;  // on_round_end was called for this round
 #ifdef OM_LUA
     Mods mods_;
     std::unique_ptr<SceneScript> menuScript_;

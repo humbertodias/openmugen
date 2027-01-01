@@ -3,8 +3,10 @@
 #pragma once
 
 #include <filesystem>
+#include <functional>
 #include <set>
 #include <string>
+#include <utility>
 #include <vector>
 
 #include <mugen/game/match.hpp>
@@ -23,7 +25,13 @@ public:
 
     void load(const std::filesystem::path& folder, const std::set<std::string>& skip = {});
     void clear();
-    std::vector<Burst> hit(const Hit& hit);
+    // The fight the events see through fight(): the match and its round, from 1. Null: none (fight() gives nil).
+    void setFight(const Match* match, int round);
+    // The events, in every mod that defines them; each gives the particle bursts the mods asked for.
+    std::vector<Burst> matchStart();                 // on_match_start(): a fight begins
+    std::vector<Burst> tick(int tick);               // on_tick(tick): each tick of the fight, from 0
+    std::vector<Burst> hit(const Hit& hit);          // on_hit(hit)
+    std::vector<Burst> roundEnd(int winner);         // on_round_end(winner): 1 or 2, 0 for a draw
     std::vector<std::string> names() const;
     const std::set<std::string>& errors() const { return errors_; }
 
@@ -34,6 +42,10 @@ private:
     };
 
     void report(const std::string& error);
+    // Calls name in each mod that defines it, with the arguments push leaves on the stack (their count).
+    std::vector<Burst> call(const char* name, const std::function<int(lua_State*)>& push);
+
+    std::pair<const Match*, int> fightView_{nullptr, 0};  // what fight() reads: the match and its round
 
     std::vector<Mod> mods_;
     std::vector<Burst> bursts_;
