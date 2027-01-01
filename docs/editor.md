@@ -23,7 +23,7 @@ cmake -DBUILD=build -P tools/package_editor.cmake
 
 In a portable build, `cmake --install build --component editor` puts the editor in one folder with Qt's deploy tools (`macdeployqt`, `windeployqt`, or Qt's own on Linux); the game's package leaves it out. On macOS it is then an app bundle, `openmugen-editor.app`. `tools/package_editor.cmake` archives that folder in `build/package`, unpacks it apart, checks that the editor uses the package's Qt and nothing else from outside the system, and starts it on Kung Fu Man, drawing its window to a PNG (without a display, except on macOS).
 
-The `editor-package` workflow makes them for each release, and for pull requests that change the editor. On Linux and macOS it uses Qt's own builds of Qt 6.12.1 (from [aqtinstall](https://github.com/miurahr/aqtinstall)), as Ubuntu 24.04's Qt is too old and Homebrew's has no `macdeployqt`; on Windows, MSYS2's. The Linux packages are built on Ubuntu 24.04.
+The `editor-package` workflow makes them for each release, and for pull requests that change the editor. It builds the commit its event is for, never a ref given to it, so a release run by hand has the editor's packages only when run on the tag itself (**Use workflow from**: the tag). On Linux and macOS it uses Qt's own builds of Qt 6.12.1 (from [aqtinstall](https://github.com/miurahr/aqtinstall)), as Ubuntu 24.04's Qt is too old and Homebrew's has no `macdeployqt`; on Windows, MSYS2's. The Linux packages are built on Ubuntu 24.04.
 
 ## Building
 

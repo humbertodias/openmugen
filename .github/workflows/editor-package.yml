@@ -1,21 +1,15 @@
 # SPDX-License-Identifier: MIT
 
 # The character editor's packages, apart from the game's: the editor with the Qt it uses and Kung Fu Man, checked
-# by tools/package_editor.cmake. The release workflow calls it for each tag (and when run by hand); pull requests
-# that touch the editor or its packaging run it too.
+# by tools/package_editor.cmake. The release workflow calls it for each tag; pull requests that touch the editor or
+# its packaging run it too. It builds the commit of the event that started it, never a ref given as input, so that
+# no other code runs in the default branch's context.
 
 name: editor-package
-
-permissions:
-  contents: read
 
 on:
   workflow_call:
     inputs:
-      ref:
-        description: The commit or tag to build
-        type: string
-        required: true
       version:
         description: Version in the packages' names, such as v1.2.0
         type: string
@@ -25,9 +19,6 @@ on:
       - 'editor/**'
       - 'tools/package_editor.cmake'
       - '.github/workflows/editor-package.yml'
-
-permissions:
-  contents: read
 
 permissions:
   contents: read
@@ -52,20 +43,7 @@ jobs:
               dir: gcc_arm64, archives: qtbase icu }
           - { name: macos-arm64, runner: macos-latest, host: mac, arch: clang_64, dir: macos, archives: qtbase }
     steps:
-      - name: Validate trusted ref
-        shell: bash
-        run: |
-          case "${{ inputs.ref }}" in
-            refs/tags/v*) ;;
-            *)
-              echo "Untrusted ref '${{ inputs.ref }}'. Only release tags (refs/tags/v*) are allowed."
-              exit 1
-              ;;
-          esac
-
       - uses: actions/checkout@v7
-        with:
-          ref: ${{ inputs.ref }}
 
       - name: Install dependencies (Linux)
         # The game's, as CMake configures SDL even when only the editor is built, and the fontconfig and FreeType
@@ -113,8 +91,6 @@ jobs:
         shell: msys2 {0}
     steps:
       - uses: actions/checkout@v7
-        with:
-          ref: ${{ inputs.ref }}
 
       - name: Install MSYS2
         uses: msys2/setup-msys2@v2
