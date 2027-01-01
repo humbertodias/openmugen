@@ -101,6 +101,14 @@ void MainWindow::buildUi() {
             else delete window;
         });
     });
+    file->addAction(tr("&New stage..."), this, [this] {
+        newStage(this, [this](const QString& def) {
+            auto* window = new StageWindow(this);
+            window->setAttribute(Qt::WA_DeleteOnClose);
+            if (window->openStage(def)) window->show();
+            else delete window;
+        });
+    });
     file->addAction(tr("&Save"), QKeySequence::Save, this, &MainWindow::save);
     file->addSeparator();
     file->addAction(tr("&Quit"), QKeySequence::Quit, this, &QWidget::close);

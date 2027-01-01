@@ -22,6 +22,10 @@ public:
     };
 
     static StageDocument parse(std::string_view text);
+    // A new stage, in the game's 320x240: named name, with sff's sprite 0,0 as its one layer, width pixels wide and
+    // drawn centered from the top of the screen (its axis at its top middle). The camera goes as far as it reaches,
+    // the fighters start at -70 and 70 and stand at 200, the game's values without the keys.
+    static StageDocument create(std::string_view name, std::string_view sff, int width);
     static StageDocument load(const std::filesystem::path& file);
     std::string text() const { return ini_.text(); }
     void save(const std::filesystem::path& file) const { ini_.save(file); }

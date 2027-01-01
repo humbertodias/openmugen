@@ -28,6 +28,7 @@
 #include <mugen/document/states.hpp>
 #include <mugen/formats/text.hpp>
 #include <mugen/game/character.hpp>
+#include <mugen/game/stage.hpp>
 
 #include "commands_page.hpp"
 #include "constants_page.hpp"
@@ -158,6 +159,47 @@ private slots:
         while (window.undoStack().canUndo()) window.undoStack().undo();
         QCOMPARE(window.document().text(), original);
         QVERIFY(window.save());
+        std::filesystem::remove_all(folder);
+    }
+
+    void makesAStage() {
+        const std::filesystem::path folder = std::filesystem::temp_directory_path() / "om_editor_new_stage";
+        std::filesystem::remove_all(folder);
+        std::filesystem::create_directories(folder);
+        // Four colors, 480 wide: an SFF v1 sprite with a palette of its own, and a camera that goes 80 each way.
+        QImage few(480, 240, QImage::Format_RGB32);
+        for (int y = 0; y < few.height(); ++y)
+            for (int x = 0; x < few.width(); ++x) few.setPixel(x, y, qRgb(x < 240 ? 200 : 20, y < 120 ? 100 : 50, 30));
+        QString error;
+        QVERIFY(om::editor::makeStage(few, folder / "field.def", error));
+        om::Stage stage;
+        stage.load(folder / "field.def");
+        QCOMPARE(stage.name, std::string("field"));
+        QCOMPARE(stage.layers.size(), size_t(1));
+        const om::Sprite* sprite = stage.sprites.find(0, 0);
+        QVERIFY(sprite && sprite->width == 480 && sprite->height == 240 && sprite->axisX == 240 && sprite->axisY == 0);
+        QCOMPARE(stage.sprites.version(), 1);
+        QCOMPARE(stage.bounds.left, -80.0);
+        QCOMPARE(stage.bounds.right, 80.0);
+        QCOMPARE(stage.ground, 200.0);
+        // The stage window opens it.
+        om::editor::StageWindow window;
+        QVERIFY(window.openStage(QString::fromStdString((folder / "field.def").string())));
+        QCOMPARE(window.document().layers().size(), size_t(1));
+
+        // Its files are already there: nothing is written over.
+        QVERIFY(!om::editor::makeStage(few, folder / "field.def", error));
+        QVERIFY(error.contains("already there"));
+
+        // Every color different: an SFF v2 sprite, which keeps them; no wider than the screen, so the camera stays.
+        QImage many(256, 256, QImage::Format_RGB32);
+        for (int y = 0; y < many.height(); ++y)
+            for (int x = 0; x < many.width(); ++x) many.setPixel(x, y, qRgb(x, y, (x + y) & 255));
+        QVERIFY(om::editor::makeStage(many, folder / "many.def", error));
+        om::Stage colorful;
+        colorful.load(folder / "many.def");
+        QCOMPARE(colorful.sprites.version(), 2);
+        QCOMPARE(colorful.bounds.left, 0.0);
         std::filesystem::remove_all(folder);
     }
 
