@@ -67,12 +67,13 @@ In the browser the page has no access to the user's files:
 
 - It opens with its own copy of Kung Fu Man.
 - **Open character** asks for a folder: it is copied into the page, and its character's DEF is opened (the one named as its folder, such as `kfm/kfm.def`, otherwise the first DEF with `[Files]` naming an anim).
-- **Save** downloads the files that changed, to put back in the character's folder. Browsers may ask before allowing several downloads at once.
+- If its DEF names files outside the folder, such as `sprite = ../shared/x.sff`, each is asked for in turn: **Choose file...** puts the one chosen where the DEF names it, **Skip** goes on without it.
+- **Save** downloads the files that changed, to put back in the character's folder, in every browser alike, without a dialog. Browsers may ask before allowing several downloads at once.
 - Dialogs don't block the page (Qt for WebAssembly can't wait for a dialog there), on the desktop alike.
 - **Open stage** asks for a folder too, such as a MUGEN folder's `stages`: the stage DEFs in it are listed if there are more than one, and the one chosen opens. Its sprites are looked for next to it and in the folder above, as the game does, so they must be in the folder uploaded. **Save** downloads its DEF.
 - While a character or a stage has changes not saved, closing or leaving the page makes the browser ask first. Browsers show their own question, not the editor's.
 
-Checked in Firefox only, on macOS: opening, editing, the unsaved changes question, saving (the downloaded file has the edit, and only it), opening an uploaded folder, opening, editing and saving a stage from an uploaded folder, and the page asking before it is left while an edit isn't saved, and not once it is; replacing and adding a sprite from a PNG and saving (the SFF downloaded has them, the other sprites as they were, and the game draws it). Not checked in Chrome or Safari; folder upload relies on `webkitdirectory`.
+Checked in Firefox only, on macOS: opening, editing, the unsaved changes question, saving (the downloaded file has the edit, and only it), opening an uploaded folder, opening, editing and saving a stage from an uploaded folder, and the page asking before it is left while an edit isn't saved, and not once it is; replacing and adding a sprite from a PNG and saving (the SFF downloaded has them, the other sprites as they were, and the game draws it). Then in Chrome 159 and Safari 27.3.1, on macOS: opening, a file outside the folder asked for and chosen, the page asking before it is left, and saving; a stage in Safari. Each browser was driven by a script, which hands the page the folder and the files: the browsers' own folder and file dialogs weren't used. Folder upload relies on `webkitdirectory`.
 
 ## Using it
 
