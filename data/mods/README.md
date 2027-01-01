@@ -84,7 +84,7 @@ end
 
 - A mod gets Lua's base, math, string and table libraries only.
 
-To draw on the GPU (Vulkan, or Metal on macOS), and to draw 3D models, build with `-DOM_GPU=ON` too and set Options → Experimental → Renderer to GPU.
+To draw on the GPU (Metal on macOS, Direct3D 12 on Windows, Vulkan elsewhere), and to draw 3D models, build with `-DOM_GPU=ON` too and set Options → Experimental → Renderer to GPU.
 
 ### Mod details
 
