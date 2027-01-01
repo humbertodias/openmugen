@@ -77,6 +77,11 @@ void StageView::setLayerShown(int layer, bool shown) {
     update();
 }
 
+void StageView::setZoom(double zoom) {
+    zoom_ = zoom > 0 ? zoom : 1;
+    update();
+}
+
 void StageView::setGuides(bool shown) {
     guides_ = shown;
     update();
@@ -98,7 +103,7 @@ QImage StageView::image(const Sprite& sprite, bool masked) {
     return made;
 }
 
-void StageView::drawLayer(QImage& canvas, const Layer& layer) {
+void StageView::drawLayer(QImage& canvas, const Layer& layer, double lift) {
     const Sprite* sprite = nullptr;
     double offsetX = 0;
     double offsetY = 0;
@@ -117,11 +122,11 @@ void StageView::drawLayer(QImage& canvas, const Layer& layer) {
     if (source.isNull()) return;
 
     double x = canvas.width() / 2.0 + layer.startX + offsetX;
-    const double y = layer.startY - cameraY_ * layer.deltaY + layer.velocityY * tick_ + offsetY;
+    const double y = layer.startY - cameraY_ * layer.deltaY + layer.velocityY * tick_ + offsetY + lift;
     QRect clip = canvas.rect();
     if (layer.windowed) {
         const int widen = canvas.width() / 2 - stage_->screenWidth / 2;
-        clip &= QRect(static_cast<int>(layer.window[0]) + widen, static_cast<int>(layer.window[1]),
+        clip &= QRect(static_cast<int>(layer.window[0]) + widen, static_cast<int>(layer.window[1] + lift),
                       static_cast<int>(layer.window[2] - layer.window[0] + 1),
                       static_cast<int>(layer.window[3] - layer.window[1] + 1));
     }
@@ -171,24 +176,34 @@ void StageView::drawLayer(QImage& canvas, const Layer& layer) {
 
 QImage StageView::render() {
     if (!stage_) return {};
-    QImage canvas(stage_->screenWidth, screenHeight, QImage::Format_ARGB32_Premultiplied);
+    // As the game draws a zoomed scene: a canvas of the screen's size over the zoom, the ground line lifted to stay at
+    // the same height of the screen, then scaled to the screen.
+    const int wide = 2 * static_cast<int>(std::ceil(stage_->screenWidth / 2.0 / zoom_));
+    const int tall = static_cast<int>(std::ceil(screenHeight / zoom_));
+    const double lift = stage_->ground / zoom_ - stage_->ground;
+    QImage canvas(wide, tall, QImage::Format_ARGB32_Premultiplied);
     canvas.fill(Qt::black);
     for (bool front : {false, true})
         for (size_t i = 0; i < stage_->layers.size(); ++i)
             if (stage_->layers[i].front == front && !hidden_.contains(static_cast<int>(i)))
-                drawLayer(canvas, stage_->layers[i]);
+                drawLayer(canvas, stage_->layers[i], lift);
+    if (zoom_ != 1)
+        canvas = canvas.scaled(stage_->screenWidth, screenHeight, Qt::IgnoreAspectRatio, Qt::FastTransformation);
+    // Drawn on the screen, not the zoomed scene, so that they stay a pixel wide: the ground line at its place in the
+    // scene, brought to the screen's scale.
     if (guides_) {
         QPainter painter(&canvas);
-        const double middle = canvas.width() / 2.0 - cameraX_;
-        const double ground = stage_->ground - cameraY_;
+        const double middle = canvas.width() / 2.0 - cameraX_ * zoom_;
+        const double ground = std::floor((stage_->ground - cameraY_ + lift) * zoom_) + 0.5;
         painter.setPen(QColor(255, 255, 255, 140));
         painter.drawLine(QPointF(0, ground), QPointF(canvas.width(), ground));
         const std::pair<double, QColor> starts[] = {{stage_->bounds.startLeft, QColor(80, 160, 255)},
                                                     {stage_->bounds.startRight, QColor(255, 90, 90)}};
         for (const auto& [x, color] : starts) {
+            const double at = middle + x * zoom_;
             painter.setPen(color);
-            painter.drawLine(QPointF(middle + x - 5, ground), QPointF(middle + x + 5, ground));
-            painter.drawLine(QPointF(middle + x, ground - 10), QPointF(middle + x, ground));
+            painter.drawLine(QPointF(at - 5, ground), QPointF(at + 5, ground));
+            painter.drawLine(QPointF(at, ground - 10), QPointF(at, ground));
         }
     }
     return canvas;
@@ -205,7 +220,7 @@ void StageView::mousePressEvent(QMouseEvent* event) {
 
 void StageView::mouseReleaseEvent(QMouseEvent* event) {
     if (!pressed_ || !stage_) return;
-    const QPointF moved = (event->position() - *pressed_) / (shownScale() * stage_->unit);
+    const QPointF moved = (event->position() - *pressed_) / (shownScale() * zoom_ * stage_->unit);
     pressed_.reset();
     emit dragged(static_cast<int>(std::lround(moved.x())), static_cast<int>(std::lround(moved.y())));
 }

@@ -206,13 +206,14 @@ The **Animations** panel lists the stage's actions (`[Begin Action n]` in its DE
 
 `File > New stage...` makes one from an image (PNG, BMP or GIF): next to the DEF chosen, an SFF of the same name with the image as sprite 0,0 (SFF v1, or v2 for an image of more than 255 colors), and a DEF with one layer that shows it, centered and from the top of the screen, moving with the camera. The camera goes as far as the image reaches, and the fighters start at -70 and 70 and stand at 200, the game's values without those keys; change them, and add layers, as in any stage. It refuses to write over a DEF or SFF that is there. In the browser both files are downloaded at once, to put in a folder of their own, and **Save** downloads the DEF again.
 
-The window has the layers on the left, the stage in the middle, drawn as the game draws it at zoom 1, and the properties on the right.
+The window has the layers on the left, the stage in the middle, drawn as the game draws it at the zoom chosen (without fighters), and the properties on the right.
 
 ### Looking around
 
 | Control | What it does |
 |---|---|
-| Camera X, Camera Y | Move the camera inside the stage's limits |
+| Camera X, Camera Y | Move the camera inside the stage's limits, which are narrower zoomed out, as the game keeps the screen from showing past the stage's edges |
+| Zoom | Show the stage as the game zooms it, between its `zoomout` and `zoomin` (from `startzoom`): more or less of it around the same ground line. Fixed at 1 when the stage doesn't zoom |
 | Play | Runs the layers' animations and velocities; press again to stop |
 | Ground and start positions | Shows the ground line and where player 1 (blue) and player 2 (red) start |
 | A layer's box | Shows or hides the layer in the editor only; the file doesn't change |
@@ -273,6 +274,7 @@ To try the stage, play it in the game:
 ### Not yet
 
 - A stage's animation elements' collision boxes and interpolation (stages rarely have them): edit them in the DEF.
+- Fighters, their shadows and the stage's reflection in the view: try the stage in the game.
 
 ## What it doesn't do yet
 
