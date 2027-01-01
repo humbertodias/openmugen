@@ -6,6 +6,9 @@
 
 name: editor-package
 
+permissions:
+  contents: read
+
 on:
   workflow_call:
     inputs:
