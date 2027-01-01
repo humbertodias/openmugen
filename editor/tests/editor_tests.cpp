@@ -299,6 +299,41 @@ private slots:
         QCOMPARE(farRows, QList<int>{static_cast<int>(view->stage()->ground)});
     }
 
+    void drawsLayerNoMinusOneUnderTheOthers() {
+        // The dojo with two layers at the same place: the floor (layerno 0), then the sky (layerno -1 or 0).
+        const std::filesystem::path folder = std::filesystem::temp_directory_path() / "om_editor_under";
+        std::filesystem::remove_all(folder);
+        std::filesystem::create_directories(folder);
+        std::filesystem::copy_file("data/stages/dojo.sff", folder / "dojo.sff");
+        std::string def = om::readFile("data/stages/dojo.def");
+        def = def.substr(0, def.find("[BG Sky]"));
+        auto render = [&](const std::string& name, const std::string& layers) {
+            std::ofstream(folder / name, std::ios::binary) << def << layers;
+            om::editor::StageWindow window;
+            [&] { QVERIFY(window.openStage(QString::fromStdString((folder / name).string()))); }();
+            window.findChild<QCheckBox*>("guides")->setChecked(false);
+            return window.findChild<om::editor::StageView*>()->render();
+        };
+        const std::string floor =
+            "[BG Floor]\ntype = normal\nspriteno = 0, 3\nstart = 0, 186\ndelta = 1, 1\ntile = 1, 0\n";
+        auto sky = [](int layerNo) {
+            return "[BG Sky]\ntype = normal\nspriteno = 0, 0\nstart = 0, 186\ndelta = 1, 1\ntile = 1, 0\nlayerno = " +
+                   std::to_string(layerNo) + "\n";
+        };
+        const QImage alone = render("alone.def", floor);
+        const QImage under = render("under.def", floor + sky(-1));
+        const QImage over = render("over.def", floor + sky(0));
+        auto sameFloor = [&](const QImage& image) {
+            for (int y = 190; y < 230; ++y)
+                for (int x = 0; x < image.width(); ++x)
+                    if (image.pixel(x, y) != alone.pixel(x, y)) return false;
+            return true;
+        };
+        QVERIFY(!sameFloor(over));  // after the floor in the file, on layer 0, the sky covers it
+        QVERIFY(sameFloor(under));  // on layer -1 it is drawn first, whatever its place
+        std::filesystem::remove_all(folder);
+    }
+
     void showsFightersInAStage() {
         om::editor::StageWindow window;
         QVERIFY(window.openStage("data/stages/dojo.def"));

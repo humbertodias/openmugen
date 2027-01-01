@@ -40,7 +40,9 @@ Layer parseLayer(const Section& s) {
         layer.masked = true;
     }
     layer.anim = toInt(number("actionno", 0, -1));
-    layer.front = number("layerno", 0, 0) != 0;
+    const int layerNo = static_cast<int>(number("layerno", 0, 0));
+    layer.front = layerNo > 0;
+    layer.under = layerNo < 0;
     layer.windowed = !s.get("window").empty();
     for (size_t i = 0; i < 4; ++i) layer.window[i] = number("window", i, layer.window[i]);
     return layer;

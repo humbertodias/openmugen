@@ -37,7 +37,8 @@ struct Layer {
     double spacingY = 0;
     int alpha = 255;
     int anim = -1;
-    bool front = false;
+    bool front = false;  // layerno 1: in front of the fighters
+    bool under = false;  // layerno -1 (Ikemen GO): behind the layers of layerno 0, drawn before them
     double widthTop = 0;
     double widthBottom = 0;
     double scale = 1;  // sprite pixels to world pixels: 320 over the width of the stage's localcoord

@@ -10,14 +10,17 @@
 #include <mugen/game/stage.hpp>
 #include "harness.hpp"
 
-// Stage layers: masks, blending and the front layer.
+// Stage layers: masks, blending, the front layer, and Ikemen GO's layerno -1, behind the others.
 OM_TEST(stage_layers) {
     om::Stage stage;
     stage.load(sample("om_stage.def",
                       "[BGdef]\n[BG back]\ntype = normal\nspriteno = 0,0\n"
-                      "[BG front]\ntype = normal\nspriteno = 1,0\ntrans = add\nlayerno = 1\n"));
-    check(stage.layers.size() == 2 && !stage.layers[0].masked && stage.layers[1].masked && stage.layers[1].front,
+                      "[BG front]\ntype = normal\nspriteno = 1,0\ntrans = add\nlayerno = 1\n"
+                      "[BG far]\ntype = normal\nspriteno = 2,0\nlayerno = -1\n"));
+    check(stage.layers.size() == 3 && !stage.layers[0].masked && stage.layers[1].masked && stage.layers[1].front,
           "stage layers loaded");
+    check(!stage.layers[0].under && !stage.layers[1].under && stage.layers[2].under && !stage.layers[2].front,
+          "layerno -1 is behind the fighters, under the others, not in front");
 }
 
 // Stage zoom: read from [Camera], out as the players part, in as they meet, 1 without it.

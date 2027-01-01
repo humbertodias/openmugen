@@ -744,12 +744,12 @@ void MainWindow::choosePalette(int number) {
     spritesPage_->redraw();
 }
 
-void MainWindow::openStageWindow(const QString& def) {
+StageWindow* MainWindow::openStageWindow(const QString& def) {
     auto* window = new StageWindow(this);
     window->setAttribute(Qt::WA_DeleteOnClose);
     if (!window->openStage(def)) {
         delete window;
-        return;
+        return nullptr;
     }
     // The character open here, standing in the stage: action 0, in the palette shown.
     for (const auto& action : actions_)
@@ -758,6 +758,7 @@ void MainWindow::openStageWindow(const QString& def) {
             break;
         }
     window->show();
+    return window;
 }
 
 void MainWindow::showSprites() {

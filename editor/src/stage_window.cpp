@@ -52,7 +52,7 @@ const Field layerKeys[] = {
     {"", "tile", "Tile (x, y)"},
     {"", "tilespacing", "Tile spacing"},
     {"", "velocity", "Velocity"},
-    {"", "layerno", "Layer (0 back, 1 front)"},
+    {"", "layerno", "Layer (-1 far back, 0 back, 1 front)"},
     {"", "mask", "Mask"},
     {"", "trans", "Transparency"},
     {"", "alpha", "Alpha"},
