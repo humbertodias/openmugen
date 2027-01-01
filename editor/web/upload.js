@@ -5,7 +5,19 @@
 
 // The editor's web build: a folder the user chooses, copied into the page's files under /upload (replacing the last
 // one), keeping its files' paths in it. Then the editor is told (om_folder_chosen, in web_files.cpp).
+// A saved file is downloaded straight away (om_download), in every browser alike: Qt's saveFileContent shows Chrome's
+// save dialog for each file instead, which needs a click of its own each time and says nothing when it is cancelled.
 addToLibrary({
+  om_download__deps: ['$FS', '$UTF8ToString'],
+  om_download: function (path, name) {
+    const bytes = FS.readFile(UTF8ToString(path));
+    const url = URL.createObjectURL(new Blob([bytes], { type: 'application/octet-stream' }));
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = UTF8ToString(name);
+    link.click();
+    setTimeout(function () { URL.revokeObjectURL(url); }, 60000);
+  },
   $om_before_leaving: function (event) {
     event.preventDefault();
     event.returnValue = '';
