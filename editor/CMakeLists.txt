@@ -59,7 +59,7 @@ if(OM_PORTABLE)
     endif()
     set(om_editor_after_deploy "")
     set(om_editor_deploy_options "")
-    if(WIN32)
+    if(NOT APPLE)
         # Also Qt's platform without a display, with which tools/package_editor.cmake starts it.
         set(om_editor_deploy_options "INCLUDE_PLUGINS qoffscreen")
     endif()
@@ -89,13 +89,17 @@ ${om_editor_after_deploy}")
     install(SCRIPT ${om_editor_deploy} COMPONENT editor EXCLUDE_FROM_ALL)
     if(WIN32)
         # windeployqt copies Qt's own DLLs and the compiler's; the libraries Qt itself needs (MSYS2 builds Qt on
-        # its own ICU, FreeType, HarfBuzz and others) are copied from next to Qt's.
+        # its own ICU, FreeType, HarfBuzz and others) are copied from next to Qt's. The plugins, in folders of their
+        # own, find Qt's DLLs in the package's folder first.
         install(CODE "
+if(POLICY CMP0207)
+    cmake_policy(SET CMP0207 NEW)
+endif()
 set(folder \"\${CMAKE_INSTALL_PREFIX}\")
 file(GLOB_RECURSE libraries \"\${folder}/*.dll\")
 file(GET_RUNTIME_DEPENDENCIES EXECUTABLES \"\${folder}/${om_editor_program}\" LIBRARIES \${libraries}
      RESOLVED_DEPENDENCIES_VAR found UNRESOLVED_DEPENDENCIES_VAR missing
-     DIRECTORIES \"$<TARGET_FILE_DIR:Qt6::Core>\"
+     DIRECTORIES \"\${folder}\" \"$<TARGET_FILE_DIR:Qt6::Core>\"
      PRE_EXCLUDE_REGEXES \"^api-ms-\" \"^ext-ms-\" POST_EXCLUDE_REGEXES \"[Ss]ystem32\")
 foreach(library \${found})
     get_filename_component(name \"\${library}\" NAME)
