@@ -56,6 +56,18 @@ function on_draw()
 end
 ```
 
+In any event, a mod plays sounds and changes the music:
+
+- `sound{ group, number, volume, pan, channel, file }`: a sound of `sounds.snd` in the mod's folder, or of the lifebars' SND with `file = "fight"`. `volume` is 0 to 2 (1 as recorded), `pan` -1 left to 1 right, and a sound on a `channel` (0 to 64) stops the mod's last one there. At most 32 in a frame, all mods together.
+- `music{ file, loop, volume }`: plays a file of the mod's folder (`music/theme.ogg`; WAV, MP3 or Ogg Vorbis) instead of the stage's music, until `music{}` gives that back or the fight ends. `loop` is true unless given. A file outside the mod's folder, above it with `..` or by an absolute path, is an error.
+
+```lua
+function on_round_end(winner)
+    sound{ group = 1, number = 0 }
+    if winner > 0 then music{ file = "win.ogg", loop = false } end
+end
+```
+
 - A mod gets Lua's base, math, string and table libraries only.
 
 To draw with Vulkan, build with `-DOM_GPU=ON` too and set Options → Experimental → Renderer to GPU.

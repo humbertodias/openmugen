@@ -54,7 +54,11 @@ MusicCue Game::music() const {
         case Screen::Options: return menuMusic_[0];
         case Screen::Select: return menuMusic_[1];
         case Screen::Versus: return menuMusic_[2];
-        case Screen::Fight: return stage_ ? stage_->music : MusicCue{};
+        case Screen::Fight:
+#ifdef OM_LUA
+            if (mods_.music()) return *mods_.music();  // a mod's music{}, for this fight
+#endif
+            return stage_ ? stage_->music : MusicCue{};
         case Screen::Story: {
             const Storyboard::Scene* scene = storyPlayer_ ? storyPlayer_->scene() : nullptr;
             return scene ? scene->music : MusicCue{};
@@ -70,6 +74,9 @@ void Game::sound(const std::string& key) {
 }
 
 std::vector<Sound> Game::takeSounds() {
+#ifdef OM_LUA
+    for (const Sound& s : mods_.takeSounds()) sounds_.push_back(s);  // the mods' sound{}, from any event
+#endif
     std::vector<Sound> out;
     out.swap(sounds_);
     return out;
@@ -196,6 +203,7 @@ void Game::beginFight(bool intro, bool nextTurn) {
     roundOver_ = false;
 #ifdef OM_LUA
     mods_.setFight(match_.get(), rounds_->round());
+    mods_.setFightSounds(&fight_.sounds);
     for (const Burst& burst : mods_.matchStart()) particles_.spawn(burst);
 #endif
 }

@@ -220,6 +220,59 @@ OM_TEST(lua) {
         mods.setFight(nullptr, 0);
         std::filesystem::remove_all(folder);
     }
+    {
+        // sound{} and music{}: the mod's own sounds.snd and files, the lifebars' sounds with file = "fight".
+        std::filesystem::path folder = sample("modsound", "").parent_path() / "mods";
+        std::filesystem::remove_all(folder);
+        std::filesystem::create_directories(folder / "a_loud" / "music");
+        std::filesystem::create_directories(folder / "b_quiet");
+        std::filesystem::copy_file("data/chars/kfm/kfm.snd", folder / "a_loud" / "sounds.snd");
+        std::ofstream(folder / "a_loud" / "music" / "Theme.ogg") << "not read here";
+        std::ofstream(folder / "a_loud" / "mod.lua") << R"lua(
+        function on_match_start()
+            sound{ group = 5, number = 1, volume = 0.5, channel = 3, pan = -2 }
+            sound{ group = 7, number = 0, file = "fight" }
+            music{ file = "music/theme.ogg", loop = false, volume = 0.8 }
+        end
+        function on_tick(tick)
+            if tick == 1 then music{ file = "../b_quiet/mod.lua" } end
+            if tick == 2 then music{ file = "/etc/hosts" } end
+            if tick == 3 then music{} end
+        end
+    )lua";
+        std::ofstream(folder / "b_quiet" / "mod.lua")
+            << "function on_match_start() sound{ group = 0, number = 0 } end\n";
+        om::SoundFile lifebars;
+        om::Mods mods;
+        mods.load(folder);
+        mods.setFightSounds(&lifebars);
+        om::Character kfm;
+        kfm.load("data/chars/kfm/kfm.def", {"data"}, 1);
+        om::Match match(kfm, kfm);
+        mods.setFight(&match, 1);
+        mods.matchStart();
+        const std::vector<om::Sound> sounds = mods.takeSounds();
+        check(sounds.size() == 2 && sounds[0].group == 5 && sounds[0].number == 1 && sounds[0].volume == 0.5 &&
+                  sounds[0].channel == 3 && sounds[0].pan == -1 && sounds[0].owner && sounds[0].owner != &lifebars &&
+                  sounds[1].owner == &lifebars && sounds[1].group == 7,
+              "sound{}: from the mod's sounds.snd, its pan kept in -1 to 1, or the lifebars' with file = \"fight\"; "
+              "none from a mod without sounds.snd");
+        check(mods.takeSounds().empty(), "the sounds are taken once");
+        check(mods.music() && om::lower(mods.music()->file.filename().string()) == "theme.ogg" && !mods.music()->loop &&
+                  mods.music()->volume == 0.8,
+              "music{}: a file of the mod's folder, its case loosely");
+        mods.tick(1);
+        mods.tick(2);
+        check(mods.music() && om::lower(mods.music()->file.filename().string()) == "theme.ogg" &&
+                  mods.errors().size() == 2,
+              "nothing above the mod's folder, nor an absolute path: an error, the music as it was");
+        mods.tick(3);
+        check(!mods.music(), "music{} gives the stage's music back");
+        mods.matchStart();
+        mods.setFight(nullptr, 0);
+        check(!mods.music(), "and the fight's end too");
+        std::filesystem::remove_all(folder);
+    }
 }
 
 OM_TEST(scene_script) {
