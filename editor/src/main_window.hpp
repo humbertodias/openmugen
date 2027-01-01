@@ -80,6 +80,7 @@ private:
     std::string savedAir_;  // the same for the AIR
     bool closing_ = false;  // the user chose to close without saving, or saved
     std::vector<AirDocument::Action> actions_;
+    std::vector<Diagnostic> airProblems_;  // checkAnimations of air_, with sff_'s sprites
     QHash<QPair<int, int>, QImage> images_;
     int current_ = -1;  // in actions_
     int tick_ = 0;
@@ -117,6 +118,8 @@ private:
     void whenSaved(std::function<void()> then);
     void updateTitle();
     void showSprites();  // sprites_ made again from sff_, in the palette shown
+    // What the game would skip or not find in the AIR's lines from first to last (from 1), one per line.
+    QString airProblems(int first, int last) const;
 
     void refresh();  // after the document changed
     void fillActions();

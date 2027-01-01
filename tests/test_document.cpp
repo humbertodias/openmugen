@@ -46,12 +46,13 @@ bool sameAsEngine(const om::IniDocument& doc, const std::vector<om::Section>& se
     for (size_t index = 0; index < doc.lines().size(); ++index) {
         const auto& line = doc.lines()[index];
         if (line.kind == Kind::Section) {
-            found.push_back({om::lower(std::string(line.name())), {}, {}, place(index, line.contentAt), {}});
+            found.push_back({om::lower(std::string(line.name())), {}, {}, place(index, line.contentAt), {}, {}});
             continue;
         }
         if (line.kind != Kind::Entry && line.kind != Kind::Other) continue;
-        if (found.empty()) found.push_back({"", {}, {}, {1, 1}, {}});
+        if (found.empty()) found.push_back({"", {}, {}, {1, 1}, {}, {}});
         found.back().lines.push_back(std::string(line.content()));
+        found.back().linePlaces.push_back(place(index, line.contentAt));
         if (line.kind == Kind::Entry) {
             found.back().entries.emplace_back(om::lower(std::string(line.name())), std::string(line.value()));
             found.back().places.push_back(place(index, line.valueAt));
@@ -66,7 +67,8 @@ bool sameAsEngine(const om::IniDocument& doc, const std::vector<om::Section>& se
     for (size_t i = 0; i < found.size(); ++i)
         if (found[i].title != sections[i].title || found[i].entries != sections[i].entries ||
             found[i].lines != sections[i].lines || found[i].place.line != sections[i].place.line ||
-            found[i].place.column != sections[i].place.column || !same(found[i].places, sections[i].places))
+            found[i].place.column != sections[i].place.column || !same(found[i].places, sections[i].places) ||
+            !same(found[i].linePlaces, sections[i].linePlaces))
             return false;
     return true;
 }
@@ -784,6 +786,68 @@ std::map<std::string, std::string> engineConstantsOfText(const std::string& text
     return out;
 }
 
+}
+
+OM_TEST(air_and_def_diagnostics) {
+    om::SpriteFile sprites;
+    sprites.load("data/chars/kfm/kfm.sff");
+    std::string air =
+        "[Begin Action 0]\n"
+        "0,0, 0,0, 5\n"
+        "9999,9, 0,0, 5\n"      // 3: a sprite that isn't there
+        "-1,0, 0,0, 5\n"        // no sprite: fine
+        "0,1, 0,0\n"            // 5: four values
+        "\n[Begin Action 1]\n"
+        "  Clsn2[0] = -10,0,10,-60\n"  // 8: a box before any Clsn line
+        "Clsn2: 1\n Clsn2[0] = -10,0,10,-60\n0,0, 0,0, 5\n"
+        "[Begin Action 2]\n"    // 12: no elements
+        "[Begin Action 0]\n"    // 13: again
+        "0,2, 0,0, 5\n";
+    std::vector<om::Diagnostic> found = om::checkAnimations(om::parseIniText(air), "x.air", &sprites);
+    for (const om::Diagnostic& d : found) std::printf("     %s\n", om::formatDiagnostic(d).c_str());
+    std::vector<std::pair<om::Place, std::string>> expected = {
+        {{3, 1}, "sprite 9999,9 isn't in the SFF: the element shows nothing"},
+        {{5, 1}, "not an element the game reads (group, number, x, y, time): it skips the line"},
+        {{8, 3}, "a box before any Clsn1 or Clsn2 line: the game skips it"},
+        {{12, 1}, "action 2 has no elements: the game leaves it out"},
+        {{13, 1}, "action 0 again: the game keeps the first one"},
+    };
+    bool same = found.size() == expected.size();
+    for (size_t i = 0; same && i < found.size(); ++i)
+        same = found[i].place.line == expected[i].first.line && found[i].place.column == expected[i].first.column &&
+               found[i].message == expected[i].second;
+    check(same, "AIR: what the game skips or can't find, where it is");
+    check(om::checkAnimations(om::parseIniText(air), "x.air").size() == 4, "AIR: sprites checked only when given");
+
+    // A DEF naming files that aren't there, which the game goes on without.
+    std::filesystem::path folder = std::filesystem::temp_directory_path() / "om_def_diagnostics";
+    std::filesystem::remove_all(folder);
+    std::filesystem::copy("data/chars/kfm", folder, std::filesystem::copy_options::recursive);
+    std::string def = om::readFile(folder / "kfm.def");
+    auto replace = [&](const std::string& from, const std::string& to) {
+        size_t at = def.find(from);
+        if (at != std::string::npos) def.replace(at, from.size(), to);
+    };
+    replace("kfm2.act", "gone.act");
+    replace("stcommon = common1.cns", "stcommon = nowhere.cns");
+    replace("intro.storyboard = intro.def", "intro.storyboard = \"no intro.def\"");
+    om::IniDocument::parse(def).save(folder / "kfm.def");
+    om::Character character;
+    character.load(folder / "kfm.def", {"data"}, 1);
+    std::vector<std::string> messages;
+    for (const om::Diagnostic& d : character.diagnostics) {
+        std::printf("     %s\n", om::formatDiagnostic(d).c_str());
+        if (d.file == folder / "kfm.def" && d.place.line > 0) messages.push_back(d.message);
+    }
+    auto has = [&](const std::string& text) {
+        return std::find(messages.begin(), messages.end(), text) != messages.end();
+    };
+    check(messages.size() == 3 && has("pal3 gone.act isn't there: palette 3 shows the SFF's own colors") &&
+              has("stcommon nowhere.cns isn't there: it isn't in the character's folder or a data folder, and the "
+                  "game goes on without it") &&
+              has("intro.storyboard no intro.def isn't there: the game skips it"),
+          "DEF: palettes, stcommon and storyboards that aren't there, where they are named");
+    std::filesystem::remove_all(folder);
 }
 
 OM_TEST(constant_uses) {

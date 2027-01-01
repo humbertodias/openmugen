@@ -31,6 +31,7 @@
 #include <QUndoCommand>
 #include <QVBoxLayout>
 #include <algorithm>
+#include <climits>
 #include <stdexcept>
 
 #include "commands_page.hpp"
@@ -390,6 +391,7 @@ void MainWindow::setText(Document document, const std::string& text) {
 
 void MainWindow::refresh() {
     actions_ = air_.actions();
+    airProblems_ = checkAnimations(parseIniText(air_.text()), files_.anim.filename(), &sff_);
     // The box chosen stays chosen while its line is still a box of the element shown.
     if (box_ && (*box_ >= air_.ini().lines().size() || air_.ini().lines()[*box_].kind != IniDocument::Kind::Entry))
         box_.reset();
@@ -399,13 +401,29 @@ void MainWindow::refresh() {
     updatePreview();
 }
 
+QString MainWindow::airProblems(int first, int last) const {
+    QStringList out;
+    for (const Diagnostic& d : airProblems_)
+        if (d.place.line >= first && d.place.line <= last)
+            out << tr("Line %1: %2").arg(d.place.line).arg(QString::fromStdString(d.message));
+    return out.join('\n');
+}
+
 void MainWindow::fillActions() {
     QSignalBlocker block(actionList_);
     actionList_->clear();
-    for (const auto& action : actions_) {
+    for (size_t i = 0; i < actions_.size(); ++i) {
+        const auto& action = actions_[i];
         auto* item = new QListWidgetItem(
             tr("%1  (%2)").arg(action.number).arg(static_cast<int>(action.animation.frames.size())));
         if (action.animation.frames.empty()) item->setForeground(Qt::gray);
+        // Its lines: from its header to the next action's, or to the end.
+        int last = i + 1 < actions_.size() ? static_cast<int>(actions_[i + 1].line) : INT_MAX;
+        QString problems = airProblems(static_cast<int>(action.line) + 1, last);
+        if (!problems.isEmpty()) {
+            item->setForeground(QColor(0xc0, 0x30, 0x30));
+            item->setToolTip(problems);
+        }
         actionList_->addItem(item);
     }
     actionList_->setCurrentRow(current_);
@@ -435,7 +453,18 @@ void MainWindow::showElements() {
             }
             QString label = QString::number(row);
             if (row == action.animation.loopStart && row > 0) label += tr(" loop");
-            elements_->setVerticalHeaderItem(row, new QTableWidgetItem(label));
+            auto* header = new QTableWidgetItem(label);
+            int line = static_cast<int>(action.elementLines[row]) + 1;
+            QString problems = airProblems(line, line);
+            if (!problems.isEmpty()) {
+                header->setForeground(QColor(0xc0, 0x30, 0x30));
+                header->setToolTip(problems);
+                for (int column = 0; column < elements_->columnCount(); ++column) {
+                    elements_->item(row, column)->setForeground(QColor(0xc0, 0x30, 0x30));
+                    elements_->item(row, column)->setToolTip(problems);
+                }
+            }
+            elements_->setVerticalHeaderItem(row, header);
         }
     }
     filling_ = false;
@@ -696,6 +725,12 @@ void MainWindow::showSprites() {
     else sprites_.selectPalette(shownPalette_);
     images_.clear();
     updatePreview();
+    // A sprite added or removed: which elements show nothing.
+    if (!actions_.empty()) {
+        airProblems_ = checkAnimations(parseIniText(air_.text()), files_.anim.filename(), &sff_);
+        fillActions();
+        showElements();
+    }
 }
 
 void MainWindow::askNewAction() {

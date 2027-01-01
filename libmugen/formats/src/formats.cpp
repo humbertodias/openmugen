@@ -773,7 +773,8 @@ Frame Animation::sample(int tick) const {
     return frame;
 }
 
-Animation parseAction(const std::vector<std::string>& lines, std::vector<size_t>* frameLines) {
+Animation parseAction(const std::vector<std::string>& lines, std::vector<size_t>* frameLines,
+                      std::vector<size_t>* skipped) {
     Animation anim;
     std::vector<Box> defaultAttack, defaultBody, nextAttack, nextBody;
     std::vector<Box>* target = nullptr;
@@ -797,6 +798,7 @@ Animation parseAction(const std::vector<std::string>& lines, std::vector<size_t>
                 auto v = splitList(line.substr(eq + 1));
                 double a = numberAt(v, 0, 0), b = numberAt(v, 1, 0), c = numberAt(v, 2, 0), d = numberAt(v, 3, 0);
                 if (target) target->push_back({std::min(a, c), std::min(b, d), std::max(a, c), std::max(b, d)});
+                else if (skipped) skipped->push_back(i);
                 continue;
             }
             bool attack = key.size() > 4 && key[4] == '1';
@@ -811,7 +813,10 @@ Animation parseAction(const std::vector<std::string>& lines, std::vector<size_t>
             target->clear();
         } else {
             auto v = splitList(line);
-            if (v.size() < 5) continue;
+            if (v.size() < 5) {
+                if (skipped) skipped->push_back(i);
+                continue;
+            }
             Frame frame;
             frame.group = toInt(numberAt(v, 0, -1));
             frame.number = toInt(numberAt(v, 1, -1));
@@ -858,6 +863,44 @@ std::map<int, Animation> animationsOf(const std::vector<Section>& sections) {
         Animation anim = parseAction(section.lines);
         if (!anim.frames.empty()) out.emplace(number, std::move(anim));
     }
+    return out;
+}
+
+std::vector<Diagnostic> checkAnimations(const std::vector<Section>& sections, const std::filesystem::path& file,
+                                        const SpriteFile* sprites) {
+    std::vector<Diagnostic> out;
+    auto warn = [&](Place place, std::string message) {
+        out.push_back({file, place, Diagnostic::Severity::Warning, std::move(message)});
+    };
+    std::set<int> seen;
+    for (const Section& section : sections) {
+        if (section.title.rfind("begin action", 0) != 0) continue;
+        int number = std::atoi(section.title.c_str() + 12);
+        std::vector<size_t> frameLines, skipped;
+        Animation anim = parseAction(section.lines, &frameLines, &skipped);
+        for (size_t line : skipped)
+            warn(section.linePlaces[line],
+                 lower(section.lines[line]).rfind("clsn", 0) == 0
+                     ? "a box before any Clsn1 or Clsn2 line: the game skips it"
+                     : "not an element the game reads (group, number, x, y, time): it skips the line");
+        if (anim.frames.empty()) {
+            warn(section.place, "action " + std::to_string(number) + " has no elements: the game leaves it out");
+            continue;
+        }
+        if (!seen.insert(number).second)
+            warn(section.place, "action " + std::to_string(number) + " again: the game keeps the first one");
+        if (!sprites) continue;
+        for (size_t i = 0; i < anim.frames.size(); ++i) {
+            const Frame& frame = anim.frames[i];
+            if (frame.group < 0 || frame.number < 0 || sprites->find(frame.group, frame.number)) continue;
+            warn(section.linePlaces[frameLines[i]], "sprite " + std::to_string(frame.group) + "," +
+                                                        std::to_string(frame.number) +
+                                                        " isn't in the SFF: the element shows nothing");
+        }
+    }
+    std::stable_sort(out.begin(), out.end(), [](const Diagnostic& a, const Diagnostic& b) {
+        return a.place.line != b.place.line ? a.place.line < b.place.line : a.place.column < b.place.column;
+    });
     return out;
 }
 

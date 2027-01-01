@@ -99,6 +99,8 @@ Open a character's `.def` (`File > Open character`, or on the command line). Its
 
 A value that would break the line, such as one with a comma, is refused and the cell goes back. On macOS, `Ctrl` is `Cmd`.
 
+What `openmugen --check` would find wrong in the AIR file shows in red: the action in the list, with every problem in its lines as the tooltip, and the element's row. These are elements showing a sprite the SFF doesn't have (again as sprites are added or removed in the Sprites tab), lines the game skips, actions without elements and an action number used twice.
+
 `--action n`, `--tick t`, `--palette n`, `--tab name` (animations, character, states, commands, constants, sprites or sounds), `--state n` and `--screenshot file.png` open an action at a tick in a palette, or a tab or a statedef, and draw the window to a PNG, then quit, for documentation: `QT_QPA_PLATFORM=offscreen ./build/editor/openmugen-editor data/chars/kfm/kfm.def --action 200 --tick 3 --screenshot shot.png`.
 
 ## The Character tab
