@@ -10,6 +10,7 @@
 #include <vector>
 
 #include <mugen/game/character.hpp>
+#include <mugen/game/inspect.hpp>
 #include <mugen/game/palfx.hpp>
 
 namespace om {
@@ -262,6 +263,7 @@ public:
     const Character& character;
     Events& events;
     Fighter* opponent = nullptr;
+    Inspection* inspection = nullptr;  // when set, the controllers that run are added to its ran
     int side = 0;  // 0: player 1's side, 1: player 2's
     // Helpers: made by parent for the player root, with their own state machine on root's character.
     Fighter* parent = nullptr;
@@ -372,7 +374,7 @@ private:
     void builtinTransitions();
     bool inGuardDistance() const;
     void runState(int number, bool frozen);
-    bool triggered(const Controller& controller);
+    int triggered(const Controller& controller);  // the triggerN group that holds, 0 for none
     void execute(const Controller& controller);
     // The controllers too long for a line or two in execute's switch, one per type or per related types.
     void playSound(const Controller& c);

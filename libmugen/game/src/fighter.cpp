@@ -225,19 +225,19 @@ void Fighter::builtinTransitions() {
     }
 }
 
-bool Fighter::triggered(const Controller& c) {
+int Fighter::triggered(const Controller& c) {
     for (const ExprPtr& e : c.all)
-        if (!e || !e->eval(*this).truth()) return false;
+        if (!e || !e->eval(*this).truth()) return 0;
     for (int i = 1;; ++i) {
         auto it = c.groups.find(i);
-        if (it == c.groups.end()) return false;
+        if (it == c.groups.end()) return 0;
         bool all = true;
         for (const ExprPtr& e : it->second)
             if (!e || !e->eval(*this).truth()) {
                 all = false;
                 break;
             }
-        if (all) return true;
+        if (all) return i;
     }
 }
 
@@ -249,8 +249,10 @@ void Fighter::runState(int number, bool frozen) {
         if (frozen && !c.ignoreHitPause) continue;
         if (c.persistent == 0 && fired_.count(&c)) continue;
         if (c.persistent > 1 && time % c.persistent != 0) continue;
-        if (!triggered(c)) continue;
+        int trigger = triggered(c);
+        if (trigger == 0) continue;
         if (c.persistent == 0) fired_.insert(&c);
+        if (inspection) inspection->ran.push_back({number, c.name, c.file, c.place, trigger});
         execute(c);
         if (stateChanged_ && number >= 0) return;
     }

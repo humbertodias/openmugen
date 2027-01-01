@@ -49,6 +49,7 @@ mugen_layer(game
     game/src/character.cpp
     game/src/fighter.cpp
     game/src/match.cpp
+    game/src/inspect.cpp
     game/src/stage.cpp
     game/src/scene_layers.cpp
     game/src/mod_info.cpp)

@@ -167,6 +167,17 @@ void Game::beginFight(bool intro, bool nextTurn) {
     if (!fight_.common.waves.empty()) match_->useCommonSounds(&fight_.common);
     match_->useCommonAnimations(&fight_.fxAnimations);
     match_->timeLimit = mode_ == Mode::Training ? 0 : settings.roundSeconds * 60;
+    if (!settings.inspect.empty()) {
+        if (!inspectLog_) inspectLog_ = std::make_shared<std::ofstream>(settings.inspect, std::ios::binary);
+        *inspectLog_ << "fight: " << cast[0][0]->name << " vs " << cast[1][0]->name << '\n';
+        // Each tick of the match, each player: its side (1 or 2), its name, then what it did.
+        auto ticks = std::make_shared<std::map<const Fighter*, int>>();
+        match_->inspector = [log = inspectLog_, ticks](const Fighter& f, const Inspection& inspection) {
+            *log << "tick " << (*ticks)[&f]++ << " P" << f.side + 1 << ' ' << f.character.name << ": "
+                 << formatInspection(inspection);
+            log->flush();
+        };
+    }
     for (int slot = 0; slot < 4; ++slot) {
         Fighter* f = slot < 2 ? &match_->fighter(slot) : match_->partner(slot - 2);
         if (f) f->aiLevel = computer(slot) ? settings.difficulty : 0;

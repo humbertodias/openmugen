@@ -23,6 +23,7 @@ struct Settings {
     std::filesystem::path engineData = "data";
     std::filesystem::path games = "data";
     std::filesystem::path config;  // openmugen.cfg, where the options are saved; empty: not saved
+    std::filesystem::path inspect;  // --inspect: each fight's ticks are logged there, fighter by fighter; not saved
     int roundSeconds = 99;
     int rounds = 2;
     int difficulty = 4;

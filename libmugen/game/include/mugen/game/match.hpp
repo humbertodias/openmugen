@@ -2,6 +2,7 @@
 
 #pragma once
 
+#include <functional>
 #include <memory>
 #include <vector>
 
@@ -32,6 +33,9 @@ public:
     Match(const Character& first, const Character& second, Bounds bounds = {});
 
     void step(uint16_t firstKeys, uint16_t secondKeys);
+    // When set, step calls it after each tick for each player (the leaders and partners, not helpers) with what it
+    // did: its state, the controllers that ran and the variables that changed.
+    std::function<void(const Fighter&, const Inspection&)> inspector;
     void reset();
     // A second player for that team (Simul), fighting beside its leader; call before the round starts.
     void addPartner(const Character& character, int side);
@@ -68,6 +72,7 @@ public:
     bool noKnockout = false;
 
 private:
+    void tick(uint16_t firstKeys, uint16_t secondKeys);
     void resolveHits();
     bool reaches(const Fighter& attacker, const Fighter& defender) const;
     bool canHit(const HitDef& hit, int side, const Fighter& defender) const;

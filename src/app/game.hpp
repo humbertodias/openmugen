@@ -4,6 +4,7 @@
 
 #include <array>
 #include <filesystem>
+#include <fstream>
 #include <functional>
 #include <iosfwd>
 #include <map>
@@ -143,6 +144,7 @@ private:
     std::map<std::pair<int, int>, std::unique_ptr<Character>> characters_;
     std::map<std::filesystem::path, std::unique_ptr<Stage>> arenas_;
     std::unique_ptr<Match> match_;
+    std::shared_ptr<std::ofstream> inspectLog_;  // settings.inspect, opened with the first fight
     std::unique_ptr<Rounds> rounds_;
     void stepMods();
     void loadScripts();
