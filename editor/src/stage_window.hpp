@@ -24,6 +24,7 @@ class QSlider;
 namespace om::editor {
 
 class SpritesPage;
+class StageAnimations;
 class StageView;
 
 // The stage DEFs in a folder or the folders in it, in path order.
@@ -57,6 +58,7 @@ public:
     void moveOffset(int dx, int dy);
     const StageDocument& document() const { return document_; }
     SpritesPage* spritesPage() const { return spritesPage_; }
+    StageAnimations* animations() const { return animations_; }
     const SpriteFile& sprites() const { return sff_; }
     QUndoStack& undoStack() { return undo_; }
 
@@ -68,6 +70,7 @@ private:
     SpriteFile sff_;                  // the stage's SFF as edited, which the view shows
     std::filesystem::path sffFile_;   // where it is; empty before it is read, or without one
     SpritesPage* spritesPage_ = nullptr;
+    StageAnimations* animations_ = nullptr;
     QString def_;
     std::string saved_;
     QUndoStack undo_;

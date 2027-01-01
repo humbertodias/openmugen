@@ -27,6 +27,7 @@
 #include "dialogs.hpp"
 #include "paths.hpp"
 #include "sprites_page.hpp"
+#include "stage_animations.hpp"
 #include "stage_view.hpp"
 #ifdef Q_OS_WASM
 #include "web_files.hpp"
@@ -299,6 +300,19 @@ StageWindow::StageWindow(QWidget* parent) : QMainWindow(parent) {
     spritesDock->setWidget(spritesPage_);
     addDockWidget(Qt::RightDockWidgetArea, spritesDock);
     tabifyDockWidget(rightDock, spritesDock);
+    // The stage's [Begin Action n], edited in the DEF's text like the layers.
+    animations_ = new StageAnimations;
+    animations_->setEdit([this](const QString& label, const std::string& text) {
+        edit(label, StageDocument::parse(text), currentLayer());
+    });
+    connect(animations_, &StageAnimations::message, this,
+            [this](const QString& text) { statusBar()->showMessage(text, 6000); });
+    auto* animationsDock = new QDockWidget(tr("Animations"), this);
+    animationsDock->setObjectName("animationsDock");
+    animationsDock->setFeatures(QDockWidget::NoDockWidgetFeatures);
+    animationsDock->setWidget(animations_);
+    addDockWidget(Qt::RightDockWidgetArea, animationsDock);
+    tabifyDockWidget(spritesDock, animationsDock);
     rightDock->raise();
     connect(spritesPage_, &SpritesPage::edited, spritesDock, &QDockWidget::raise);
 
@@ -400,6 +414,7 @@ bool StageWindow::reload(int layer) {
     cameraY_->blockSignals(false);
     view_->setStage(std::move(stage));
     view_->setTick(tick);
+    animations_->setText(document_.text());
     if (read) spritesPage_->open();
     moveCamera();
 
