@@ -51,6 +51,13 @@
 		height: 200px;
 		display: none;
 	}
+	#loading, #start {
+		height: 360px;
+	}
+	.logo {
+		display: block;
+		margin: 0 auto 24px;
+	}
 	#spinner {
 		border-radius: 50%;
 		width: 48px;
@@ -130,11 +137,13 @@
 	</section>
 
 	<div class="info-overlay" id="loading">
+		<img class="logo" src="logo.png" width="160" height="160" alt="OpenMugen">
 		<div id="spinner"></div>
 		<div id="status">Downloading...</div>
 		<progress value="0" max="100" id="progress" hidden></progress>
 	</div>
 	<div class="info-overlay" id="start">
+		<img class="logo" src="logo.png" width="160" height="160" alt="OpenMugen">
 		<a href="#" id="load">Start OpenMugen</a>
 	</div>
 	<div class="info-overlay" id="ended">
