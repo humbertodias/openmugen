@@ -39,6 +39,7 @@
 #include "preview.hpp"
 #include "sounds_page.hpp"
 #include "sprites_page.hpp"
+#include "stage_animations.hpp"
 #include "stage_view.hpp"
 #include "stage_window.hpp"
 #include "states_page.hpp"
@@ -206,6 +207,54 @@ private slots:
             QVERIFY(a.group == b.group && a.number == b.number && a.axisX == b.axisX && a.axisY == b.axisY);
             QVERIFY(om::spriteColors(a) == om::spriteColors(b));
         }
+        std::filesystem::remove_all(folder);
+    }
+
+    void editsAStagesAnimations() {
+        const std::filesystem::path folder = std::filesystem::temp_directory_path() / "om_editor_stage_animations";
+        std::filesystem::remove_all(folder);
+        std::filesystem::copy("data/stages", folder, std::filesystem::copy_options::recursive);
+        om::editor::StageWindow window;
+        QVERIFY(window.openStage(QString::fromStdString((folder / "dojo.def").string())));
+        const std::string original = window.document().text();
+        auto* view = window.findChild<om::editor::StageView*>();
+        auto* panel = window.animations();
+        auto* actions = panel->findChild<QListWidget*>("stageActions");
+        auto* elements = panel->findChild<QTableWidget*>("stageElements");
+        QCOMPARE(actions->count(), 0);
+
+        // An action with one element, in the DEF and in the stage the view draws.
+        panel->addAction(10);
+        QCOMPARE(actions->count(), 1);
+        QCOMPARE(panel->currentAction(), 10);
+        QVERIFY(window.document().text().find("[Begin Action 10]") != std::string::npos);
+        QCOMPARE(view->stage()->animations.at(10).frames.size(), size_t(1));
+        panel->addAction(10);  // refused: the game would only play the first
+        QCOMPARE(actions->count(), 1);
+
+        // A field edited in its cell, a copy of the element inserted after it, one removed.
+        elements->item(0, om::editor::StageAnimations::Number)->setText("2");
+        QCOMPARE(view->stage()->animations.at(10).frames[0].number, 2);
+        elements->setCurrentCell(0, 0);
+        panel->insertElement();
+        QCOMPARE(elements->rowCount(), 2);
+        QCOMPARE(view->stage()->animations.at(10).frames[1].number, 2);
+        elements->item(1, om::editor::StageAnimations::Time)->setText("7");
+        QCOMPARE(view->stage()->animations.at(10).frames[1].time, 7);
+        elements->item(1, om::editor::StageAnimations::Time)->setText("1,2");  // would split the field: refused
+        QCOMPARE(view->stage()->animations.at(10).frames[1].time, 7);
+        QCOMPARE(elements->item(1, om::editor::StageAnimations::Time)->text(), QString("7"));
+        elements->setCurrentCell(0, 0);
+        panel->removeElement();
+        QCOMPARE(view->stage()->animations.at(10).frames.size(), size_t(1));
+        QCOMPARE(view->stage()->animations.at(10).frames[0].time, 7);
+
+        // Saved, then every edit undone: the DEF as it was.
+        QVERIFY(window.save());
+        QCOMPARE(om::readFile(folder / "dojo.def"), window.document().text());
+        while (window.undoStack().canUndo()) window.undoStack().undo();
+        QCOMPARE(window.document().text(), original);
+        QCOMPARE(actions->count(), 0);
         std::filesystem::remove_all(folder);
     }
 

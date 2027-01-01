@@ -48,8 +48,8 @@ int main(int argc, char** argv) {
             if (!view.openStage(def) && parser.isSet(screenshot)) return 1;
             if (parser.isSet(tick)) view.setTick(parser.value(tick).toInt());
             // A stage's Sprites panel, next to its properties.
-            if (parser.value(tab) == "sprites")
-                if (auto* dock = view.findChild<QDockWidget*>("spritesDock")) dock->raise();
+            if (parser.value(tab) == "sprites" || parser.value(tab) == "animations")
+                if (auto* dock = view.findChild<QDockWidget*>(parser.value(tab) + "Dock")) dock->raise();
             view.resize(900, 640);
             view.show();
             if (parser.isSet(screenshot))
