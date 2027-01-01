@@ -200,6 +200,8 @@ A stage opens in a window of its own, from `File > Open stage...` or from the co
 
 Copy a stage's folder before editing it if you want to keep the original: **Save** writes over the DEF and makes no backup.
 
+The **Sprites** panel, next to **Properties**, is the stage's SFF as the character's Sprites tab shows one: sprites added or replaced from images, saved as PNG, removed, and their group, number and axis changed, drawn in the view at once. Edits are undone with the stage's; **Save** writes the SFF too, in the version it had, when it changed (in the browser it is downloaded). `--tab sprites` opens a stage with the panel shown.
+
 `File > New stage...` makes one from an image (PNG, BMP or GIF): next to the DEF chosen, an SFF of the same name with the image as sprite 0,0 (SFF v1, or v2 for an image of more than 255 colors), and a DEF with one layer that shows it, centered and from the top of the screen, moving with the camera. The camera goes as far as the image reaches, and the fighters start at -70 and 70 and stand at 200, the game's values without those keys; change them, and add layers, as in any stage. It refuses to write over a DEF or SFF that is there. In the browser both files are downloaded at once, to put in a folder of their own, and **Save** downloads the DEF again.
 
 The window has the layers on the left, the stage in the middle, drawn as the game draws it at zoom 1, and the properties on the right.
@@ -268,7 +270,7 @@ To try the stage, play it in the game:
 
 ### Not yet
 
-- The stage's sprites (SFF) and animations: they are shown, not edited.
+- The stage's animations (`[Begin Action]` in its DEF): they are shown, not edited.
 
 ## What it doesn't do yet
 

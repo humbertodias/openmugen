@@ -55,6 +55,7 @@ void Stage::load(const std::filesystem::path& def, const std::string& text) {
     };
     layers.clear();
     script.clear();
+    spritesFile.clear();
     unit = 1;
     screenWidth = 320;
     bounds.halfScreen = 160;
@@ -109,6 +110,7 @@ void Stage::load(const std::filesystem::path& def, const std::string& text) {
             std::filesystem::path file = resolveFile(base, s.get("spr"));
             if (!std::filesystem::exists(file)) file = resolveFile(base.parent_path(), s.get("spr"));
             sprites.load(file);
+            spritesFile = file;
         }
         if (s.title.rfind("bg ", 0) == 0) {
             std::string type = lower(s.get("type", "normal"));

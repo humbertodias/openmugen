@@ -7,6 +7,7 @@
 
 #include <QApplication>
 #include <QCommandLineParser>
+#include <QDockWidget>
 #include <QTimer>
 
 #include <mugen/document/stage.hpp>
@@ -46,6 +47,9 @@ int main(int argc, char** argv) {
             om::editor::StageWindow view;
             if (!view.openStage(def) && parser.isSet(screenshot)) return 1;
             if (parser.isSet(tick)) view.setTick(parser.value(tick).toInt());
+            // A stage's Sprites panel, next to its properties.
+            if (parser.value(tab) == "sprites")
+                if (auto* dock = view.findChild<QDockWidget*>("spritesDock")) dock->raise();
             view.resize(900, 640);
             view.show();
             if (parser.isSet(screenshot))

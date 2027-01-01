@@ -228,11 +228,11 @@ void MainWindow::buildUi() {
     tabs_->addTab(constants_, tr("Constants"));
     spritesPage_ = new SpritesPage(&sff_, &sprites_, &undo_);
     spritesPage_->setUsage([this](int group, int number) {
-        std::vector<int> out;
+        QStringList out;
         for (const auto& action : actions_)
             for (const Frame& frame : action.animation.frames)
                 if (frame.group == group && frame.number == number) {
-                    out.push_back(action.number);
+                    out << tr("action %1").arg(action.number);
                     break;
                 }
         return out;

@@ -50,6 +50,7 @@ Layer parseLayer(const Section& section);
 struct Stage {
     std::string name = "Training";
     SpriteFile sprites;
+    std::filesystem::path spritesFile;  // [BGdef] spr, where load found it; empty without one
     std::vector<Layer> layers;
     Bounds bounds;
     double ground = 200;

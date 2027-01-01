@@ -162,6 +162,53 @@ private slots:
         std::filesystem::remove_all(folder);
     }
 
+    void editsAStagesSprites() {
+        const std::filesystem::path folder = std::filesystem::temp_directory_path() / "om_editor_stage_sprites";
+        std::filesystem::remove_all(folder);
+        std::filesystem::copy("data/stages", folder, std::filesystem::copy_options::recursive);
+        const std::string def = om::readFile(folder / "dojo.def");
+        const std::string sff = om::readFile(folder / "dojo.sff");
+        om::editor::StageWindow window;
+        QVERIFY(window.openStage(QString::fromStdString((folder / "dojo.def").string())));
+        auto* view = window.findChild<om::editor::StageView*>();
+        const size_t count = window.sprites().sprites().size();
+        QVERIFY(count > 0 && view->stage()->sprites.sprites().size() == count);
+        // What shows the sprite chosen: the sky's layer.
+        window.spritesPage()->select(0, 0);
+        QVERIFY(window.spritesPage()->findChild<QLabel*>("spriteInfo")->text().contains("layer Sky"));
+
+        // A sprite added shows in the view's stage at once, and is saved with the SFF.
+        QImage image(16, 8, QImage::Format_RGB32);
+        image.fill(qRgb(200, 40, 40));
+        QString error;
+        QVERIFY2(window.spritesPage()->importImage(image, 9, 0, error), qPrintable(error));
+        QVERIFY(view->stage()->sprites.find(9, 0));
+        QVERIFY(window.windowTitle().contains("*"));
+        QVERIFY(window.save());
+        QVERIFY(!window.windowTitle().contains("*"));
+        om::SpriteFile saved;
+        saved.load(folder / "dojo.sff");
+        QCOMPARE(saved.sprites().size(), count + 1);
+        QVERIFY(saved.find(9, 0) && saved.find(9, 0)->width == 16);
+        QCOMPARE(om::readFile(folder / "dojo.def"), def);
+
+        // Undone and saved: the same sprites as before (the writer's bytes, not the original file's).
+        window.undoStack().undo();
+        QVERIFY(!view->stage()->sprites.find(9, 0));
+        QVERIFY(window.save());
+        om::SpriteFile original, again;
+        original.parse(sff);
+        again.load(folder / "dojo.sff");
+        QCOMPARE(again.sprites().size(), original.sprites().size());
+        for (size_t i = 0; i < original.sprites().size(); ++i) {
+            const om::Sprite& a = original.sprites()[i];
+            const om::Sprite& b = again.sprites()[i];
+            QVERIFY(a.group == b.group && a.number == b.number && a.axisX == b.axisX && a.axisY == b.axisY);
+            QVERIFY(om::spriteColors(a) == om::spriteColors(b));
+        }
+        std::filesystem::remove_all(folder);
+    }
+
     void makesAStage() {
         const std::filesystem::path folder = std::filesystem::temp_directory_path() / "om_editor_new_stage";
         std::filesystem::remove_all(folder);

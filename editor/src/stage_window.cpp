@@ -268,6 +268,39 @@ StageWindow::StageWindow(QWidget* parent) : QMainWindow(parent) {
     rightDock->setFeatures(QDockWidget::NoDockWidgetFeatures);
     rightDock->setWidget(scroll);
     addDockWidget(Qt::RightDockWidgetArea, rightDock);
+    // The stage's SFF, as a character's Sprites tab shows it; a stage's sprites aren't recolored.
+    spritesPage_ = new SpritesPage(&sff_, &sff_, &undo_);
+    spritesPage_->setUsage([this](int group, int number) {
+        QStringList out;
+        const Stage* stage = view_->stage();
+        if (!stage) return out;
+        // The layers that show it themselves, then the actions whose elements do (shown by layers with that action).
+        const auto written = document_.layers();
+        for (size_t i = 0; i < stage->layers.size() && i < written.size(); ++i)
+            if (stage->layers[i].anim < 0 && stage->layers[i].group == group && stage->layers[i].number == number)
+                out << tr("layer %1").arg(QString::fromStdString(written[i].name));
+        for (const auto& [action, animation] : stage->animations)
+            for (const Frame& frame : animation.frames)
+                if (frame.group == group && frame.number == number) {
+                    out << tr("action %1").arg(action);
+                    break;
+                }
+        return out;
+    });
+    connect(spritesPage_, &SpritesPage::message, this,
+            [this](const QString& text) { statusBar()->showMessage(text, 6000); });
+    connect(spritesPage_, &SpritesPage::spritesChanged, this, [this] {
+        reload(currentLayer());
+        updateTitle();
+    });
+    auto* spritesDock = new QDockWidget(tr("Sprites"), this);
+    spritesDock->setObjectName("spritesDock");
+    spritesDock->setFeatures(QDockWidget::NoDockWidgetFeatures);
+    spritesDock->setWidget(spritesPage_);
+    addDockWidget(Qt::RightDockWidgetArea, spritesDock);
+    tabifyDockWidget(rightDock, spritesDock);
+    rightDock->raise();
+    connect(spritesPage_, &SpritesPage::edited, spritesDock, &QDockWidget::raise);
 
     cameraX_ = new QSlider(Qt::Horizontal);
     cameraY_ = new QSlider(Qt::Horizontal);
@@ -321,6 +354,8 @@ bool StageWindow::openStage(const QString& def) {
         document_ = document;
         hidden_.clear();
         play_->setChecked(false);
+        sffFile_.clear();  // read again from the stage's SFF
+        spritesPage_->setSaved();
         if (!reload(0)) {
             def_ = previous;
             document_ = before;
@@ -346,6 +381,15 @@ bool StageWindow::reload(int layer) {
         warn(this, tr("Stage"), tr("Can't read the stage:\n%1").arg(e.what()));
         return false;
     }
+    bool read = false;  // the SFF was read again: the panel shows it once the view has the stage
+    // The SFF as edited, while the stage names the same one; another one named, when nothing is left to save, is read.
+    if (stage->spritesFile == sffFile_ && !sffFile_.empty()) {
+        stage->sprites = sff_;
+    } else if (!spritesPage_->changed()) {
+        sff_ = stage->sprites;
+        sffFile_ = stage->spritesFile;
+        read = true;
+    }
     const int tick = view_->tick();
     cameraX_->blockSignals(true);
     cameraY_->blockSignals(true);
@@ -356,6 +400,7 @@ bool StageWindow::reload(int layer) {
     cameraY_->blockSignals(false);
     view_->setStage(std::move(stage));
     view_->setTick(tick);
+    if (read) spritesPage_->open();
     moveCamera();
 
     filling_ = true;
@@ -523,6 +568,17 @@ bool StageWindow::save() {
     if (def_.isEmpty()) return false;
     try {
         document_.save(pathOf(def_));
+        // In the version it was read in, as a character's.
+        if (spritesPage_->changed() && sffFile_.empty())
+            throw std::runtime_error(
+                tr("The stage names no SFF ([BGdef] spr): its sprites can't be saved.").toStdString());
+        if (spritesPage_->changed()) {
+            sff_.save(sffFile_, sff_.version());
+            spritesPage_->setSaved();
+#ifdef Q_OS_WASM
+            download(sffFile_);
+#endif
+        }
     } catch (const std::exception& e) {
         warn(this, tr("Save"), e.what());
         return false;
@@ -539,14 +595,16 @@ bool StageWindow::save() {
 }
 
 void StageWindow::whenSaved(std::function<void()> then) {
-    if (document_.text() == saved_) return then();
+    if (!unsaved()) return then();
     askToSave(this, tr("Save the changes to the stage?"), [this, then = std::move(then)](bool keep) {
         if (!keep || save()) then();
     });
 }
 
+bool StageWindow::unsaved() const { return document_.text() != saved_ || spritesPage_->changed(); }
+
 void StageWindow::closeEvent(QCloseEvent* event) {
-    if (closing_ || document_.text() == saved_) return event->accept();
+    if (closing_ || !unsaved()) return event->accept();
     event->ignore();
     whenSaved([this] {
         closing_ = true;
@@ -562,9 +620,9 @@ void StageWindow::moveCamera() { view_->setCamera(cameraX_->value(), cameraY_->v
 
 void StageWindow::updateTitle() {
     const QString name = view_ && view_->stage() ? QString::fromStdString(view_->stage()->name) : tr("Stage");
-    setWindowTitle(name + (document_.text() == saved_ ? "" : " *") + " - OpenMugen Editor");
+    setWindowTitle(name + (unsaved() ? " *" : "") + " - OpenMugen Editor");
 #ifdef Q_OS_WASM
-    setUnsaved(this, document_.text() != saved_);
+    setUnsaved(this, unsaved());
 #endif
 }
 
