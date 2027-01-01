@@ -135,4 +135,6 @@ python3 -m http.server -d build-web
 
 Then open http://localhost:8000. The page must be served over HTTP: opening `index.html` as a file does not work.
 
+The character editor has a web build of its own, with Qt for WebAssembly and another Emscripten version: see [building it](editor.md#in-the-browser) and [running it locally](editor.md#running-it-locally).
+
 The `web` workflow builds the web version, and the [character editor's](editor.md#in-the-browser), on every push and pull request, and publishes both to GitHub Pages for `v*` tags or when run by hand: a front page (`web/home.html`) at the site's root, the game in `game/` and the editor in `editor/`.

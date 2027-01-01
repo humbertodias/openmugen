@@ -2,6 +2,11 @@
 build
 build-web
 build-fuzz
+build-*/
+
+# The web editor's toolchain, where docs/editor.md puts it: Qt for WebAssembly (aqt) and its emsdk
+qt/
+emsdk-editor/
 cmake-build-*
 *.o
 *.a
