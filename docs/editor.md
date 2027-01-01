@@ -103,9 +103,9 @@ A value that would break the line, such as one with a comma, is refused and the 
 
 ## The Character tab
 
-The DEF's `[Info]` fields and the `[Files]` the game reads, `pal1` to `pal12` among them, as written: a name keeps its quotes, and a field changes its line's value only, its comment and spacing kept. A field left empty that isn't in the file adds nothing; one that is there is emptied, not removed. A value with `;` is refused, as the game would read it cut there.
+The DEF's `[Info]` fields (`pal.defaults`, the palette order, among them), the `[Files]` the game reads, `pal1` to `pal12` among them, and the `[Arcade]` storyboards (`intro.storyboard` and `ending.storyboard`, played before the first arcade fight and after the last), as written: a name keeps its quotes, and a field changes its line's value only, its comment and spacing kept. A field left empty that isn't in the file adds nothing; one that is there is emptied, not removed. A value with `;` is refused, as the game would read it cut there.
 
-Next to each file, whether it is there, found as the game finds it: `required` for an empty `sprite`, `anim`, `cmd` or `cns`, which the game can't do without, and for `stcommon` not in the character's folder a note that the game also looks in its data folders, which the editor doesn't know.
+Next to each file, whether it is there, found as the game finds it (a storyboard without its quotes, as the game reads it): `required` for an empty `sprite`, `anim`, `cmd` or `cns`, which the game can't do without, and for `stcommon` not in the character's folder a note that the game also looks in its data folders, which the editor doesn't know.
 
 The palettes follow the DEF at once (a new `palN` that exists joins the palette list). `sprite` and `anim` take effect when the character is opened again. Edits to the DEF and the AIR share one undo stack, and saving writes the DEF only when it changed.
 
@@ -271,7 +271,7 @@ To try the stage, play it in the game:
 - What each constant means, and the built-in values of the keys no file sets other than those listed.
 - Trying a command by pressing keys, live: **Try** takes them typed, tick by tick.
 - Moving commands. The game tries all of them each tick, so their order changes nothing it does.
-- DEF sections other than `[Info]` and `[Files]` (`[Arcade]`, say).
+- DEF sections and keys the game doesn't read: they stay in the file as written, but have no field.
 - Playing sounds, drawing or recoloring sprites in the editor, and palettes (ACT files, an SFF v2's palette choices).
 - In the browser: sprites or sounds from outside the uploaded folder.
 

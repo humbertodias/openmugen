@@ -764,6 +764,8 @@ namespace {
 const char* const infoKeys[] = {"name",   "displayname",  "versiondate", "mugenversion",
                                 "author", "pal.defaults", "localcoord"};
 const char* const fileKeys[] = {"cmd", "cns", "st", "stcommon", "sprite", "anim", "sound", "lua"};
+// [Arcade]: the storyboards the game plays before a character's first arcade fight and after its last.
+const char* const arcadeKeys[] = {"intro.storyboard", "ending.storyboard"};
 }  // namespace
 
 QWidget* MainWindow::buildCharacterPage() {
@@ -779,8 +781,8 @@ QWidget* MainWindow::buildCharacterPage() {
             return;
         }
         auto* status = new QLabel;
-        status->setObjectName("def/files/" + key + "/status");
-        fileStatus_[key] = status;
+        status->setObjectName("def/" + section + "/" + key + "/status");
+        fileStatus_[section + "/" + key] = status;
         auto* row = new QHBoxLayout;
         row->addWidget(line, 1);
         row->addWidget(status);
@@ -798,6 +800,10 @@ QWidget* MainWindow::buildCharacterPage() {
     auto* palettes = new QGroupBox(tr("[Files] palettes"));
     auto* palettesForm = new QFormLayout(palettes);
     for (int number = 1; number <= 12; ++number) field(palettesForm, "files", "pal" + QString::number(number), true);
+    auto* arcade = new QGroupBox("[Arcade]");
+    auto* arcadeForm = new QFormLayout(arcade);
+    for (const char* key : arcadeKeys) field(arcadeForm, "arcade", key, true);
+    arcadeForm->addRow(new QLabel(tr("Storyboards played before the first arcade fight and after the last.")));
     auto* left = new QVBoxLayout;
     left->addWidget(info);
     left->addWidget(files);
@@ -805,6 +811,7 @@ QWidget* MainWindow::buildCharacterPage() {
     columns->addLayout(left, 1);
     auto* right = new QVBoxLayout;
     right->addWidget(palettes);
+    right->addWidget(arcade);
     right->addStretch();
     columns->addLayout(right, 1);
     return page;
@@ -820,9 +827,12 @@ void MainWindow::fillCharacter() {
     // Whether each file is there, found as the game finds it.
     std::filesystem::path base = files_.def.parent_path();
     for (auto it = fileStatus_.begin(); it != fileStatus_.end(); ++it) {
-        std::string key = it.key().toStdString();
-        auto value = def_.get("files", key);
-        bool required = key == "sprite" || key == "anim" || key == "cmd" || key == "cns";
+        QStringList parts = it.key().split('/');
+        std::string section = parts[0].toStdString(), key = parts[1].toStdString();
+        auto value = def_.get(section, key);
+        // The game takes the storyboards' names without their quotes, and the other files' as written.
+        if (value && section == "arcade") value = unquote(*value);
+        bool required = section == "files" && (key == "sprite" || key == "anim" || key == "cmd" || key == "cns");
         QString text;
         QString color;
         if (!value || value->empty()) {
