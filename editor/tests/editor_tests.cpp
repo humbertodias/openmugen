@@ -567,6 +567,24 @@ private slots:
         QCOMPARE(status("sprite")->text(), QString("found"));
         QVERIFY(status("stcommon")->text().startsWith("not in the character's folder"));
 
+        // The storyboards in [Arcade], found as the game finds them: without their quotes.
+        auto arcade = [&](const QString& key) { return window.findChild<QLabel*>("def/arcade/" + key + "/status"); };
+        QCOMPARE(field("arcade/intro.storyboard")->text(), QString("intro.def"));
+        QCOMPARE(arcade("intro.storyboard")->text(), QString("found"));
+        QCOMPARE(arcade("ending.storyboard")->text(), QString("found"));
+        type("arcade/ending.storyboard", "\"the end.def\"");
+        QCOMPARE(arcade("ending.storyboard")->text(), QString("not found"));
+        std::filesystem::copy(folder / "ending.def", folder / "the end.def");
+        type("arcade/ending.storyboard", "the end.def");
+        QCOMPARE(arcade("ending.storyboard")->text(), QString("found"));
+        type("arcade/intro.storyboard", "");
+        QCOMPARE(arcade("intro.storyboard")->text(), QString());
+        undo();
+        undo();
+        undo();
+        QCOMPARE(field("arcade/ending.storyboard")->text(), QString("ending.def"));
+        QCOMPARE(field("arcade/intro.storyboard")->text(), QString("intro.def"));
+
         // A value changes its line only, comment kept; the AIR isn't touched.
         type("info/name", "\"Kung Fu Woman\"");
         save();

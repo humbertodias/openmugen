@@ -105,7 +105,7 @@ private:
     SoundsPage* soundsPage_ = nullptr;
     TextFiles* sources_ = nullptr;  // the CNS, ST and CMD files, which the States and Commands tabs share
     QMap<QString, QLineEdit*> defFields_;  // "section/key"
-    QMap<QString, QLabel*> fileStatus_;    // [Files] key
+    QMap<QString, QLabel*> fileStatus_;    // "section/key": [Files] and [Arcade]
 
     void buildUi();
     QWidget* buildCharacterPage();
