@@ -339,6 +339,52 @@ private slots:
         QCOMPARE(view->render(), empty);
     }
 
+    void findsFilesOutsideTheFolder() {
+        const std::filesystem::path root = std::filesystem::temp_directory_path() / "om_editor_missing";
+        std::filesystem::remove_all(root);
+        std::filesystem::create_directories(root);
+        std::filesystem::copy("data/chars/kfm", root / "kfm", std::filesystem::copy_options::recursive);
+        // The sprites in a folder beside the character's, and a palette that is nowhere.
+        std::filesystem::create_directories(root / "shared");
+        std::filesystem::rename(root / "kfm" / "kfm.sff", root / "shared" / "kfm.sff");
+        std::string def = om::readFile(root / "kfm" / "kfm.def");
+        auto replace = [&](const std::string& from, const std::string& to) {
+            const size_t at = def.find(from);
+            QVERIFY(at != std::string::npos);
+            def.replace(at, from.size(), to);
+        };
+        replace("sprite  = kfm.sff", "sprite  = ../shared/kfm.sff");
+        replace("kfm2.act", "gone.act");
+        std::ofstream(root / "kfm" / "kfm.def", std::ios::binary) << def;
+
+        const auto doc = om::IniDocument::load(root / "kfm" / "kfm.def");
+        std::vector<om::editor::MissingFile> missing = om::editor::missingFiles(root / "kfm" / "kfm.def", doc);
+        QCOMPARE(missing.size(), size_t(1));  // the SFF beside the folder is there: only the palette is missing
+        QCOMPARE(missing[0].key, std::string("pal3"));
+        std::filesystem::rename(root / "shared" / "kfm.sff", root / "kfm.sff.away");
+        missing = om::editor::missingFiles(root / "kfm" / "kfm.def", doc);
+        QCOMPARE(missing.size(), size_t(2));
+        QCOMPARE(missing[0].key, std::string("sprite"));
+        QCOMPARE(missing[0].written, std::string("../shared/kfm.sff"));
+        QCOMPARE(missing[0].path, (root / "shared" / "kfm.sff").lexically_normal());
+        QCOMPARE(missing[1].key, std::string("pal3"));
+
+        // Asked for in turn: each skipped, then the rest goes on.
+        om::editor::MainWindow window;
+        bool done = false;
+        window.fetchFiles(root / "kfm" / "kfm.def", missing, [&] { done = true; });
+        for (int asked = 0; asked < 2; ++asked) {
+            QMessageBox* box = nullptr;
+            QTRY_VERIFY((box = window.findChild<QMessageBox*>()) != nullptr);
+            QVERIFY(box->text().contains(asked == 0 ? "../shared/kfm.sff" : "gone.act"));
+            for (QAbstractButton* button : box->buttons())
+                if (button->text() == "Skip") button->click();
+            QTRY_VERIFY(!window.findChild<QMessageBox*>() || window.findChild<QMessageBox*>() != box);
+        }
+        QVERIFY(done);
+        std::filesystem::remove_all(root);
+    }
+
     void makesAStage() {
         const std::filesystem::path folder = std::filesystem::temp_directory_path() / "om_editor_new_stage";
         std::filesystem::remove_all(folder);

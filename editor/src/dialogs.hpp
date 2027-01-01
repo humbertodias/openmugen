@@ -22,6 +22,9 @@ void about(QWidget* parent);
 // One of items, the first chosen at first: then gets its index.
 void askChoice(QWidget* parent, const QString& title, const QString& label, const QStringList& items,
                std::function<void(int)> then);
+// A file to choose, asked as text: then(true) when the user chooses to pick it (from that click, as a browser wants
+// for its file dialog), then(false) to go on without it.
+void askFile(QWidget* parent, const QString& title, const QString& text, std::function<void(bool choose)> then);
 // Unsaved changes, asked as question: then(true) to save them, then(false) to drop them; nothing when the user cancels.
 void askToSave(QWidget* parent, const QString& question, std::function<void(bool save)> then);
 

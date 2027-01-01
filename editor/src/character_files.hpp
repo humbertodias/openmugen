@@ -33,6 +33,17 @@ void readPalettes(CharacterFiles& files, const IniDocument& doc);
 // those that exist; stcommon is left out, as it is shared by every character.
 std::vector<std::filesystem::path> stateFiles(const std::filesystem::path& def, const IniDocument& doc);
 
+// A file the DEF's [Files] names that isn't there: its key, its name as written, and where the game would look for it.
+struct MissingFile {
+    std::string key;
+    std::string written;
+    std::filesystem::path path;
+};
+// Those of sprite, anim, cmd, cns, st, st0 to st9, sound and pal1 to pal12, in that order, each place once. In the
+// browser the editor has only the folder uploaded, and asks for these. stcommon is left out: the game also finds it
+// in its data folders.
+std::vector<MissingFile> missingFiles(const std::filesystem::path& def, const IniDocument& doc);
+
 // A character's DEF in a folder or the folders in it: a DEF whose [Files] names an anim, the one named as its folder
 // first (kfm/kfm.def), then in name order. Empty when there is none. A character's folder has other DEFs, such as its
 // storyboards, which have no [Files].
