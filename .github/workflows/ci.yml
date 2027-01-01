@@ -139,7 +139,10 @@ jobs:
           Get-Content scripts/install.ps1 -Raw | Invoke-Expression
           if (-not (Test-Path (Join-Path $mine "mine.def"))) { throw "the player's character is gone" }
           if (-not (Select-String -Quiet motif (Join-Path $env:OPENMUGEN_HOME "openmugen.cfg"))) { throw "the config is gone" }
-          $shipped = (Get-FileHash data/system.def).Hash
+          # As the data package has it: the checkout's own has Windows line ends (core.autocrlf), the package's not.
+          $package = Join-Path $env:RUNNER_TEMP "data-package"
+          Expand-Archive release/humbertodias/openmugen/releases/download/ci/openmugen-data-ci.zip $package
+          $shipped = (Get-FileHash (Join-Path $package "openmugen-data-ci/data/system.def")).Hash
           if ((Get-FileHash (Join-Path $env:OPENMUGEN_HOME "data/system.def")).Hash -ne $shipped) { throw "system.def not restored" }
 
   linux-latest-gcc:
