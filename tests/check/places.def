@@ -1,0 +1,11 @@
+; A character for openmugen --check: Kung Fu Man with problems whose places are checked (places.cns, places.cmd).
+[Info]
+name = places
+
+[Files]
+cmd = places.cmd
+cns = ../../data/chars/kfm/kfm.cns
+st = places.cns
+sprite = ../../data/chars/kfm/kfm.sff
+anim = ../../data/chars/kfm/kfm.air
+sound = ../../data/chars/kfm/kfm.snd

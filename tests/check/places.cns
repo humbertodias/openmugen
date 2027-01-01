@@ -1,0 +1,11 @@
+; States for openmugen --check, with the problems at known lines and columns: indents, tabs and comments.
+[Statedef 9960]
+type = S
+
+  [State 9960, no type]
+  trigger1 = 1
+
+[State 9960, unreadable]
+type = Null
+trigger1 = (1 +   ; a comment
+	trigger2 = 1 && MadeUp(3) = 2 ; indented with a tab

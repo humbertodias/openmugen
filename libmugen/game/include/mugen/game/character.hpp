@@ -10,6 +10,7 @@
 #include <utility>
 #include <vector>
 
+#include <mugen/formats/diagnostic.hpp>
 #include <mugen/formats/formats.hpp>
 #include <mugen/game/command.hpp>
 #include <mugen/game/controllers.hpp>
@@ -41,8 +42,13 @@ struct StateDef {
 class LuaScript;
 
 // A CMD file's [Command] sections, in order: each with its own time and buffer.time, or those of the [Defaults]
-// before it (15 and 1 without one; a [Defaults] without a key sets it back to those).
-std::vector<Command> loadCommands(const std::filesystem::path& cmd);
+// before it (15 and 1 without one; a [Defaults] without a key sets it back to those). A command whose keys the game
+// can't read never fires: each adds a diagnostic to diagnostics, if given.
+std::vector<Command> loadCommands(const std::filesystem::path& cmd, std::vector<Diagnostic>* diagnostics = nullptr);
+
+// What Character::loadStates finds wrong in one CNS, ST or CMD file's text, where it is: controllers the game doesn't
+// run or that have no type, expressions it can't read and triggers it doesn't know. For editors, as the text changes.
+std::vector<Diagnostic> checkStates(const std::string& text, const std::filesystem::path& file);
 
 // The constants load gives a character whose files don't set them, as "section.name" and the value as written.
 const std::vector<std::pair<std::string, std::string>>& engineConstants();
@@ -58,7 +64,10 @@ struct Character {
     std::vector<Command> commands;
     SpriteFile sprites;
     SoundFile sounds;
-    std::set<std::string> problems;
+    std::set<std::string> problems;  // what the game doesn't run or read, once each ("controller madeup")
+    // The problems load found in the character's files, one for each place, in the order found; with the commands
+    // that never fire and the controllers without a type too.
+    std::vector<Diagnostic> diagnostics;
     std::shared_ptr<LuaScript> script;  // the states in the Lua file named in [Files], if any
     bool hasAI = false;  // some trigger reads AILevel: the character plays as the CPU on its own
     // World pixels per character pixel: 320 over the width of [Info] localcoord, 0.5 for 640x480 characters.
@@ -73,6 +82,8 @@ struct Character {
     // Adds one CNS, ST or CMD file's states and constants, as load does for each of its files in turn: a statedef
     // already read from an earlier file is kept, unless its number is negative. Tools and tests read one file with it.
     void loadStates(const std::filesystem::path& path);
+    // The same from the file's text; file names it in the diagnostics.
+    void loadStatesText(const std::string& text, const std::filesystem::path& file);
 };
 
 }

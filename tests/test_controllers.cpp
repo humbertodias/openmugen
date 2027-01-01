@@ -397,6 +397,18 @@ OM_TEST(triggers_known) {
     check(!tester.problems.count("trigger abs") && !tester.problems.count("trigger vel.x") &&
               !tester.problems.count("trigger var") && !tester.problems.count("trigger time"),
           "known triggers are not");
+
+    // Where: the line, and the column of the trigger in its expression or of the controller's type.
+    std::vector<om::Diagnostic> found = om::checkStates(
+        "[Statedef 1]\ntype = S\n[State 1, a]\ntype = Null\ntrigger1 = time > 1 && gametime\n"
+        "[State 1, b]\n  type = madeup\n  trigger1 = 1\n",
+        "x.cns");
+    for (const om::Diagnostic& d : found) std::printf("     %s\n", om::formatDiagnostic(d).c_str());
+    check(found.size() == 2 && found[0].place.line == 5 && found[0].place.column == 24 &&
+              found[0].message == "unknown trigger 'gametime'" && found[1].place.line == 7 &&
+              found[1].place.column == 10 && found[1].message == "unknown controller 'madeup'",
+          "checkStates says where each problem is");
+    check(kfm.diagnostics.empty(), "and Kung Fu Man has none");
 }
 
 OM_TEST(air_physics_lands_a_hit_state) {

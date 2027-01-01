@@ -51,11 +51,12 @@ int Game::check(const std::vector<std::string>& names, std::ostream& out) {
         if (!loaded) {
             out << "not loaded: " << error_ << '\n';
             ++failed;
-        } else if (loaded->problems.empty()) {
+        } else if (loaded->diagnostics.empty()) {
             out << "ok\n";
         } else {
-            out << loaded->problems.size() << (loaded->problems.size() == 1 ? " problem\n" : " problems\n");
-            for (const std::string& problem : loaded->problems) out << "  " << problem << '\n';
+            size_t count = loaded->diagnostics.size();
+            out << count << (count == 1 ? " problem\n" : " problems\n");
+            for (const Diagnostic& d : loaded->diagnostics) out << "  " << formatDiagnostic(d) << '\n';
             ++failed;
         }
     };
