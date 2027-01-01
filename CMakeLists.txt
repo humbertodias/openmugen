@@ -35,9 +35,16 @@ function(om_use_version target)
 endfunction()
 
 if(EMSCRIPTEN AND OM_EDITOR)
-    # The editor's web build, with Qt for WebAssembly's qt-cmake: libmugen and the editor only, not the game. Qt's
-    # prebuilt WebAssembly libraries use Emscripten's JavaScript exceptions, so libmugen is built with them too.
-    set(OM_WEB_FLAGS -fexceptions)
+    # The editor's web build, with Qt for WebAssembly's qt-cmake: libmugen and the editor only, not the game. One link
+    # can't mix exceptions of two kinds: libmugen and the editor use the Qt's, native Wasm exceptions when it was
+    # built with them (as tools/qt_wasm.sh builds it), Emscripten's JavaScript ones otherwise (Qt's prebuilt).
+    find_package(Qt6 6.5 REQUIRED COMPONENTS Core)
+    if(QT_FEATURE_wasm_exceptions)
+        set(OM_WEB_FLAGS -fwasm-exceptions)
+    else()
+        set(OM_WEB_FLAGS -fexceptions)
+    endif()
+    message(STATUS "Editor for the web, exceptions: ${OM_WEB_FLAGS}")
     add_subdirectory(libmugen)
     add_subdirectory(editor)
     return()
@@ -150,7 +157,8 @@ if(EMSCRIPTEN)
         -sALLOW_MEMORY_GROWTH=1
         --preload-file ${CMAKE_CURRENT_SOURCE_DIR}/data@/data)
     add_custom_command(TARGET openmugen POST_BUILD
-        COMMAND ${CMAKE_COMMAND} -E copy ${CMAKE_CURRENT_SOURCE_DIR}/web/index.html $<TARGET_FILE_DIR:openmugen>/index.html)
+        COMMAND ${CMAKE_COMMAND} -E copy ${CMAKE_CURRENT_SOURCE_DIR}/web/index.html ${CMAKE_CURRENT_SOURCE_DIR}/web/logo.png
+                $<TARGET_FILE_DIR:openmugen>)
 else()
     target_link_libraries(openmugen PRIVATE mugen::mugen mugen::testing SDL3::SDL3)
 endif()

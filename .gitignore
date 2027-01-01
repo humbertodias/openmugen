@@ -4,8 +4,9 @@ build-web
 build-fuzz
 build-*/
 
-# The web editor's toolchain, where docs/editor.md puts it: Qt for WebAssembly (aqt) and its emsdk
+# The web editor's toolchain, where docs/editor.md puts it: the desktop Qt (aqt), Qt for WebAssembly (tools/qt_wasm.sh) and its emsdk
 qt/
+qt-wasm/
 emsdk-editor/
 cmake-build-*
 *.o

@@ -27,7 +27,12 @@ qt_add_library(om_editor_ui STATIC
 target_include_directories(om_editor_ui PUBLIC src)
 target_link_libraries(om_editor_ui PUBLIC Qt6::Widgets mugen::formats mugen::document mugen::game)
 
-qt_add_executable(openmugen-editor src/main.cpp)
+# Its entry point: main_web.cpp in the browser, main.cpp (with its command line) on the desktop.
+if(EMSCRIPTEN)
+    qt_add_executable(openmugen-editor src/main_web.cpp)
+else()
+    qt_add_executable(openmugen-editor src/main.cpp)
+endif()
 target_link_libraries(openmugen-editor PRIVATE om_editor_ui)
 om_use_version(om_editor_ui)
 om_use_version(openmugen-editor)
@@ -35,10 +40,14 @@ om_use_version(openmugen-editor)
 if(EMSCRIPTEN)
     # In the browser: Kung Fu Man in the page's own files, to open at once, and characters the user uploads.
     target_sources(om_editor_ui PRIVATE src/web_files.cpp)
-    target_compile_options(om_editor_ui PUBLIC -fexceptions)
-    target_link_options(openmugen-editor PRIVATE -fexceptions -sALLOW_MEMORY_GROWTH=1
+    target_compile_options(om_editor_ui PUBLIC ${OM_WEB_FLAGS})
+    target_link_options(openmugen-editor PRIVATE ${OM_WEB_FLAGS} -sALLOW_MEMORY_GROWTH=1
         --js-library ${CMAKE_CURRENT_SOURCE_DIR}/web/upload.js
         --preload-file ${PROJECT_SOURCE_DIR}/data/chars/kfm@/chars/kfm)
+    # Its page: ours (editor/web/index.html, with the logo) rather than the openmugen-editor.html Qt writes.
+    add_custom_command(TARGET openmugen-editor POST_BUILD
+        COMMAND ${CMAKE_COMMAND} -E copy ${CMAKE_CURRENT_SOURCE_DIR}/web/index.html ${PROJECT_SOURCE_DIR}/web/logo.png
+                $<TARGET_FILE_DIR:openmugen-editor>)
     return()
 endif()
 
