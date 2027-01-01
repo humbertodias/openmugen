@@ -3,6 +3,7 @@
 #pragma once
 
 #include <QString>
+#include <QStringList>
 #include <functional>
 
 class QWidget;
@@ -16,6 +17,9 @@ void warn(QWidget* parent, const QString& title, const QString& text);
 void askText(QWidget* parent, const QString& title, const QString& label, const QString& value,
              std::function<void(const QString&)> then);
 void askNumber(QWidget* parent, const QString& title, const QString& label, int value, std::function<void(int)> then);
+// One of items, the first chosen at first: then gets its index.
+void askChoice(QWidget* parent, const QString& title, const QString& label, const QStringList& items,
+               std::function<void(int)> then);
 // Unsaved changes, asked as question: then(true) to save them, then(false) to drop them; nothing when the user cancels.
 void askToSave(QWidget* parent, const QString& question, std::function<void(bool save)> then);
 

@@ -38,6 +38,20 @@ void askNumber(QWidget* parent, const QString& title, const QString& label, int 
     dialog->open();
 }
 
+void askChoice(QWidget* parent, const QString& title, const QString& label, const QStringList& items,
+               std::function<void(int)> then) {
+    auto* dialog = new QInputDialog(parent);
+    dialog->setAttribute(Qt::WA_DeleteOnClose);
+    dialog->setWindowTitle(title);
+    dialog->setLabelText(label);
+    dialog->setComboBoxItems(items);
+    dialog->setComboBoxEditable(false);
+    QObject::connect(
+        dialog, &QInputDialog::textValueSelected, dialog,
+        [items, then = std::move(then)](const QString& text) { then(static_cast<int>(items.indexOf(text))); });
+    dialog->open();
+}
+
 void askToSave(QWidget* parent, const QString& question, std::function<void(bool)> then) {
     auto* box = new QMessageBox(QMessageBox::Question, QObject::tr("Unsaved changes"), question,
                                 QMessageBox::Save | QMessageBox::Discard | QMessageBox::Cancel, parent);

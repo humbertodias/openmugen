@@ -7,8 +7,10 @@
 #include <QSet>
 #include <QTimer>
 #include <QUndoStack>
+#include <filesystem>
 #include <functional>
 #include <string>
+#include <vector>
 
 #include <mugen/document/stage.hpp>
 
@@ -21,11 +23,18 @@ namespace om::editor {
 
 class StageView;
 
+// The stage DEFs in a folder or the folders in it, in path order.
+std::vector<std::filesystem::path> findStages(const std::filesystem::path& folder);
+// Asks for a stage to open, and calls then with its DEF: a file chosen, or in the browser a folder uploaded and, if it
+// has more than one, the stage chosen in it. Not when the user cancels, nor, after telling why, with no stage in it.
+void chooseStage(QWidget* parent, std::function<void(const QString&)> then);
+
 class StageWindow : public QMainWindow {
     Q_OBJECT
 
 public:
     explicit StageWindow(QWidget* parent = nullptr);
+    ~StageWindow() override;
 
     bool openStage(const QString& def);
     void selectLayer(int index);

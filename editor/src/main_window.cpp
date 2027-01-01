@@ -69,6 +69,12 @@ private:
     std::string after_;
 };
 
+MainWindow::~MainWindow() {
+#ifdef Q_OS_WASM
+    setUnsaved(this, false);
+#endif
+}
+
 MainWindow::MainWindow() {
     buildUi();
     connect(&timer_, &QTimer::timeout, this, [this] {
@@ -84,17 +90,14 @@ MainWindow::MainWindow() {
 void MainWindow::buildUi() {
     QMenu* file = menuBar()->addMenu(tr("&File"));
     file->addAction(tr("&Open character..."), QKeySequence::Open, this, &MainWindow::open);
-#ifndef Q_OS_WASM
-    // Not in the browser yet: a stage would need its folder and its sprites uploaded, as a character's is.
     file->addAction(tr("Open s&tage..."), this, [this] {
-        const QString def = QFileDialog::getOpenFileName(this, tr("Open stage"), {}, tr("Stage (*.def)"));
-        if (def.isEmpty()) return;
-        auto* window = new StageWindow(this);
-        window->setAttribute(Qt::WA_DeleteOnClose);
-        if (window->openStage(def)) window->show();
-        else delete window;
+        chooseStage(this, [this](const QString& def) {
+            auto* window = new StageWindow(this);
+            window->setAttribute(Qt::WA_DeleteOnClose);
+            if (window->openStage(def)) window->show();
+            else delete window;
+        });
     });
-#endif
     file->addAction(tr("&Save"), QKeySequence::Save, this, &MainWindow::save);
     file->addSeparator();
     file->addAction(tr("&Quit"), QKeySequence::Quit, this, &QWidget::close);
@@ -217,6 +220,9 @@ void MainWindow::buildUi() {
 void MainWindow::updateTitle() {
     QString name = files_.def.empty() ? tr("No character") : textOf(files_.def.filename());
     setWindowTitle(name + (undo_.isClean() ? "" : " *") + " - OpenMugen Editor");
+#ifdef Q_OS_WASM
+    setUnsaved(this, !undo_.isClean());
+#endif
 }
 
 bool MainWindow::openCharacter(const QString& def) {
