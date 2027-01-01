@@ -162,6 +162,159 @@ OM_TEST(sprite_colors) {
           "sprite files list the palettes an SFF v2 brings, none for an SFF v1");
 }
 
+// Two sprite files with the same sprites, as the game reads them: group, number, axis, size, pixels, palette colors,
+// and which sprites take the palette an ACT file changes.
+bool sameSprites(const om::SpriteFile& a, const om::SpriteFile& b, std::string* why) {
+    if (a.size() != b.size()) return (*why = "count"), false;
+    for (size_t i = 0; i < a.size(); ++i) {
+        const om::Sprite& x = a.sprites()[i];
+        const om::Sprite& y = b.sprites()[i];
+        auto colors = [](const om::Sprite& s) { return s.palette ? *s.palette : om::Palette{}; };
+        if (x.group != y.group || x.number != y.number || x.axisX != y.axisX || x.axisY != y.axisY ||
+            x.width != y.width || x.height != y.height || x.pixels != y.pixels || x.shared != y.shared ||
+            !x.palette != !y.palette || colors(x) != colors(y)) {
+            *why = "sprite " + std::to_string(x.group) + "," + std::to_string(x.number);
+            return false;
+        }
+    }
+    return true;
+}
+
+// Writing SFF v1 and SND: read, written, read again gives the same sprites and sounds.
+OM_TEST(sprite_and_sound_writers) {
+    int sffs = 0, snds = 0, sprites = 0, sounds = 0;
+    bool same = true, smaller = true, sounded = true;
+    for (const auto& item : std::filesystem::recursive_directory_iterator("data")) {
+        std::string ext = om::lower(item.path().extension().string());
+        if (ext == ".sff") {
+            om::SpriteFile read;
+            read.load(item.path());
+            std::string written = read.encode();
+            om::SpriteFile again;
+            again.parse(written);
+            std::string why;
+            ++sffs;
+            sprites += static_cast<int>(read.size());
+            if (!sameSprites(read, again, &why)) {
+                same = false;
+                std::printf("     written otherwise: %s, %s\n", item.path().generic_string().c_str(), why.c_str());
+            }
+            // Runs, shared palettes and links keep it about as small as the game's own.
+            auto size = std::filesystem::file_size(item.path());
+            std::printf("     %s: %zu bytes, written %zu\n", item.path().generic_string().c_str(),
+                        static_cast<size_t>(size), written.size());
+            if (written.size() > size + size / 10) smaller = false;
+            if (again.encode() != written) same = false;
+        } else if (ext == ".snd") {
+            om::SoundFile read;
+            read.load(item.path());
+            std::string written = read.encode();
+            om::SoundFile again;
+            again.parse(written);
+            ++snds;
+            sounds += static_cast<int>(read.waves.size());
+            if (again.waves != read.waves || written.size() > std::filesystem::file_size(item.path())) {
+                sounded = false;
+                std::printf("     written otherwise: %s\n", item.path().generic_string().c_str());
+            }
+        }
+    }
+    std::printf("     %d SFF files, %d sprites; %d SND files, %d sounds\n", sffs, sprites, snds, sounds);
+    check(sffs >= 7 && sprites > 300 && same, "sprite files read back, once written, the same sprites");
+    check(smaller, "sprite files written are at most a tenth larger than the game's own");
+    check(snds >= 4 && sounds > 30 && sounded, "sound files read back, once written, the same sounds");
+
+    // Made by hand: an odd width, pixels 0xC0 and up (written as runs of one), a run longer than 63, the same pixels
+    // twice (a link), a second palette, group 9000 sprites not taking the palette for those after them, an empty one.
+    auto palette = [](uint32_t tint) {
+        auto p = std::make_shared<om::Palette>();
+        for (size_t i = 0; i < 256; ++i) (*p)[i] = (i ? 0xFF000000u : 0u) | (static_cast<uint32_t>(i) * tint);
+        return p;
+    };
+    auto first = palette(0x010101), second = palette(0x010000), portrait = palette(0x000100);
+    // As the game reads SFF v1, the sprites with the first sprite's palette are the ones an ACT changes.
+    auto sprite = [&first](int group, int number, int width, int height, std::shared_ptr<om::Palette> p) {
+        om::Sprite s;
+        s.group = group;
+        s.number = number;
+        s.axisX = -3;
+        s.axisY = 70;
+        s.width = width;
+        s.height = height;
+        for (int i = 0; i < width * height; ++i) s.pixels.push_back(static_cast<uint8_t>(i % 7 ? 0xC5 : i % 256));
+        s.shared = p == first;
+        s.palette = std::move(p);
+        return s;
+    };
+    om::SpriteFile made;
+    made.put(sprite(0, 0, 3, 2, first));
+    made.put(sprite(0, 1, 100, 1, first));
+    made.put(sprite(0, 2, 3, 2, first));  // the same as 0,0
+    made.put(sprite(1, 0, 4, 4, second));
+    made.put(sprite(9000, 1, 2, 2, portrait));
+    made.put(sprite(1, 1, 5, 1, second));  // after 9000,1: still takes the second palette
+    made.put(sprite(2, 0, 0, 0, nullptr));  // empty
+    // The first palette's colors again, after others, in sprites an ACT doesn't change (as the game's system.sff
+    // has them): 5,5 its own copy, 5,6 taking it, 5,7 with 0,0's pixels but no link to it, which is shared.
+    auto apart = [&](om::Sprite s) {
+        s.shared = false;
+        return s;
+    };
+    made.put(apart(sprite(5, 5, 1, 1, first)));
+    made.put(apart(sprite(5, 6, 1, 1, first)));
+    made.put(apart(sprite(5, 7, 3, 2, first)));
+    om::SpriteFile back;
+    back.parse(made.encode());
+    std::string why;
+    check(sameSprites(made, back, &why), "sprite files write sprites made by hand, as read back");
+    if (!why.empty()) std::printf("     %s\n", why.c_str());
+    check(back.find(0, 2)->palette == back.find(0, 0)->palette &&
+              back.find(1, 1)->palette == back.find(1, 0)->palette &&
+              back.find(5, 6)->palette == back.find(5, 5)->palette &&
+              back.find(5, 5)->palette != back.find(0, 0)->palette,
+          "sprite files share a palette, and link a sprite, as the game reads them");
+
+    made.put(sprite(0, 1, 1, 1, second));  // replaces 0,1 in place
+    check(made.size() == 10 && made.sprites()[1].width == 1 && made.find(0, 1)->width == 1,
+          "sprite files replace a sprite in place");
+    check(made.remove(0, 0) && !made.remove(0, 0) && made.size() == 9 && !made.find(0, 0) && made.find(0, 2),
+          "sprite files remove a sprite");
+    auto refused = [](om::Sprite s) {
+        s.shared = false;
+        om::SpriteFile one;
+        one.put(std::move(s));
+        try {
+            one.encode();
+        } catch (const std::invalid_argument&) {
+            return true;
+        }
+        return false;
+    };
+    om::Sprite truecolor = sprite(0, 0, 1, 1, nullptr);
+    truecolor.pixels.clear();
+    truecolor.rgba = {0xFF102030u};
+    om::Sprite wrongSize = sprite(0, 0, 2, 2, first);
+    wrongSize.pixels.pop_back();
+    check(refused(truecolor) && refused(wrongSize) && refused(sprite(-1, 0, 1, 1, first)) &&
+              refused(sprite(0, 70000, 1, 1, first)) && refused(sprite(0, 0, 5000, 1, first)),
+          "sprite files refuse sprites SFF v1 can't hold");
+
+    om::SoundFile sound;
+    sound.waves[{1, 0}] = {1, 2, 3};
+    sound.waves[{0, 7}] = {};
+    om::SoundFile soundBack;
+    soundBack.parse(sound.encode());
+    check(soundBack.waves == sound.waves, "sound files write sounds made by hand, an empty one too");
+    sound.waves[{-1, 0}] = {1};
+    bool negative = false;
+    try {
+        sound.encode();
+    } catch (const std::invalid_argument&) {
+        negative = true;
+    }
+    check(negative, "sound files refuse a negative group");
+}
+
 // select.def: characters by folder or by DEF path, their stages and the extra stages, in the file's order.
 OM_TEST(select) {
     std::filesystem::path mugen = std::filesystem::temp_directory_path() / "om_select";

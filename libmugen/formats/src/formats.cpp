@@ -2,7 +2,11 @@
 
 #include <mugen/formats/formats.hpp>
 
+#include <algorithm>
 #include <cstring>
+#include <fstream>
+#include <set>
+#include <stdexcept>
 
 #include <mugen/formats/png.hpp>
 #include <mugen/formats/text.hpp>
@@ -128,6 +132,87 @@ std::vector<uint8_t> expand(const Reader& in, size_t at, size_t length, int form
     return out;
 }
 
+struct Writer {
+    std::string data;
+    void u8(int v) { data.push_back(static_cast<char>(v & 0xFF)); }
+    void u16(int v) {
+        u8(v);
+        u8(v >> 8);
+    }
+    void u32(uint32_t v) {
+        u16(static_cast<int>(v & 0xFFFF));
+        u16(static_cast<int>(v >> 16));
+    }
+    void zeros(size_t count) { data.append(count, '\0'); }
+    void setU32(size_t at, uint32_t v) {
+        for (int i = 0; i < 4; ++i) data[at + i] = static_cast<char>((v >> (8 * i)) & 0xFF);
+    }
+};
+
+void checkField(int value, int low, int high, const char* what) {
+    if (value < low || value > high)
+        throw std::invalid_argument(std::string(what) + " " + std::to_string(value) + " is beyond the file's field");
+}
+
+// A palette's colors as PCX and the game read them: red, green and blue; index 0's alpha is always 0, the rest 255.
+bool sameColors(const Palette* a, const Palette* b) {
+    if (!a || !b) return a == b;
+    for (size_t i = 0; i < 256; ++i)
+        if (((*a)[i] & 0xFFFFFF) != ((*b)[i] & 0xFFFFFF)) return false;
+    return true;
+}
+
+// An 8-bit PCX with the sprite's pixels, run-length encoded, and, when palette is given, the 0x0C marker and its 256
+// colors after them, as MUGEN's SFF v1 sprites are.
+std::string encodePcx(const Sprite& sprite, const Palette* palette) {
+    int stride = sprite.width + (sprite.width & 1);  // a PCX row has an even number of bytes
+    Writer out;
+    out.u8(10);  // ZSoft
+    out.u8(5);   // version 3.0, with a 256 color palette
+    out.u8(1);   // run-length encoded
+    out.u8(8);   // bits per pixel
+    out.u16(0);
+    out.u16(0);
+    out.u16(sprite.width - 1);
+    out.u16(sprite.height - 1);
+    out.u16(72);
+    out.u16(72);
+    out.zeros(48);  // the 16 color palette, unused
+    out.u8(0);
+    out.u8(1);  // planes
+    out.u16(stride);
+    out.u16(1);  // color palette
+    out.zeros(128 - out.data.size());
+    for (int y = 0; y < sprite.height; ++y) {
+        const uint8_t* row = sprite.pixels.data() + static_cast<size_t>(y) * sprite.width;
+        auto at = [&](int x) { return x < sprite.width ? row[x] : 0; };
+        for (int x = 0; x < stride;) {
+            int value = at(x);
+            int run = 1;
+            while (x + run < stride && run < 63 && at(x + run) == value) ++run;
+            if (run > 1 || value >= 0xC0) out.u8(0xC0 | run);
+            out.u8(value);
+            x += run;
+        }
+    }
+    if (palette) {
+        out.u8(12);
+        for (uint32_t color : *palette) {
+            out.u8(static_cast<int>(color >> 16));
+            out.u8(static_cast<int>(color >> 8));
+            out.u8(static_cast<int>(color));
+        }
+    }
+    return out.data;
+}
+
+void writeFile(const std::filesystem::path& path, const std::string& data) {
+    std::ofstream out(path, std::ios::binary);
+    if (!out) throw std::runtime_error("cannot write " + path.string());
+    out << data;
+    if (!out) throw std::runtime_error("cannot write " + path.string());
+}
+
 std::shared_ptr<Palette> trailingPalette(const Reader& in, size_t at, size_t length) {
     auto palette = std::make_shared<Palette>();
     size_t start = at + length - 768;
@@ -148,18 +233,27 @@ Sprite decodeImage(const std::string& pcx) {
 
 void SpriteFile::load(const std::filesystem::path& path) {
     std::string data = readFile(path);
+    try {
+        parse(data);
+    } catch (const std::runtime_error& e) {
+        throw std::runtime_error(std::string(e.what()) + ": " + path.string());
+    }
+}
+
+void SpriteFile::parse(const std::string& data) {
     Reader in{data};
-    if (data.size() < 512 || data.compare(0, 11, "ElecbyteSpr") != 0)
-        throw std::runtime_error("not an SFF file: " + path.string());
+    if (data.size() < 512 || data.compare(0, 11, "ElecbyteSpr") != 0) throw std::runtime_error("not an SFF file");
     sprites_.clear();
     index_.clear();
     choices_.clear();
     palettes_.clear();
-    if (in.u8(15) == 2) {
-        loadSecond(data);
-        return;
-    }
-    if (in.u8(15) != 1) throw std::runtime_error("unsupported SFF version: " + path.string());
+    if (in.u8(15) == 2) loadSecond(data);
+    else if (in.u8(15) == 1) loadFirst(data);
+    else throw std::runtime_error("unsupported SFF version");
+}
+
+void SpriteFile::loadFirst(const std::string& data) {
+    Reader in{data};
     uint32_t count = in.u32(20);
     size_t offset = in.u32(24);
     std::shared_ptr<Palette> previous;
@@ -278,6 +372,114 @@ void SpriteFile::loadSecond(const std::string& data) {
         sprites_.push_back(std::move(sprite));
     }
 }
+
+void SpriteFile::reindex() {
+    index_.clear();
+    for (size_t i = 0; i < sprites_.size(); ++i)
+        index_.emplace(std::make_pair(sprites_[i].group, sprites_[i].number), i);
+}
+
+void SpriteFile::put(Sprite sprite) {
+    auto it = index_.find({sprite.group, sprite.number});
+    if (it != index_.end()) sprites_[it->second] = std::move(sprite);
+    else sprites_.push_back(std::move(sprite));
+    reindex();
+}
+
+bool SpriteFile::remove(int group, int number) {
+    auto it = index_.find({group, number});
+    if (it == index_.end()) return false;
+    sprites_.erase(sprites_.begin() + static_cast<std::ptrdiff_t>(it->second));
+    reindex();
+    return true;
+}
+
+std::string SpriteFile::encode() const {
+    Writer out;
+    out.data = "ElecbyteSpr";
+    out.u8(0);
+    for (int v : {0, 1, 0, 1}) out.u8(v);  // version 1.01, as the game's own SFF v1 files
+    std::set<int> groups;
+    for (const Sprite& sprite : sprites_) groups.insert(sprite.group);
+    out.u32(static_cast<uint32_t>(groups.size()));
+    out.u32(static_cast<uint32_t>(sprites_.size()));
+    out.u32(sprites_.empty() ? 0 : 512);
+    out.u32(32);  // a subfile header's size
+    out.u8(1);    // palettes shared
+    out.zeros(512 - out.data.size());
+    // As loadFirst reads them back, each palette read is a number: -1 for none, or the subfile it comes from. A sprite
+    // is shared when its palette is the first one read (main), and a sprite without its own takes the previous one.
+    std::vector<const Palette*> read;  // each palette read's colors
+    auto colorsOf = [&](int id) { return id < 0 ? nullptr : read[static_cast<size_t>(id)]; };
+    auto sharedAs = [&](int id, int main) { return id == (main < 0 ? id : main); };
+    int previous = -1, main = -1;
+    std::vector<int> ids;  // each written sprite's palette, as read back
+    for (size_t i = 0; i < sprites_.size(); ++i) {
+        const Sprite& sprite = sprites_[i];
+        checkField(sprite.group, 0, 0xFFFF, "group");
+        checkField(sprite.number, 0, 0xFFFF, "sprite number");
+        checkField(sprite.axisX, -32768, 32767, "axis x");
+        checkField(sprite.axisY, -32768, 32767, "axis y");
+        const std::string name = std::to_string(sprite.group) + "," + std::to_string(sprite.number);
+        if (sprite.truecolor())
+            throw std::invalid_argument("sprite " + name + " has colors of its own, which SFF v1 can't hold");
+        bool empty = sprite.width == 0 && sprite.height == 0 && sprite.pixels.empty();
+        if (!empty) {
+            checkField(sprite.width, 1, 4096, "width");
+            checkField(sprite.height, 1, 4096, "height");
+            if (sprite.pixels.size() != static_cast<size_t>(sprite.width) * sprite.height)
+                throw std::invalid_argument("sprite " + name + " has pixels that don't match its size");
+        }
+        const Palette* own = sprite.palette.get();
+        // Whether a sprite reading palette id back gets its colors and its being shared or not.
+        auto keeps = [&](int id) { return sameColors(colorsOf(id), own) && sharedAs(id, main) == sprite.shared; };
+        size_t header = out.data.size();
+        out.u32(0);  // the next subfile, set below
+        out.u32(0);  // its data's length, set below
+        out.u16(sprite.axisX);
+        out.u16(sprite.axisY);
+        out.u16(sprite.group);
+        out.u16(sprite.number);
+        // A link: to an earlier sprite with the same pixels and palette, or, for an empty sprite, to itself, which
+        // names no sprite read yet and so reads back empty.
+        size_t linked = i;
+        if (!empty)
+            for (size_t j = 0; j < i && j <= 0xFFFF && linked == i; ++j)
+                if (sprites_[j].width == sprite.width && sprites_[j].height == sprite.height &&
+                    !sprites_[j].pixels.empty() && sprites_[j].pixels == sprite.pixels && keeps(ids[j]))
+                    linked = j;
+        int id = -1;
+        if (linked != i || empty) {
+            if (linked > 0xFFFF) throw std::invalid_argument("an empty sprite past the 65536th");
+            out.u16(static_cast<int>(linked));
+            out.u8(0);
+            out.zeros(13);
+            id = linked == i ? -1 : ids[linked];
+        } else {
+            // The previous palette when that keeps the sprite as it is, or one without colors can only take it.
+            bool same = keeps(previous) || !own;
+            out.u16(0);
+            out.u8(same ? 1 : 0);
+            out.zeros(13);
+            std::string pcx = encodePcx(sprite, same ? nullptr : own);
+            out.setU32(header + 4, static_cast<uint32_t>(pcx.size()));
+            out.data += pcx;
+            if (same) {
+                id = previous;
+            } else {
+                id = static_cast<int>(read.size());
+                read.push_back(own);
+            }
+            if (sprite.group != 9000 || sprite.number == 0) previous = id;
+        }
+        if (main < 0) main = id;
+        ids.push_back(id);
+        out.setU32(header, static_cast<uint32_t>(out.data.size()));  // the last one's: the end of the file
+    }
+    return out.data;
+}
+
+void SpriteFile::save(const std::filesystem::path& path) const { writeFile(path, encode()); }
 
 std::vector<uint32_t> spriteColors(const Sprite& sprite, const Palette* palette) {
     if (sprite.truecolor()) return sprite.rgba;
@@ -464,11 +666,43 @@ std::map<int, Animation> animationsOf(const std::vector<Section>& sections) {
     return out;
 }
 
+std::string SoundFile::encode() const {
+    Writer out;
+    out.data = "ElecbyteSnd";
+    out.u8(0);
+    for (int v : {0, 1, 0, 1}) out.u8(v);  // version 1.01, as the game's own SND files
+    out.u32(static_cast<uint32_t>(waves.size()));
+    out.u32(waves.empty() ? 0 : 512);
+    out.zeros(512 - out.data.size());
+    for (const auto& [key, wave] : waves) {
+        if (key.first < 0 || key.second < 0)
+            throw std::invalid_argument("a sound's group and number can't be negative");
+        size_t header = out.data.size();
+        out.u32(0);  // the next subfile, set below
+        out.u32(static_cast<uint32_t>(wave.size()));
+        out.u32(static_cast<uint32_t>(key.first));
+        out.u32(static_cast<uint32_t>(key.second));
+        out.data.append(reinterpret_cast<const char*>(wave.data()), wave.size());
+        out.setU32(header, static_cast<uint32_t>(out.data.size()));  // the last one's: the end of the file
+    }
+    return out.data;
+}
+
+void SoundFile::save(const std::filesystem::path& path) const { writeFile(path, encode()); }
+
 void SoundFile::load(const std::filesystem::path& path) {
     std::string data = readFile(path);
+    try {
+        parse(data);
+    } catch (const std::runtime_error& e) {
+        throw std::runtime_error(std::string(e.what()) + ": " + path.string());
+    }
+}
+
+void SoundFile::parse(const std::string& data) {
     Reader in{data};
-    if (data.size() < 24 || data.compare(0, 11, "ElecbyteSnd") != 0)
-        throw std::runtime_error("not an SND file: " + path.string());
+    if (data.size() < 24 || data.compare(0, 11, "ElecbyteSnd") != 0) throw std::runtime_error("not an SND file");
+    waves.clear();
     uint32_t count = in.u32(16);
     size_t offset = in.u32(20);
     for (uint32_t i = 0; i < count && offset != 0 && offset + 16 <= data.size(); ++i) {

@@ -38,6 +38,22 @@ std::vector<uint32_t> spriteColors(const Sprite& sprite, const Palette* palette 
 class SpriteFile {
 public:
     void load(const std::filesystem::path& path);
+    void parse(const std::string& data);  // an SFF file's bytes, as load reads them
+    // The sprites as SFF v1, which parse reads back as the same sprites: their group, number, axis, size, pixels,
+    // palette colors, and whether they are shared (those an ACT file recolors). As the game reads SFF v1, a sprite
+    // can take the palette of the sprite before it (the one before it that isn't 9000,n with n not 0), and the
+    // shared sprites are those with the first palette: a sprite takes that palette when it has its colors and is
+    // shared alike, links to an earlier sprite with its pixels too, and otherwise brings its own. So a shared sprite
+    // after one with other colors can't stay shared: it brings a copy, which reads back not shared. A sprite without
+    // a palette takes the one before it. SFF v1 holds no palette choices (an SFF v2's group 1 palettes), which are
+    // left out. Throws std::invalid_argument for a sprite SFF v1 can't hold: one with colors of its own (PNG24 and
+    // PNG32), pixels that don't match its size, or a size, group, number or axis beyond the format's fields.
+    std::string encode() const;
+    void save(const std::filesystem::path& path) const;  // encode, written to path; throws when it can't be
+    const std::vector<Sprite>& sprites() const { return sprites_; }
+    // Adds the sprite at the end, or replaces in place the one with its group and number.
+    void put(Sprite sprite);
+    bool remove(int group, int number);  // false when there is no such sprite
     void applyPalette(const std::filesystem::path& act);
     void selectPalette(int number);
     const Sprite* find(int group, int number) const;
@@ -47,7 +63,9 @@ public:
     std::vector<int> paletteChoices() const;
 
 private:
+    void loadFirst(const std::string& data);
     void loadSecond(const std::string& data);
+    void reindex();
     std::map<int, std::shared_ptr<Palette>> choices_;
     std::vector<std::shared_ptr<Palette>> palettes_;
     std::vector<Sprite> sprites_;
@@ -104,9 +122,16 @@ std::map<int, Animation> loadAnimations(const std::filesystem::path& path);
 struct Section;
 std::map<int, Animation> animationsOf(const std::vector<Section>& sections);
 
+// An SND's sounds, by group and number: each a WAV file's bytes. Adding, replacing or removing one is a change to
+// waves.
 struct SoundFile {
     std::map<std::pair<int, int>, std::vector<uint8_t>> waves;
     void load(const std::filesystem::path& path);
+    void parse(const std::string& data);  // an SND file's bytes, as load reads them
+    // The sounds as an SND file, in group and number order, which parse reads back as the same sounds. Throws
+    // std::invalid_argument for a negative group or number.
+    std::string encode() const;
+    void save(const std::filesystem::path& path) const;  // encode, written to path; throws when it can't be
 };
 
 }
