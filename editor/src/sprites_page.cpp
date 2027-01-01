@@ -198,8 +198,8 @@ SpritesPage::SpritesPage(SpriteFile* sprites, const SpriteFile* shown, QUndoStac
     layout->addWidget(split, 1);
     layout->addLayout(adding);
     layout->addWidget(
-        new QLabel(tr("Images become sprites in the character's palette when their colors are in it "
-                      "(shared, recolored by its palettes), and bring their own otherwise.")));
+        new QLabel(tr("Images become sprites in the shared palette when their colors are in it (recolored by a "
+                      "character's palettes), and bring their own otherwise.")));
 }
 
 void SpritesPage::open() {
@@ -288,10 +288,8 @@ void SpritesPage::showChosen() {
     QString text =
         tr("Sprite %1,%2: %3×%4.").arg(sprite->group).arg(sprite->number).arg(sprite->width).arg(sprite->height);
     if (usage_) {
-        std::vector<int> actions = usage_(sprite->group, sprite->number);
-        QStringList names;
-        for (int action : actions) names << QString::number(action);
-        text += " " + (actions.empty() ? tr("No action shows it.") : tr("Shown by actions %1.").arg(names.join(", ")));
+        const QStringList users = usage_(sprite->group, sprite->number);
+        text += " " + (users.empty() ? tr("Nothing shows it.") : tr("Shown by %1.").arg(users.join(", ")));
     }
     info_->setText(text);
 }
@@ -341,11 +339,10 @@ bool SpritesPage::importImage(const QImage& image, int group, int number, QStrin
 void SpritesPage::removeSprite() {
     const Sprite* sprite = chosen();
     if (!sprite) return;
-    std::vector<int> actions = usage_ ? usage_(sprite->group, sprite->number) : std::vector<int>();
-    if (!actions.empty())
-        emit message(tr("Sprite %1,%2 is still shown by %n action(s).", nullptr, static_cast<int>(actions.size()))
-                         .arg(sprite->group)
-                         .arg(sprite->number));
+    const QStringList users = usage_ ? usage_(sprite->group, sprite->number) : QStringList();
+    if (!users.empty())
+        emit message(
+            tr("Sprite %1,%2 is still shown by %3.").arg(sprite->group).arg(sprite->number).arg(users.join(", ")));
     size_t position = static_cast<size_t>(sprite - sprites_->sprites().data());
     change(tr("Remove sprite %1,%2").arg(sprite->group).arg(sprite->number), position, *sprite, std::nullopt);
 }

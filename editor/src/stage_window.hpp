@@ -13,6 +13,7 @@
 #include <vector>
 
 #include <mugen/document/stage.hpp>
+#include <mugen/formats/formats.hpp>
 
 class QImage;
 class QLineEdit;
@@ -22,6 +23,7 @@ class QSlider;
 
 namespace om::editor {
 
+class SpritesPage;
 class StageView;
 
 // The stage DEFs in a folder or the folders in it, in path order.
@@ -54,6 +56,8 @@ public:
     void moveLayer(bool down);
     void moveOffset(int dx, int dy);
     const StageDocument& document() const { return document_; }
+    SpritesPage* spritesPage() const { return spritesPage_; }
+    const SpriteFile& sprites() const { return sff_; }
     QUndoStack& undoStack() { return undo_; }
 
 protected:
@@ -61,6 +65,9 @@ protected:
 
 private:
     StageDocument document_;
+    SpriteFile sff_;                  // the stage's SFF as edited, which the view shows
+    std::filesystem::path sffFile_;   // where it is; empty before it is read, or without one
+    SpritesPage* spritesPage_ = nullptr;
     QString def_;
     std::string saved_;
     QUndoStack undo_;
@@ -81,6 +88,7 @@ private:
     // Calls then once the changes, if any, are saved or dropped, as the user chooses; not when they cancel.
     void whenSaved(std::function<void()> then);
     bool closing_ = false;  // the user chose to close without saving, or saved
+    bool unsaved() const;   // the DEF or the SFF
     bool reload(int layer);
     void fillLayerFields();
     void fillStageFields();

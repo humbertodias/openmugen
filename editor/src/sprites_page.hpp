@@ -43,8 +43,8 @@ public:
 
     void open();    // after a character was opened
     void redraw();  // after the palette shown changed
-    // The actions whose elements show a sprite, for the window to give.
-    void setUsage(std::function<std::vector<int>(int group, int number)> usage) { usage_ = std::move(usage); }
+    // What shows a sprite, named for the user ("action 200", "layer Sky"), for the window to give.
+    void setUsage(std::function<QStringList(int group, int number)> usage) { usage_ = std::move(usage); }
 
     // Adds the image as sprite group,number at the end, or replaces that sprite in place, keeping its axis; false,
     // with the reason in error, when it can't be a sprite.
@@ -66,7 +66,7 @@ private:
     SpriteFile* sprites_;
     const SpriteFile* shown_;
     QUndoStack* undo_;
-    std::function<std::vector<int>(int, int)> usage_;
+    std::function<QStringList(int, int)> usage_;
     bool filling_ = false;
     // Which edit the SFF is at: each edit has a number of its own, so that an edit undone and another made don't look
     // like the state saved.
