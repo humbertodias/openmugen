@@ -40,6 +40,49 @@ int particles(lua_State* L) {
     return 0;
 }
 
+void setNumber(lua_State* L, const char* key, double value) {
+    lua_pushnumber(L, value);
+    lua_setfield(L, -2, key);
+}
+
+void setInteger(lua_State* L, const char* key, lua_Integer value) {
+    lua_pushinteger(L, value);
+    lua_setfield(L, -2, key);
+}
+
+// fight(): the round, the time left and each player, read when called; nil outside a fight.
+int fight(lua_State* L) {
+    const auto* f = static_cast<const std::pair<const Match*, int>*>(lua_touserdata(L, lua_upvalueindex(1)));
+    if (!f || !f->first) {
+        lua_pushnil(L);
+        return 1;
+    }
+    const Match& match = *f->first;
+    lua_createtable(L, 0, 4);
+    setInteger(L, "round", f->second);
+    // In ticks, 60 a second; -1 without a time limit.
+    setInteger(L, "timer", match.timeLimit > 0 ? match.timer : -1);
+    setInteger(L, "winner", match.winner < 0 ? -1 : match.winner == 2 ? 0 : match.winner + 1);
+    lua_createtable(L, match.players(), 0);
+    for (int i = 0; i < match.players(); ++i) {
+        const Fighter& p = match.fighter(i);
+        lua_createtable(L, 0, 9);
+        lua_pushstring(L, p.character.name.c_str());
+        lua_setfield(L, -2, "name");
+        setInteger(L, "side", p.side + 1);
+        setInteger(L, "life", p.life);
+        setInteger(L, "lifemax", static_cast<lua_Integer>(p.character.constant("data.life")));
+        setInteger(L, "power", p.power);
+        setNumber(L, "x", p.x);
+        setNumber(L, "y", p.y);
+        setInteger(L, "state", p.stateNo);
+        setInteger(L, "facing", p.facing);
+        lua_rawseti(L, -2, i + 1);
+    }
+    lua_setfield(L, -2, "players");
+    return 1;
+}
+
 std::string message(lua_State* L) { return lua_tostring(L, -1) ? lua_tostring(L, -1) : "error"; }
 
 }
@@ -69,6 +112,9 @@ void Mods::load(const std::filesystem::path& folder, const std::set<std::string>
         lua_pushlightuserdata(L, &bursts_);
         lua_pushcclosure(L, particles, 1);
         lua_setglobal(L, "particles");
+        lua_pushlightuserdata(L, &fightView_);
+        lua_pushcclosure(L, om::fight, 1);
+        lua_setglobal(L, "fight");
         std::string source = readFile(path / "mod.lua");
         std::string chunk = "@" + name + "/mod.lua";
         if (luaL_loadbufferx(L, source.data(), source.size(), chunk.c_str(), "t") != LUA_OK ||
@@ -81,15 +127,45 @@ void Mods::load(const std::filesystem::path& folder, const std::set<std::string>
     }
 }
 
-std::vector<Burst> Mods::hit(const Hit& hit) {
+void Mods::setFight(const Match* match, int round) { fightView_ = {match, round}; }
+
+std::vector<Burst> Mods::call(const char* name, const std::function<int(lua_State*)>& push) {
     bursts_.clear();
     for (Mod& mod : mods_) {
         lua_State* L = mod.lua;
         limitLua(L);
-        if (lua_getglobal(L, "on_hit") != LUA_TFUNCTION) {
+        if (lua_getglobal(L, name) != LUA_TFUNCTION) {
             lua_pop(L, 1);
             continue;
         }
+        if (lua_pcall(L, push(L), 0, 0) != LUA_OK) {
+            report(message(L));
+            lua_pop(L, 1);
+        }
+    }
+    return bursts_;
+}
+
+std::vector<Burst> Mods::matchStart() {
+    return call("on_match_start", [](lua_State*) { return 0; });
+}
+
+std::vector<Burst> Mods::tick(int tick) {
+    return call("on_tick", [tick](lua_State* L) {
+        lua_pushinteger(L, tick);
+        return 1;
+    });
+}
+
+std::vector<Burst> Mods::roundEnd(int winner) {
+    return call("on_round_end", [winner](lua_State* L) {
+        lua_pushinteger(L, winner);
+        return 1;
+    });
+}
+
+std::vector<Burst> Mods::hit(const Hit& hit) {
+    return call("on_hit", [&hit](lua_State* L) {
         lua_createtable(L, 0, 5);
         const std::pair<const char*, double> fields[] = {{"x", hit.x}, {"y", hit.y}};
         for (const auto& [key, value] : fields) {
@@ -102,12 +178,8 @@ std::vector<Burst> Mods::hit(const Hit& hit) {
         lua_setfield(L, -2, "player");
         lua_pushboolean(L, hit.guarded);
         lua_setfield(L, -2, "guarded");
-        if (lua_pcall(L, 1, 0, 0) != LUA_OK) {
-            report(message(L));
-            lua_pop(L, 1);
-        }
-    }
-    return bursts_;
+        return 1;
+    });
 }
 
 std::vector<std::string> Mods::names() const {

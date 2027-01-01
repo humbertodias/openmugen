@@ -126,6 +126,50 @@ OM_TEST(lua) {
         check(mods.names().empty(), "a disabled mod is not loaded");
         std::filesystem::remove_all(folder);
     }
+    {
+        // The other events, and fight(): each answer is a burst whose x and y carry what the mod saw.
+        std::filesystem::path folder = sample("modevents", "").parent_path() / "mods";
+        std::filesystem::remove_all(folder);
+        std::filesystem::create_directories(folder / "watch");
+        std::ofstream(folder / "watch" / "mod.lua") << R"lua(
+        function on_match_start()
+            local f = fight()
+            particles{ x = f.players[1].life, y = f.round, count = #f.players }
+            particles{ x = f.players[2].lifemax, y = f.timer, count = f.players[2].side }
+        end
+        function on_tick(tick)
+            local f = fight()
+            if f == nil then particles{ x = -1 } return end
+            particles{ x = tick, y = f.players[1].x, count = f.players[1].state }
+        end
+        function on_round_end(winner)
+            particles{ x = winner, y = fight().winner }
+        end
+    )lua";
+        om::Character kfm;
+        kfm.load("data/chars/kfm/kfm.def", {"data"}, 1);
+        om::Match match(kfm, kfm);
+        om::Mods mods;
+        mods.load(folder);
+        std::vector<om::Burst> none = mods.tick(0);
+        check(none.size() == 1 && none[0].x == -1, "fight() is nil outside a fight");
+        mods.setFight(&match, 2);
+        match.fighter(0).life = 640;
+        std::vector<om::Burst> start = mods.matchStart();
+        check(start.size() == 2 && start[0].x == 640 && start[0].y == 2 && start[0].count == 2 && start[1].x == 1000 &&
+                  start[1].y == 99 * 60 && start[1].count == 2,
+              "on_match_start, and fight(): the players' life and its most, their side, the round and the time");
+        match.fighter(0).x = -70;
+        std::vector<om::Burst> ticked = mods.tick(12);
+        check(ticked.size() == 1 && ticked[0].x == 12 && ticked[0].y == -70 && ticked[0].count == 0,
+              "on_tick, with a player's place and state");
+        match.winner = 1;
+        std::vector<om::Burst> ended = mods.roundEnd(2);
+        check(ended.size() == 1 && ended[0].x == 2 && ended[0].y == 2 && mods.errors().empty(),
+              "on_round_end, with the winner as fight() says it");
+        mods.setFight(nullptr, 0);
+        std::filesystem::remove_all(folder);
+    }
 }
 
 OM_TEST(scene_script) {
