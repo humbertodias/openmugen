@@ -52,6 +52,17 @@ jobs:
               dir: gcc_arm64, archives: qtbase icu }
           - { name: macos-arm64, runner: macos-latest, host: mac, arch: clang_64, dir: macos, archives: qtbase }
     steps:
+      - name: Validate trusted ref
+        shell: bash
+        run: |
+          case "${{ inputs.ref }}" in
+            refs/tags/v*) ;;
+            *)
+              echo "Untrusted ref '${{ inputs.ref }}'. Only release tags (refs/tags/v*) are allowed."
+              exit 1
+              ;;
+          esac
+
       - uses: actions/checkout@v7
         with:
           ref: ${{ inputs.ref }}
