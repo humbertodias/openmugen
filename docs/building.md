@@ -25,7 +25,7 @@ ctest --test-dir build --output-on-failure
 
 ### Run
 
-The engine looks for its `data` folder in the current directory first, then next to the executable, so it also starts from a release package or by double-clicking it:
+The engine looks for its `data` folder in the current directory first, then next to the executable, so it also starts when installed or by double-clicking it:
 
 ```bash
 ./build/openmugen
@@ -35,7 +35,15 @@ The release packages need nothing installed: SDL is built into the game, and so 
 
 ### Packages
 
-The release packages are portable builds packaged by CPack. To make one, as the release and CI do:
+A release has three kinds of package, which `scripts/install.sh` and `scripts/install.ps1` download and put together (the game, its `data` folder next to it, and the editor in `editor/`):
+
+| Package | What it holds |
+|---|---|
+| `openmugen-<version>-<system>-<arch>` | The game, `LICENSE`, `README.md` and `CREDITS.md` |
+| `openmugen-data-<version>.zip` | The `data` folder, the same for every system |
+| `openmugen-editor-<version>-<system>-<arch>` | The character editor and the Qt it uses (see [Character editor](editor.md#packages)) |
+
+The game's packages are portable builds packaged by CPack. To make one, as the release and CI do:
 
 ```bash
 cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DOM_PORTABLE=ON -DOM_PACKAGE_VERSION=v1.2.0
@@ -45,7 +53,17 @@ cmake -DBUILD=build -P tools/package.cmake
 
 `-DOM_PORTABLE=ON` builds SDL from source into the game even when the system has SDL3, and links the C++ runtime statically: on Windows all of MinGW's, on Linux libstdc++ and libgcc (glibc stays shared). On Linux it also fails to configure when SDL would be built without its X11, Wayland, sound or gamepad backends; without it, that is a warning.
 
-`tools/package.cmake` makes `build/package/openmugen-<version>-<system>-<arch>.tar.gz` (`.zip` on Windows), unpacks it apart, checks that the game links only to the system's own libraries and starts it from the package's folder, with only Windows' own folders in `PATH` on Windows.
+`tools/package.cmake` makes `build/package/openmugen-<version>-<system>-<arch>.tar.gz` (`.zip` on Windows), unpacks it apart, checks that the game links only to the system's own libraries and that the package has no `data` folder, and starts it from the package's folder with the repository's `data` next to it, with only Windows' own folders in `PATH` on Windows.
+
+The data folder's package needs no build:
+
+```bash
+cmake -DVERSION=v1.2.0 -DOUTPUT=build/package -P tools/package_data.cmake
+```
+
+It makes `build/package/openmugen-data-<version>.zip`, with `data`, `LICENSE` and `CREDITS.md` in a folder of that name, and checks that it has what the game starts with.
+
+CI runs `scripts/install.sh` on Ubuntu and `scripts/install.ps1` in Windows PowerShell 5.1 against its own packages, served as a release: it installs, starts the game from another folder, and installs again over a character and a `openmugen.cfg` of the player's, which must stay.
 
 Characters with [states written in Lua](lua.md) need `-DOM_LUA=ON` in the first `cmake` command. It is off by default.
 

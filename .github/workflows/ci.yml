@@ -46,6 +46,105 @@ jobs:
           path: build/package/openmugen-ci-linux-*.tar.gz
           retention-days: 7
 
+      - name: Data package
+        # The data folder's own package, the same for every system, as the release makes it.
+        run: cmake -DVERSION=ci -DOUTPUT=build/package -P tools/package_data.cmake
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: openmugen-data
+          path: build/package/openmugen-data-ci.zip
+          retention-days: 7
+
+  install:
+    # scripts/install.sh, from a release laid out as GitHub's with this run's packages (tag "ci"), served locally.
+    needs: linux
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: openmugen-{linux-x86_64,data}
+          path: release/humbertodias/openmugen/releases/download/ci
+          merge-multiple: true
+
+      - name: Install, play, and install again
+        run: |
+          mkdir -p release/repos/humbertodias/openmugen/releases
+          echo '{"tag_name": "ci"}' > release/repos/humbertodias/openmugen/releases/latest
+          (cd release && python3 -m http.server 8772 &)
+          sleep 2
+          export HOME="$RUNNER_TEMP/home" SHELL=/bin/bash OPENMUGEN_API_URL=http://localhost:8772
+          export OPENMUGEN_DOWNLOAD_URL=http://localhost:8772
+          mkdir -p "$HOME"
+          cp /etc/skel/.bashrc "$HOME/"  # as a new user's home has it
+          bash scripts/install.sh
+          # From anywhere, through PATH as a new shell has it: the game finds its data next to it.
+          cd /tmp
+          bash -ic 'SDL_VIDEODRIVER=dummy SDL_AUDIODRIVER=dummy openmugen --headless --frames 120 --p1 kfm --stage dojo'
+          # What the player added stays; the release's files come back.
+          mkdir -p "$HOME/openmugen/data/chars/mine"
+          echo '[Info]' > "$HOME/openmugen/data/chars/mine/mine.def"
+          echo 'motif = "x"' > "$HOME/openmugen/openmugen.cfg"
+          echo changed > "$HOME/openmugen/data/system.def"
+          bash "$GITHUB_WORKSPACE/scripts/install.sh"
+          test -f "$HOME/openmugen/data/chars/mine/mine.def"
+          grep -q motif "$HOME/openmugen/openmugen.cfg"
+          cmp "$HOME/openmugen/data/system.def" "$GITHUB_WORKSPACE/data/system.def"
+          test "$(grep -c '>>> openmugen >>>' "$HOME/.bashrc")" = 1
+
+  install-windows:
+    # scripts/install.ps1 in Windows PowerShell 5.1, as `irm | iex` runs it, from a release served locally.
+    needs: [ linux, windows ]
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: openmugen-{windows-x86_64,data}
+          path: release/humbertodias/openmugen/releases/download/ci
+          merge-multiple: true
+
+      - name: Install, play, and install again
+        shell: powershell
+        run: |
+          New-Item -ItemType Directory -Force release/repos/humbertodias/openmugen/releases | Out-Null
+          Set-Content release/repos/humbertodias/openmugen/releases/latest '{"tag_name": "ci"}'
+          Start-Process python -ArgumentList "-m", "http.server", "8772" -WorkingDirectory release -WindowStyle Hidden
+          Start-Sleep -Seconds 3
+          $env:OPENMUGEN_HOME = Join-Path $env:RUNNER_TEMP "openmugen"
+          $env:OPENMUGEN_API_URL = "http://localhost:8772"
+          $env:OPENMUGEN_DOWNLOAD_URL = "http://localhost:8772"
+          Get-Content scripts/install.ps1 -Raw | Invoke-Expression
+          $env:SDL_VIDEODRIVER = "dummy"
+          $env:SDL_AUDIODRIVER = "dummy"
+          # From another folder: the game finds its data next to it.
+          Push-Location $env:RUNNER_TEMP
+          $game = Start-Process (Join-Path $env:OPENMUGEN_HOME "openmugen.exe") -Wait -PassThru -NoNewWindow `
+            -ArgumentList "--headless", "--frames", "120", "--p1", "kfm", "--stage", "dojo"
+          if ($game.ExitCode -ne 0) { throw "the installed game exited with $($game.ExitCode)" }
+          Pop-Location
+          # On the user's Path, for new terminals.
+          if (-not ([Environment]::GetEnvironmentVariable("Path", "User") -split ";" -contains $env:OPENMUGEN_HOME)) {
+            throw "not on the user's Path"
+          }
+          # What the player added stays; the release's files come back.
+          $mine = Join-Path $env:OPENMUGEN_HOME "data/chars/mine"
+          New-Item -ItemType Directory -Force $mine | Out-Null
+          Set-Content (Join-Path $mine "mine.def") "[Info]"
+          Set-Content (Join-Path $env:OPENMUGEN_HOME "openmugen.cfg") 'motif = "x"'
+          Set-Content (Join-Path $env:OPENMUGEN_HOME "data/system.def") "changed"
+          Get-Content scripts/install.ps1 -Raw | Invoke-Expression
+          if (-not (Test-Path (Join-Path $mine "mine.def"))) { throw "the player's character is gone" }
+          if (-not (Select-String -Quiet motif (Join-Path $env:OPENMUGEN_HOME "openmugen.cfg"))) { throw "the config is gone" }
+          # As the data package has it: the checkout's own has Windows line ends (core.autocrlf), the package's not.
+          $package = Join-Path $env:RUNNER_TEMP "data-package"
+          Expand-Archive release/humbertodias/openmugen/releases/download/ci/openmugen-data-ci.zip $package
+          $shipped = (Get-FileHash (Join-Path $package "openmugen-data-ci/data/system.def")).Hash
+          if ((Get-FileHash (Join-Path $env:OPENMUGEN_HOME "data/system.def")).Hash -ne $shipped) { throw "system.def not restored" }
+
   linux-latest-gcc:
     # The newest Ubuntu and the newest GCC in it (16 on Ubuntu 26.04), next to the release's GCC 13.3 in the linux
     # job, so that code one of them refuses is found before a tag. The release stays on ubuntu-24.04, so that its

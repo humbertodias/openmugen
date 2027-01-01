@@ -141,10 +141,10 @@ elseif(OM_PORTABLE AND CMAKE_SYSTEM_NAME STREQUAL "Linux")
     target_link_options(openmugen PRIVATE -static-libstdc++ -static-libgcc)
 endif()
 
-# The package: the game, its data and the notices in one folder, the layout it looks for its data in.
-# cpack (tools/package.cmake) names it openmugen-<OM_PACKAGE_VERSION>-<system>-<arch>.
+# The package: the game and the notices in one folder. cpack (tools/package.cmake) names it
+# openmugen-<OM_PACKAGE_VERSION>-<system>-<arch>. The data folder is a package of its own, the same for every system
+# (tools/package_data.cmake), which goes next to the game: scripts/install.sh and install.ps1 put them together.
 install(TARGETS openmugen RUNTIME DESTINATION .)
-install(DIRECTORY data DESTINATION .)
 install(FILES LICENSE README.md CREDITS.md DESTINATION .)
 set(OM_PACKAGE_VERSION dev CACHE STRING "Version in the package's name, such as v1.2.0")
 if(WIN32)

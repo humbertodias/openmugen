@@ -94,6 +94,22 @@ jobs:
           name: openmugen-windows-x86_64
           path: build/package/openmugen-*.zip
 
+  data:
+    # The data folder's package, one for every system: the game's and the editor's packages come without it.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ env.TAG }}
+
+      - name: Package
+        run: cmake -DVERSION=$TAG -DOUTPUT=build/package -P tools/package_data.cmake
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: openmugen-data
+          path: build/package/openmugen-data-*.zip
+
   editor:
     # The character editor's packages, apart from the game's, from the commit the workflow runs on. So when run by
     # hand, only if it runs on the tag itself (Use workflow from: the tag); otherwise the release has the game only.
@@ -103,7 +119,7 @@ jobs:
       version: ${{ inputs.tag || github.ref_name }}
 
   release:
-    needs: [ unix, windows, editor ]
+    needs: [ unix, windows, data, editor ]
     # Publishes whatever was built, even if one platform failed.
     if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
