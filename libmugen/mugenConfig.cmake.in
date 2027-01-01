@@ -1,0 +1,8 @@
+# SPDX-License-Identifier: MIT
+# find_package(mugen): libmugen's layers as mugen::formats, mugen::music, mugen::document, mugen::game,
+# mugen::screens and mugen::testing, and mugen::mugen for all of them but testing.
+
+@PACKAGE_INIT@
+
+include("${CMAKE_CURRENT_LIST_DIR}/mugenTargets.cmake")
+check_required_components(mugen)

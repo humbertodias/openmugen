@@ -112,6 +112,25 @@ The Options screen saves difficulty, time, rounds, volume, roster size and keybo
 | `--inspect log.txt` | Write what each fighter does every tick of each fight: its state, the controllers that ran and the variables that changed (see below) |
 | `--version` | Print the version and quit |
 
+### libmugen as a CMake package
+
+libmugen, the engine without SDL ([`libmugen/CMakeLists.txt`](../libmugen/CMakeLists.txt)), can be used by a project outside this repository. `-DOM_INSTALL_LIBMUGEN=ON` in the first `cmake` command makes `cmake --install` install it too: its static libraries, its headers and a CMake package, with the game:
+
+```bash
+cmake -S . -B build -DOM_INSTALL_LIBMUGEN=ON
+cmake --build build -j
+cmake --install build --prefix ~/libmugen
+```
+
+The project then finds it with `-DCMAKE_PREFIX_PATH=~/libmugen`:
+
+```cmake
+find_package(mugen 0.1 REQUIRED)
+target_link_libraries(my_tool PRIVATE mugen::mugen)  # or one layer: mugen::formats, mugen::game...
+```
+
+[`tests/package`](../tests/package) is such a project, which CI builds against the installed package. The package is version 0.1.0, and a 0.x version only matches its own minor version: the layers' interfaces may still change. It needs C++20. With `-DOM_LUA=ON`, the package has Lua states too, and the Lua built from source (`om_lua`) goes with it; a system Lua stays where it is, linked by its path.
+
 ### Version
 
 The game and the editor show their version: `--version`, a corner of OpenMugen's own title screen (not a MUGEN screenpack's), the editor's Help > About, and the first line of `--check`'s report and of an error, for bug reports. [`tools/version.cmake`](../tools/version.cmake) writes it at every build:

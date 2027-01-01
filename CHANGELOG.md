@@ -59,6 +59,7 @@
 - Mods: `cinematic{}` plays a storyboard of a mod's folder with the fight paused. A mod's wrong `music{}` no longer jumps over C++ objects when it raises its Lua error.
 - The GPU renderer (`-DOM_GPU=ON`) draws with Metal on macOS too: `tools/make_shaders.py` translates its shaders to MSL.
 - Mods: `draw_model{}` draws a glTF 2.0 model of the mod's folder, placed, scaled and turned, with the GPU renderer: drawn with depth to a texture and put over the fight.
+- libmugen installs as a CMake package with `-DOM_INSTALL_LIBMUGEN=ON`: `find_package(mugen)` gives its `mugen::<layer>` targets to projects outside the repository.
 - libmugen writes SFF v2 files too, with PNG sprites and palette choices, and PNG images (`encodePng`).
 - libmugen writes SFF v1 and SND files (`SpriteFile::save`, `SoundFile::save`), which read back as the same sprites and sounds, and adds, replaces and removes sprites: the first step to importing sprites and sounds in the editor.
 - The editor's Commands tab tries the commands: type the keys held tick by tick, and it shows on which ticks the game would have each command active.
