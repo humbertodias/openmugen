@@ -2,6 +2,7 @@
 
 #pragma once
 
+#include <cstddef>
 #include <filesystem>
 #include <functional>
 #include <memory>
@@ -49,6 +50,9 @@ public:
     // The music a mod asked for with music{file = ...}, instead of the stage's, until music{} gives it back or the
     // fight ends (setFight(nullptr)); nothing when none did.
     const std::optional<MusicCue>& music() const { return music_; }
+    // The storyboard a mod asked for with cinematic{file = ...} since the last call, the last one asked if several: a
+    // DEF of its folder, for the game to play with the fight paused. Empty when none was.
+    std::filesystem::path takeCinematic();
     std::vector<std::string> names() const;
     const std::set<std::string>& errors() const { return errors_; }
 
@@ -63,6 +67,10 @@ private:
 
     static int luaSound(lua_State* L);
     static int luaMusic(lua_State* L);
+    static int luaCinematic(lua_State* L);
+    // file, of the mod's folder, as found there (its case loosely). When it is outside the folder or isn't there:
+    // empty, and error (of size bytes) says so, naming what; the caller raises it once no C++ object is left.
+    static std::filesystem::path modFile(const Mod& mod, const char* file, const char* what, char* error, size_t size);
     static Mods& self(lua_State* L);
     static Mod& owner(lua_State* L);
 
@@ -78,6 +86,7 @@ private:
     SceneOutput drawing_;
     std::vector<Sound> sounds_;
     std::optional<MusicCue> music_;
+    std::filesystem::path cinematic_;
     const SoundFile* fightSounds_ = nullptr;
     std::set<std::string> errors_;
 };

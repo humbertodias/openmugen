@@ -205,6 +205,7 @@ void Game::beginFight(bool intro, bool nextTurn) {
     mods_.setFight(match_.get(), rounds_->round());
     mods_.setFightSounds(&fight_.sounds);
     for (const Burst& burst : mods_.matchStart()) particles_.spawn(burst);
+    playCinematic();
 #endif
 }
 
@@ -220,9 +221,23 @@ void Game::stepMods() {
     if (over && !roundOver_)
         for (const Burst& burst : mods_.roundEnd(match_->winner == 2 ? 0 : match_->winner + 1)) particles_.spawn(burst);
     roundOver_ = over;
+    playCinematic();
 #endif
     ++modTick_;
     match_->hits.clear();
+}
+
+void Game::playCinematic() {
+#ifdef OM_LUA
+    const std::filesystem::path def = mods_.takeCinematic();
+    if (def.empty()) return;
+    const int ticks = ticks_;  // the fight's own, as its fade in reads them
+    playStory(def, [this, ticks] {
+        screen_ = Screen::Fight;
+        ticks_ = ticks;
+        if (rounds_ && rounds_->finished()) leaveFight();
+    });
+#endif
 }
 
 const Stage& Game::arena(const std::filesystem::path& def) {
@@ -507,7 +522,8 @@ void Game::step(Keys keys) {
             stepMods();
             sounds_.insert(sounds_.end(), match_->events.sounds.begin(), match_->events.sounds.end());
             match_->events.sounds.clear();
-            if (rounds_->finished()) leaveFight();
+            // A mod's cinematic started: the fight ends, if it does, once it is over.
+            if (screen_ == Screen::Fight && rounds_->finished()) leaveFight();
             break;
         }
     }

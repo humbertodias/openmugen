@@ -273,6 +273,37 @@ OM_TEST(lua) {
         check(!mods.music(), "and the fight's end too");
         std::filesystem::remove_all(folder);
     }
+    {
+        // cinematic{}: a storyboard of the mod's folder, for the game to play; the last one asked.
+        std::filesystem::path folder = sample("modcinematic", "").parent_path() / "mods";
+        std::filesystem::remove_all(folder);
+        std::filesystem::create_directories(folder / "scenes" / "story");
+        std::ofstream(folder / "scenes" / "story" / "First.def") << "[SceneDef]\n";
+        std::ofstream(folder / "scenes" / "story" / "second.def") << "[SceneDef]\n";
+        std::ofstream(folder / "scenes" / "mod.lua") << R"lua(
+        function on_tick(tick)
+            if tick == 0 then cinematic{ file = "story/first.def" } cinematic{ file = "story/second.def" } end
+            if tick == 1 then cinematic{ file = "../scenes/story/second.def" } end
+            if tick == 2 then cinematic{ file = "story/missing.def" } end
+        end
+        function on_draw() cinematic{ file = "story/first.def" } end
+    )lua";
+        om::Mods mods;
+        mods.load(folder);
+        check(mods.takeCinematic().empty(), "no cinematic until one is asked");
+        mods.tick(0);
+        const std::filesystem::path asked = mods.takeCinematic();
+        check(asked.filename() == "second.def" && std::filesystem::is_regular_file(asked),
+              "cinematic{}: a storyboard of the mod's folder, the last one asked");
+        check(mods.takeCinematic().empty(), "taken once");
+        mods.tick(1);
+        mods.tick(2);
+        check(mods.takeCinematic().empty() && mods.errors().size() == 2,
+              "none from above the mod's folder, nor one that isn't there: errors");
+        mods.draw();
+        check(mods.takeCinematic().empty(), "nor from on_draw");
+        std::filesystem::remove_all(folder);
+    }
 }
 
 OM_TEST(scene_script) {

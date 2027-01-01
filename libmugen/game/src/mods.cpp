@@ -94,6 +94,7 @@ void Mods::report(const std::string& error) {
 
 void Mods::clear() {
     sounds_.clear();
+    cinematic_.clear();
     music_.reset();
     for (Mod& mod : mods_) lua_close(mod.lua);
     mods_.clear();
@@ -120,7 +121,8 @@ void Mods::load(const std::filesystem::path& folder, const std::set<std::string>
         lua_setglobal(L, "fight");
         addDrawing(L, &drawing_);
         // sound{} and music{}: this object and the mod's place in mods_ (it isn't there yet: pushed below).
-        for (auto [global, function] : {std::pair{"sound", &Mods::luaSound}, std::pair{"music", &Mods::luaMusic}}) {
+        for (auto [global, function] : {std::pair{"sound", &Mods::luaSound}, std::pair{"music", &Mods::luaMusic},
+                                        std::pair{"cinematic", &Mods::luaCinematic}}) {
             lua_pushlightuserdata(L, this);
             lua_pushinteger(L, static_cast<lua_Integer>(mods_.size()));
             lua_pushcclosure(L, function, 2);
@@ -176,9 +178,10 @@ int Mods::luaSound(lua_State* L) {
     const Mod& mod = owner(L);
     if (mods.sounds_.size() >= 32) return 0;
     lua_getfield(L, 1, "file");
-    const std::string file = lua_tostring(L, -1) ? lower(lua_tostring(L, -1)) : "";
+    const char* file = lua_tostring(L, -1);
+    const bool fight = file && lower(file) == "fight";  // no C++ object left while Lua may raise an error
     lua_pop(L, 1);
-    const SoundFile* from = file == "fight" ? mods.fightSounds_ : mod.sounds.get();
+    const SoundFile* from = fight ? mods.fightSounds_ : mod.sounds.get();
     if (!from) return 0;
     Sound s{from, static_cast<int>(number(L, "group", 0, -1000000, 1000000)),
             static_cast<int>(number(L, "number", 0, -1000000, 1000000))};
@@ -194,30 +197,69 @@ int Mods::luaSound(lua_State* L) {
 int Mods::luaMusic(lua_State* L) {
     Mods& mods = self(L);
     const Mod& mod = owner(L);
-    std::string file;
+    // Every field read first: reading one can raise a Lua error, which must not jump over C++ objects.
+    const char* file = nullptr;  // stays on the stack while it is used
+    bool loop = true;
+    double volume = 1;
     if (lua_istable(L, 1)) {
         lua_getfield(L, 1, "file");
-        if (const char* value = lua_tostring(L, -1)) file = value;
+        file = lua_tostring(L, -1);
+        lua_getfield(L, 1, "loop");
+        if (lua_isboolean(L, -1)) loop = lua_toboolean(L, -1);
         lua_pop(L, 1);
+        volume = number(L, "volume", 1, 0, 2);
     }
-    if (file.empty()) {
+    if (!file || !*file) {
         mods.music_.reset();
         return 0;
     }
+    char error[512] = "";
+    {
+        std::filesystem::path found = modFile(mod, file, "music", error, sizeof error);
+        if (!*error) {
+            MusicCue cue;
+            cue.file = found;
+            cue.loop = loop;
+            cue.volume = volume;
+            mods.music_ = cue;
+        }
+    }
+    if (*error) return luaL_error(L, "%s", error);
+    return 0;
+}
+
+std::filesystem::path Mods::modFile(const Mod& mod, const char* file, const char* what, char* error, size_t size) {
     // Only a file of the mod's own folder: no absolute path, and nothing above it.
     const std::filesystem::path given = std::filesystem::path(file).lexically_normal();
-    if (given.is_absolute() || given.has_root_name() || given.empty() || *given.begin() == "..")
-        return luaL_error(L, "music: %s is not in the mod's folder", file.c_str());
-    const std::filesystem::path found = findMusic(given.generic_string(), {mod.folder});
-    if (found.empty()) return luaL_error(L, "music: %s not found in the mod's folder", file.c_str());
-    MusicCue cue;
-    cue.file = found;
-    lua_getfield(L, 1, "loop");
-    if (lua_isboolean(L, -1)) cue.loop = lua_toboolean(L, -1);
-    lua_pop(L, 1);
-    cue.volume = number(L, "volume", 1, 0, 2);
-    mods.music_ = cue;
+    if (given.is_absolute() || given.has_root_name() || given.empty() || *given.begin() == "..") {
+        std::snprintf(error, size, "%s: %s is not in the mod's folder", what, file);
+        return {};
+    }
+    std::filesystem::path found = findMusic(given.generic_string(), {mod.folder});  // any file, as music is
+    if (found.empty()) std::snprintf(error, size, "%s: %s not found in the mod's folder", what, file);
+    return found;
+}
+
+// cinematic{file}: a storyboard DEF of the mod's folder, played by the game with the fight paused.
+int Mods::luaCinematic(lua_State* L) {
+    luaL_checktype(L, 1, LUA_TTABLE);
+    Mods& mods = self(L);
+    const Mod& mod = owner(L);
+    lua_getfield(L, 1, "file");
+    const char* file = lua_tostring(L, -1);  // stays on the stack while it is used
+    char error[512] = "";
+    {
+        std::filesystem::path found = modFile(mod, file ? file : "", "cinematic", error, sizeof error);
+        if (!*error) mods.cinematic_ = found;
+    }
+    if (*error) return luaL_error(L, "%s", error);
     return 0;
+}
+
+std::filesystem::path Mods::takeCinematic() {
+    std::filesystem::path out;
+    out.swap(cinematic_);
+    return out;
 }
 
 std::vector<Sound> Mods::takeSounds() {
@@ -247,6 +289,7 @@ std::vector<Burst> Mods::call(const char* name, const std::function<int(lua_Stat
 
 const SceneOutput& Mods::draw() {
     drawing_ = {};
+    const std::filesystem::path asked = cinematic_;  // a cinematic{} from on_draw is left out
     size_t seen = 0;
     call(
         "on_draw", [](lua_State*) { return 0; },
@@ -267,6 +310,7 @@ const SceneOutput& Mods::draw() {
             }
             seen = sprites.size();
         });
+    cinematic_ = asked;
     return drawing_;
 }
 
