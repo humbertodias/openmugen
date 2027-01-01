@@ -11,6 +11,7 @@
 #include <mugen/formats/text.hpp>
 #include <mugen/game/random.hpp>
 #include "i18n.hpp"
+#include "openmugen_version.hpp"
 #include "render.hpp"
 
 namespace om {
@@ -467,6 +468,10 @@ void Game::drawTitle(Video& video) {
               {255, 255, 255, 255}, video.height / 240 * 2);
     }
     video.clip(nullptr);
+    // The version, small in the corner, on OpenMugen's own screens only: a MUGEN screenpack's title is left as made.
+    if (settings.mugen.empty() && settings.motif.empty())
+        video.text(font("title info.menu.item.font"), OM_VERSION, video.width - 3, video.height - 3, -1, 0,
+                   {255, 255, 255, 255}, 1, {150, 150, 150, 255});
 }
 
 void Game::drawOptions(Video& video) {

@@ -31,7 +31,9 @@
 
 #include "commands_page.hpp"
 #include "constants_page.hpp"
+#include "dialogs.hpp"
 #include "main_window.hpp"
+#include "openmugen_version.hpp"
 #include "paths.hpp"
 #include "preview.hpp"
 #include "stage_view.hpp"
@@ -641,6 +643,21 @@ private slots:
         QCOMPARE(om::readFile(folder / "kfm.cns"), cns);
         QCOMPARE(om::readFile(folder / "kfm.cmd"), cmd);
         std::filesystem::remove_all(folder);
+    }
+
+    void showsTheVersion() {
+        // Help > About, with the version the build describes.
+        om::editor::MainWindow window;
+        QAction* about = nullptr;
+        for (QAction* action : window.findChildren<QAction*>())
+            if (action->text().contains("About")) about = action;
+        QVERIFY(about);
+        about->trigger();
+        auto* box = window.findChild<QMessageBox*>("about");
+        QVERIFY(box);
+        QVERIFY(!QString(OM_VERSION).isEmpty());
+        QVERIFY(box->text().contains(OM_VERSION));
+        box->close();
     }
 
     void findsTheStagesInAFolder() {

@@ -20,6 +20,20 @@ endif()
 
 option(OM_EDITOR "Build openmugen-editor, the character editor (needs Qt 6)" OFF)
 
+# The version the game and the editor show: a release's tag, or what git describes (see tools/version.cmake),
+# written to openmugen_version.hpp at every build. om_use_version(target) lets a target include it.
+set(OM_PACKAGE_VERSION dev CACHE STRING "Version in the package's name, such as v1.2.0")
+set(om_generated ${CMAKE_BINARY_DIR}/generated)
+set(om_version_command ${CMAKE_COMMAND} -DSOURCE=${CMAKE_CURRENT_SOURCE_DIR} -DFALLBACK=${OM_PACKAGE_VERSION}
+                       -DOUTPUT=${om_generated}/openmugen_version.hpp -P ${CMAKE_CURRENT_SOURCE_DIR}/tools/version.cmake)
+execute_process(COMMAND ${om_version_command})
+add_custom_target(om_version ALL COMMAND ${om_version_command} BYPRODUCTS ${om_generated}/openmugen_version.hpp
+                  COMMENT "Version: git describe" VERBATIM)
+function(om_use_version target)
+    add_dependencies(${target} om_version)
+    target_include_directories(${target} PRIVATE ${om_generated})
+endfunction()
+
 if(EMSCRIPTEN AND OM_EDITOR)
     # The editor's web build, with Qt for WebAssembly's qt-cmake: libmugen and the editor only, not the game. Qt's
     # prebuilt WebAssembly libraries use Emscripten's JavaScript exceptions, so libmugen is built with them too.
@@ -111,6 +125,7 @@ add_executable(openmugen
 # SDL_main. startApp calls SDL_SetMainReady instead.
 target_compile_definitions(openmugen PRIVATE SDL_MAIN_HANDLED)
 target_include_directories(openmugen PRIVATE src/platform src/app)
+om_use_version(openmugen)
 option(OM_GPU "Optional renderer on SDL_GPU, using Vulkan" OFF)
 if(OM_GPU AND NOT EMSCRIPTEN)
     target_sources(openmugen PRIVATE src/platform/gpu.cpp)
@@ -146,7 +161,6 @@ endif()
 # (tools/package_data.cmake), which goes next to the game: scripts/install.sh and install.ps1 put them together.
 install(TARGETS openmugen RUNTIME DESTINATION .)
 install(FILES LICENSE README.md CREDITS.md DESTINATION .)
-set(OM_PACKAGE_VERSION dev CACHE STRING "Version in the package's name, such as v1.2.0")
 if(WIN32)
     set(om_system windows)
     set(CPACK_GENERATOR ZIP)

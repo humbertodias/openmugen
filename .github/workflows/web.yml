@@ -20,6 +20,8 @@ env:
   # same one (https://doc.qt.io/qt-6/wasm.html).
   EDITOR_QT_VERSION: 6.12.1
   EDITOR_EMSDK_VERSION: 5.0.5
+  # The version the game and the editor show (tools/version.cmake): a tag's name, otherwise what git describes.
+  OM_VERSION: ${{ github.ref_type == 'tag' && github.ref_name || 'dev' }}
 
 jobs:
   web:
@@ -36,7 +38,7 @@ jobs:
       - name: Build WebAssembly
         run: |
           source ./emsdk/emsdk_env.sh
-          emcmake cmake -S . -B build-web -DCMAKE_BUILD_TYPE=Release -DOM_LUA=ON
+          emcmake cmake -S . -B build-web -DCMAKE_BUILD_TYPE=Release -DOM_LUA=ON -DOM_PACKAGE_VERSION=$OM_VERSION
           cmake --build build-web -j
           mkdir site
           cp build-web/index.html build-web/index.js build-web/index.wasm build-web/index.data site/
@@ -67,7 +69,7 @@ jobs:
         run: |
           source ./emsdk/emsdk_env.sh
           sh qt/$EDITOR_QT_VERSION/wasm_singlethread/bin/qt-cmake -S . -B build-editor-web -DCMAKE_BUILD_TYPE=Release \
-            -DOM_EDITOR=ON -DQT_HOST_PATH=$(ls -d $PWD/qt/$EDITOR_QT_VERSION/*gcc_64)
+            -DOM_EDITOR=ON -DQT_HOST_PATH=$(ls -d $PWD/qt/$EDITOR_QT_VERSION/*gcc_64) -DOM_PACKAGE_VERSION=$OM_VERSION
           cmake --build build-editor-web -j --target openmugen-editor
           mkdir editor-web
           cp build-editor-web/editor/openmugen-editor.{html,js,wasm,data} build-editor-web/editor/qtloader.js \
@@ -103,6 +105,11 @@ jobs:
         run: |
           mv site/editor/openmugen-editor.html site/editor/index.html
           cp web/home.html site/index.html
+          # The version deployed, in the footer: the tag, or the commit when run by hand.
+          version=$OM_VERSION
+          if [ "$version" = dev ]; then version=${GITHUB_SHA::7}; fi
+          sed -i "s|<!-- version -->|· $version|" site/index.html
+          grep -q "· $version" site/index.html
 
       - name: Deploy 🚀
         uses: JamesIves/github-pages-deploy-action@v4
