@@ -94,6 +94,19 @@ Param makeParam(const std::string& raw) {
     return p;
 }
 
+double Character::constant(const std::string& key) const {
+    // The built-in value: of the key, or the first or second of the key before .x or .y.
+    std::string wanted = key == "velocity.jump.y" ? "velocity.jump.neu.y" : key;
+    double builtIn = 0;
+    if (const ConstantUse* use = findConstantUse(wanted)) {
+        builtIn = numberAt(splitList(use->builtIn), 0, 0);
+    } else if (size_t dot = wanted.rfind('.'); dot != std::string::npos) {
+        if (const ConstantUse* base = findConstantUse(wanted.substr(0, dot)))
+            builtIn = numberAt(splitList(base->builtIn), wanted.substr(dot + 1) == "y" ? 1 : 0, 0);
+    }
+    return constant(key, builtIn);
+}
+
 double Character::constant(const std::string& key, double fallback) const {
     if (key == "velocity.jump.y") return constant("velocity.jump.neu.y", fallback);
     auto direct = constants.find(key);
@@ -262,18 +275,83 @@ void Character::load(const std::filesystem::path& def, const std::vector<std::fi
         commands.push_back(std::move(command));
 }
 
-const std::vector<std::pair<std::string, std::string>>& engineConstants() {
-    static const std::vector<std::pair<std::string, std::string>> all = {
-        {"movement.down.bounce.offset", "0,20"},
-        {"movement.down.bounce.yaccel", ".4"},
-        {"movement.down.bounce.groundlevel", "12"},
-        {"movement.down.friction.threshold", ".05"},
-        {"movement.stand.friction.threshold", "2"},
-        {"data.liedown.time", "60"},
-        {"velocity.air.gethit.groundrecover", "-.15,-3.5"},
-        {"velocity.air.gethit.airrecover.mul", ".5,.2"},
-        {"velocity.air.gethit.airrecover.add", "0,-4.5"},
+const std::vector<ConstantUse>& constantUses() {
+    // Each from where the game reads it: the engine's code, or a state of data/common1.cns through const().
+    static const std::vector<ConstantUse> all = {
+        {"data.life", "1000", "Life at the start of a round, and the most LifeSet gives (the lifemax trigger)."},
+        {"data.power", "3000", "The most power the character can have (PowerAdd, hits, power bar)."},
+        {"data.attack", "100", "Damage the character's hits do: times its attack, divided by the opponent's defence."},
+        {"data.defence", "100", "Damage the character takes: the opponent's attack, divided by its defence."},
+        {"data.airjuggle", "15",
+         "Juggle points a juggle starts with: each hit while falling spends the HitDef's juggle, and a hit that "
+         "would spend more than are left misses."},
+        {"data.sparkno", "2", "The hit spark of a HitDef without sparkno."},
+        {"data.guard.sparkno", "40", "The guard spark of a HitDef without guard.sparkno."},
+        {"data.liedown.time", "60", "Ticks lying down (state 5110) before getting up (5120)."},
+        {"size.xscale", "1", "Width the sprites are drawn at, and the collision boxes taken at."},
+        {"size.yscale", "1", "Height the sprites are drawn at, and the collision boxes taken at."},
+        {"size.ground.back", "15",
+         "Width behind the character on the ground: how close others and the screen's edge "
+         "come."},
+        {"size.ground.front", "16",
+         "Width in front of the character on the ground: how close others come, and where its hit sparks show."},
+        {"size.air.back", "15", "As size.ground.back, in the air."},
+        {"size.air.front", "16", "As size.ground.front, in the air."},
+        {"size.attack.dist", "160",
+         "Distance within which an attacking opponent makes holding back guard (state 120)."},
+        {"size.head.pos", "0,0", "Where BindToTarget with pos Head puts a character bound to this one."},
+        {"size.mid.pos", "0,0", "Where BindToTarget with pos Mid puts a character bound to this one."},
+        {"velocity.walk.fwd", "", "Walking forward's speed (state 20): x."},
+        {"velocity.walk.back", "", "Walking back's speed (state 20): x."},
+        {"velocity.run.fwd", "", "Running forward's speed (state 100): x."},
+        {"velocity.run.back", "", "The hop back's speed (state 105): x and y."},
+        {"velocity.jump.neu", "", "A jump's speed up, y (velocity.jump.y reads it too), and x straight up (state 40)."},
+        {"velocity.jump.fwd", "", "A jump forward's speed: x (state 40)."},
+        {"velocity.jump.back", "", "A jump back's speed: x (state 40)."},
+        {"velocity.runjump.fwd", "", "A jump from a run's speed: x (state 40)."},
+        {"velocity.airjump.neu", "", "An air jump's speed: x straight up, and y (state 45)."},
+        {"velocity.airjump.fwd", "", "An air jump forward's speed: x (state 45)."},
+        {"velocity.airjump.back", "", "An air jump back's speed: x (state 45)."},
+        {"velocity.air.gethit.groundrecover", "-.15,-3.5",
+         "Speed of recovering from a fall near the ground (state "
+         "5200): x and y."},
+        {"velocity.air.gethit.airrecover.mul", ".5,.2",
+         "Recovering from a fall in the air (state 5210): the speed it had, times these."},
+        {"velocity.air.gethit.airrecover.add", "0,-4.5",
+         "Recovering from a fall in the air (state 5210): added to the speed, after airrecover.mul."},
+        {"movement.airjump.num", "0", "Air jumps the character can make before landing."},
+        {"movement.airjump.height", "35", "Height above the ground the character must be to air jump."},
+        {"movement.yaccel", ".44",
+         "Gravity: added to the speed down each tick in air physics. Also what GetHitVar(yaccel) gives when the "
+         "HitDef has no yaccel."},
+        {"movement.stand.friction", ".85", "Each tick in stand physics, the speed across is multiplied by it."},
+        {"movement.crouch.friction", ".82", "Each tick in crouch physics, the speed across is multiplied by it."},
+        {"movement.stand.friction.threshold", "2",
+         "Given for the character's own states to read: the game's code and common1.cns don't use it."},
+        {"movement.down.bounce.offset", "0,20",
+         "Given for the character's own states to read: the game's code and common1.cns don't use it."},
+        {"movement.down.bounce.yaccel", ".4", "Gravity while bouncing off the ground after a fall (state 5101)."},
+        {"movement.down.bounce.groundlevel", "12",
+         "Given for the character's own states to read: the game's code and common1.cns don't use it."},
+        {"movement.down.friction.threshold", ".05",
+         "Given for the character's own states to read: the game's code and common1.cns don't use it."},
     };
+    return all;
+}
+
+const ConstantUse* findConstantUse(const std::string& key) {
+    for (const ConstantUse& use : constantUses())
+        if (use.key == key) return &use;
+    return nullptr;
+}
+
+const std::vector<std::pair<std::string, std::string>>& engineConstants() {
+    static const std::vector<std::pair<std::string, std::string>> all = [] {
+        std::vector<std::pair<std::string, std::string>> out;
+        for (const ConstantUse& use : constantUses())
+            if (!use.builtIn.empty()) out.emplace_back(use.key, use.builtIn);
+        return out;
+    }();
     return all;
 }
 

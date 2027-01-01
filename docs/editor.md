@@ -152,7 +152,9 @@ A CMD also holds states (`[Statedef -1]`): the States tab shows the same file, a
 
 ## The Constants tab
 
-The `[Data]`, `[Size]`, `[Velocity]` and `[Movement]` constants as the game keeps them: from the CNS, ST and CMD files in the order it reads them, the first entry of each key, with the file and line it comes from. In grey, the constants the game gives a character whose files don't set them (`movement.down.bounce.groundlevel = 12`, say). Other keys the game reads have built-in values where it reads them, which the tab doesn't list.
+The `[Data]`, `[Size]`, `[Velocity]` and `[Movement]` constants as the game keeps them: from the CNS, ST and CMD files in the order it reads them, the first entry of each key, with the file and line it comes from. In grey, the constants the game gives a character whose files don't set them (`data.power = 3000`, `movement.down.bounce.groundlevel = 12`, say): every built-in value the game reads, from one list in libmugen (`constantUses`) that the engine takes them from too.
+
+The last column says what the game does with each, from where its code and its `common1.cns` read it: `data.attack` multiplies the damage of the character's hits, `velocity.walk.fwd` is state 20's walking speed. A key neither reads, such as `data.volume`, says so in italics: only the character's own states can read it, with `const()`. Velocities with no built-in value are 0 when no file sets them.
 
 | Control | What it does |
 |---|---|
@@ -268,7 +270,6 @@ To try the stage, play it in the game:
 ## What it doesn't do yet
 
 - Checking a controller's parameters, such as a required one missing: the States tab shows unknown controllers and triggers, and expressions the game can't read, not those.
-- What each constant means, and the built-in values of the keys no file sets other than those listed.
 - Trying a command by pressing keys, live: **Try** takes them typed, tick by tick.
 - Moving commands. The game tries all of them each tick, so their order changes nothing it does.
 - DEF sections and keys the game doesn't read: they stay in the file as written, but have no field.

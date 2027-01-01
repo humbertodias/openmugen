@@ -414,10 +414,10 @@ void Match::hurt(Fighter& a, const HitDef& h, double fromX, double fromY, int fr
     // A fighter hit while falling pays the move's juggle points; any other hit starts a new juggle.
     bool juggled = d.stateType == 'A' && d.moveType == 'H' && d.getHit.fall;
     if (juggled && !guarded) d.jugglePoints -= h.juggle;
-    else d.jugglePoints = static_cast<int>(d.character.constant("data.airjuggle", 15));
-    int damage = static_cast<int>((guarded ? h.guardDamage : h.damage) * a.attackMul * d.defence *
-                                  a.character.constant("data.attack", 100) /
-                                  std::max(1.0, d.character.constant("data.defence", 100)));
+    else d.jugglePoints = static_cast<int>(d.character.constant("data.airjuggle"));
+    int damage =
+        static_cast<int>((guarded ? h.guardDamage : h.damage) * a.attackMul * d.defence *
+                         a.character.constant("data.attack") / std::max(1.0, d.character.constant("data.defence")));
     d.life = std::max(noKnockout ? 1 : 0, d.life - damage);
     d.power = std::min(d.powerMax(), d.power + damage / 2);
     d.getHit = {};

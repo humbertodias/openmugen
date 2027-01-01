@@ -55,7 +55,7 @@ libmugen is everything MUGEN without SDL, for the game and for tools such as edi
 | SND | `SoundFile` in `libmugen/formats/src/formats.cpp`; it writes SND too (`encode`, `save`), and its sounds are a map to change (`waves`) |
 | WAV, MP3, Ogg music | `libmugen/music/src/music.cpp`, with the decoders in `libmugen/third_party`; the music files are found by `findMusic` in `libmugen/formats/src/music_cue.cpp` |
 | FNT | `Font` in `libmugen/formats/src/font.cpp` |
-| Character DEF, CNS, CMD | `Character::load` in `libmugen/game/src/character.cpp` (expressions in `expr.cpp`, commands in `command.cpp`); to edit and save a CNS's or CMD's states, `StatesDocument` in `libmugen/document/src/states.cpp`, its commands `CommandsDocument` in `commands.cpp`, its constants in `constants.cpp` |
+| Character DEF, CNS, CMD | `Character::load` in `libmugen/game/src/character.cpp` (expressions in `expr.cpp`, commands in `command.cpp`); to edit and save a CNS's or CMD's states, `StatesDocument` in `libmugen/document/src/states.cpp`, its commands `CommandsDocument` in `commands.cpp`, its constants in `constants.cpp`. The constants the game reads, with their built-in values and what it does with them: `constantUses` in `character.cpp`, which `Character::constant` takes the built-in values from |
 | Stage DEF | `Stage::load` in `libmugen/game/src/stage.cpp` |
 | `system.def`, `fight.def` | `Screenpack::load` in `libmugen/screens/src/screenpack.cpp` |
 | Storyboards | `Storyboard::load` in `libmugen/screens/src/storyboard.cpp` |

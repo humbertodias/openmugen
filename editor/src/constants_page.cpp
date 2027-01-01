@@ -29,10 +29,12 @@ ConstantsPage::ConstantsPage(TextFiles* files, QUndoStack* undo, QWidget* parent
         int row = table_->currentRow();
         fill(row >= 0 && row < static_cast<int>(rows_.size()) ? QString::fromStdString(rows_[row].key) : QString());
     });
-    table_ = new QTableWidget(0, 3);
+    table_ = new QTableWidget(0, 4);
     table_->setObjectName("constants");
-    table_->setHorizontalHeaderLabels({tr("Constant"), tr("Value"), tr("From")});
-    table_->horizontalHeader()->setSectionResizeMode(Value, QHeaderView::Stretch);
+    table_->setHorizontalHeaderLabels({tr("Constant"), tr("Value"), tr("From"), tr("What the game does with it")});
+    table_->horizontalHeader()->setSectionResizeMode(Value, QHeaderView::Interactive);
+    table_->horizontalHeader()->setSectionResizeMode(Use, QHeaderView::Stretch);
+    table_->setWordWrap(false);
     table_->verticalHeader()->hide();
     connect(table_, &QTableWidget::cellChanged, this, &ConstantsPage::editCell);
 
@@ -99,14 +101,29 @@ void ConstantsPage::fill(const QString& select) {
             row.file < 0 ? tr("the game")
                          : QStringLiteral("%1:%2").arg(textOf(files_->path(row.file).filename())).arg(row.line + 1));
         from->setFlags(from->flags() & ~Qt::ItemIsEditable);
+        // As constantUses says, from the game's code and its common1.cns.
+        const ConstantUse* known = findConstantUse(row.key);
+        auto* use = new QTableWidgetItem(
+            known ? QString::fromStdString(known->use)
+                  : tr("Neither the game's code nor common1.cns reads it: only the character's own states can, with "
+                       "const()."));
+        use->setFlags(use->flags() & ~Qt::ItemIsEditable);
+        use->setToolTip(use->text());
+        if (!known) {
+            QFont italic = use->font();
+            italic.setItalic(true);
+            use->setFont(italic);
+        }
         if (row.file < 0)
             for (auto* item : {key, value, from}) item->setForeground(Qt::gray);
         table_->setItem(at, Key, key);
         table_->setItem(at, Value, value);
         table_->setItem(at, From, from);
+        table_->setItem(at, Use, use);
     }
     table_->resizeColumnToContents(Key);
     table_->resizeColumnToContents(From);
+    table_->setColumnWidth(Value, 110);
     int row = rowOf(select);
     if (row >= 0) table_->setCurrentCell(row, Value);
     filling_ = false;
