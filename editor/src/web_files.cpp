@@ -3,15 +3,9 @@
 #include "web_files.hpp"
 
 #include <emscripten.h>
-#include <QByteArray>
 #include <QCoreApplication>
-#include <QFileDialog>
 #include <QMetaObject>
 #include <set>
-
-#include <mugen/formats/text.hpp>
-
-#include "paths.hpp"
 
 namespace {
 
@@ -23,6 +17,7 @@ std::set<const void*> unsaved;
 // In editor/web/upload.js.
 extern "C" void om_choose_folder();
 extern "C" void om_ask_before_leaving(int ask);
+extern "C" void om_download(const char* path, const char* name);
 
 extern "C" EMSCRIPTEN_KEEPALIVE void om_folder_chosen() {
     // Back on Qt's own turn of the event loop, not inside the page's callback.
@@ -48,9 +43,10 @@ void setUnsaved(const void* window, bool changed) {
 }
 
 void download(const std::filesystem::path& file) {
-    std::string bytes = readFile(file);
-    QFileDialog::saveFileContent(QByteArray(bytes.data(), static_cast<qsizetype>(bytes.size())),
-                                 textOf(file.filename()));
+    // The page's paths are its own, in UTF-8; the name is the one the browser saves it as.
+    const std::u8string path = file.generic_u8string();
+    const std::u8string name = file.filename().u8string();
+    om_download(reinterpret_cast<const char*>(path.c_str()), reinterpret_cast<const char*>(name.c_str()));
 }
 
 }
