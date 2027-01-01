@@ -9,8 +9,10 @@
 #include <numbers>
 
 #include "model.hpp"
+#include "shaders/model_dxil.hpp"
 #include "shaders/model_msl.hpp"
 #include "shaders/model_spv.hpp"
+#include "shaders/particle_dxil.hpp"
 #include "shaders/particle_msl.hpp"
 #include "shaders/particle_spv.hpp"
 #include "video.hpp"
@@ -19,18 +21,37 @@ namespace om {
 
 namespace {
 
-// The shaders in the format the device takes: SPIR-V (Vulkan) or MSL (Metal), both made by tools/make_shaders.py.
-SDL_GPUShader* shader(SDL_GPUDevice* device, const uint32_t* spirv, size_t spirvSize, const char* msl,
-                      SDL_GPUShaderStage stage, Uint32 samplers, Uint32 uniforms) {
+// A shader in each format: SPIR-V (Vulkan), MSL (Metal) and DXIL (Direct3D 12), all made by tools/make_shaders.py.
+struct Code {
+    const uint32_t* spirv;
+    size_t spirvSize;
+    const char* msl;
+    const unsigned char* dxil;
+    size_t dxilSize;
+};
+
+// Each format of the shader name (particleVertex, say), as the headers name them.
+#define OM_SHADER(name) \
+    Code { name, sizeof name, name##Msl, name##Dxil, sizeof name##Dxil }
+
+// The shader in the format the device takes.
+SDL_GPUShader* shader(SDL_GPUDevice* device, const Code& code, SDL_GPUShaderStage stage, Uint32 samplers,
+                      Uint32 uniforms) {
     SDL_GPUShaderCreateInfo info{};
-    if (SDL_GetGPUShaderFormats(device) & SDL_GPU_SHADERFORMAT_SPIRV) {
-        info.code = reinterpret_cast<const Uint8*>(spirv);
-        info.code_size = spirvSize;
+    const SDL_GPUShaderFormat formats = SDL_GetGPUShaderFormats(device);
+    if (formats & SDL_GPU_SHADERFORMAT_DXIL) {
+        info.code = code.dxil;
+        info.code_size = code.dxilSize;
+        info.entrypoint = "main";
+        info.format = SDL_GPU_SHADERFORMAT_DXIL;
+    } else if (formats & SDL_GPU_SHADERFORMAT_SPIRV) {
+        info.code = reinterpret_cast<const Uint8*>(code.spirv);
+        info.code_size = code.spirvSize;
         info.entrypoint = "main";
         info.format = SDL_GPU_SHADERFORMAT_SPIRV;
     } else {
-        info.code = reinterpret_cast<const Uint8*>(msl);
-        info.code_size = std::strlen(msl);
+        info.code = reinterpret_cast<const Uint8*>(code.msl);
+        info.code_size = std::strlen(code.msl);
         info.entrypoint = "main0";  // as spirv-cross names it
         info.format = SDL_GPU_SHADERFORMAT_MSL;
     }
@@ -175,15 +196,16 @@ struct Gpu::Loaded {
 };
 
 Gpu::Gpu() {
-    device_ = SDL_CreateGPUDevice(SDL_GPU_SHADERFORMAT_SPIRV | SDL_GPU_SHADERFORMAT_MSL, false, nullptr);
+    // SDL takes the first backend that reads one of these: Metal, then Direct3D 12 (on Windows), then Vulkan. The
+    // SDL_GPU_DRIVER environment variable (vulkan, direct3d12, metal) asks for another.
+    device_ = SDL_CreateGPUDevice(SDL_GPU_SHADERFORMAT_SPIRV | SDL_GPU_SHADERFORMAT_MSL | SDL_GPU_SHADERFORMAT_DXIL,
+                                  false, nullptr);
     if (!device_) {
         std::fprintf(stderr, "gpu: %s\n", SDL_GetError());
         return;
     }
-    SDL_GPUShader* vertex =
-        shader(device_, particleVertex, sizeof particleVertex, particleVertexMsl, SDL_GPU_SHADERSTAGE_VERTEX, 0, 1);
-    SDL_GPUShader* fragment = shader(device_, particleFragment, sizeof particleFragment, particleFragmentMsl,
-                                     SDL_GPU_SHADERSTAGE_FRAGMENT, 0, 0);
+    SDL_GPUShader* vertex = shader(device_, OM_SHADER(particleVertex), SDL_GPU_SHADERSTAGE_VERTEX, 0, 1);
+    SDL_GPUShader* fragment = shader(device_, OM_SHADER(particleFragment), SDL_GPU_SHADERSTAGE_FRAGMENT, 0, 0);
     SDL_GPUColorTargetDescription color{};
     color.format = SDL_GPU_TEXTUREFORMAT_R8G8B8A8_UNORM;
     color.blend_state.enable_blend = true;
@@ -211,9 +233,8 @@ Gpu::Gpu() {
             depthFormat_ = format;
             break;
         }
-    vertex = shader(device_, modelVertex, sizeof modelVertex, modelVertexMsl, SDL_GPU_SHADERSTAGE_VERTEX, 0, 1);
-    fragment =
-        shader(device_, modelFragment, sizeof modelFragment, modelFragmentMsl, SDL_GPU_SHADERSTAGE_FRAGMENT, 1, 1);
+    vertex = shader(device_, OM_SHADER(modelVertex), SDL_GPU_SHADERSTAGE_VERTEX, 0, 1);
+    fragment = shader(device_, OM_SHADER(modelFragment), SDL_GPU_SHADERSTAGE_FRAGMENT, 1, 1);
     SDL_GPUVertexBufferDescription vertices{};
     vertices.pitch = static_cast<Uint32>(Model::stride * sizeof(float));
     vertices.input_rate = SDL_GPU_VERTEXINPUTRATE_VERTEX;

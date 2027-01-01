@@ -61,6 +61,7 @@
 - Mods: `draw_model{}` draws a glTF 2.0 model of the mod's folder, placed, scaled and turned, with the GPU renderer: drawn with depth to a texture and put over the fight.
 - libmugen installs as a CMake package with `-DOM_INSTALL_LIBMUGEN=ON`: `find_package(mugen)` gives its `mugen::<layer>` targets to projects outside the repository.
 - The editor's web build links a Qt for WebAssembly of its own (`tools/qt_wasm.sh`: what it doesn't use left out, native Wasm exceptions, for size): its `.wasm` is 5.11 MB gzipped instead of 6.81 MB. Its page is the project's, with the logo while it loads; the game's web page shows the logo too.
+- The GPU renderer draws with Direct3D 12 on Windows: `tools/make_shaders.py` compiles its shaders to DXIL with `dxc`. `tests/gpu_check.py` checks that it draws a mod's model, in CI on Windows.
 - libmugen writes SFF v2 files too, with PNG sprites and palette choices, and PNG images (`encodePng`).
 - libmugen writes SFF v1 and SND files (`SpriteFile::save`, `SoundFile::save`), which read back as the same sprites and sounds, and adds, replaces and removes sprites: the first step to importing sprites and sounds in the editor.
 - The editor's Commands tab tries the commands: type the keys held tick by tick, and it shows on which ticks the game would have each command active.

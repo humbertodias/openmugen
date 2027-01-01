@@ -67,7 +67,17 @@ CI runs `scripts/install.sh` on Ubuntu and `scripts/install.ps1` in Windows Powe
 
 Characters with [states written in Lua](lua.md) need `-DOM_LUA=ON` in the first `cmake` command. It is off by default.
 
-`-DOM_GPU=ON` adds the optional renderer on SDL_GPU (Options → Experimental → Renderer → GPU), with Vulkan, or Metal on macOS; the particles are drawn there, and the mods' 3D models, read with [cgltf](https://github.com/jkuhlmann/cgltf) (MIT, fetched by CMake). Its shaders are GLSL in [`src/platform/shaders`](../src/platform/shaders); `tools/make_shaders.py` compiles them to SPIR-V (`glslc`, from shaderc) and translates that to MSL (`spirv-cross`), as headers that are committed: run it after changing a shader (`brew install shaderc spirv-cross` on macOS). `--headless` uses SDL's dummy video driver, which has no GPU: on macOS, `SDL_VIDEO_DRIVER=cocoa` keeps the window hidden with a GPU to draw on (other systems not tried).
+`-DOM_GPU=ON` adds the optional renderer on SDL_GPU (Options → Experimental → Renderer → GPU), with Metal on macOS, Direct3D 12 on Windows and Vulkan elsewhere (SDL's order: the `SDL_GPU_DRIVER` environment variable, `vulkan`, `direct3d12` or `metal`, asks for another); the particles are drawn there, and the mods' 3D models, read with [cgltf](https://github.com/jkuhlmann/cgltf) (MIT, fetched by CMake).
+
+Its shaders are GLSL in [`src/platform/shaders`](../src/platform/shaders). `tools/make_shaders.py` compiles them to SPIR-V (`glslc`, from shaderc), translates that to MSL and to HLSL (`spirv-cross`), and compiles the HLSL to DXIL with Microsoft's [`dxc`](https://github.com/microsoft/DirectXShaderCompiler), as headers that are committed: run it after changing a shader. dxc is built for Windows and Linux only; on macOS (`brew install shaderc spirv-cross`), its Linux release runs in an x86_64 container, with the `DXC` variable saying how (`{dir}` is the folder of the files it compiles):
+
+```bash
+# the Linux release of dxc, unpacked in ~/dxc
+DXC="docker run --rm --platform linux/amd64 -v $HOME/dxc:/dxc:ro -v {dir}:/work -w /work ubuntu:24.04 /dxc/bin/dxc" \
+  python3 tools/make_shaders.py
+```
+
+`--headless` uses SDL's dummy video driver, which has no GPU: `SDL_VIDEO_DRIVER` set to the system's (`cocoa` on macOS, `windows` on Windows) keeps the window hidden with a GPU to draw on. [`tests/gpu_check.py`](../tests/gpu_check.py) checks the renderer that way: a mod draws a model, which must be on the screenshot. CI runs it on Windows, with Direct3D 12 on Windows' software adapter; it passes on Metal too.
 
 No M.U.G.E.N installation or files are needed: the interface, fonts, stage and sounds come with the engine.
 

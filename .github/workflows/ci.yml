@@ -363,6 +363,41 @@ jobs:
           path: build/package/openmugen-ci-windows-x86_64.zip
           retention-days: 7
 
+  windows-gpu:
+    # The optional GPU renderer (-DOM_GPU=ON) drawing with Direct3D 12: the runner has no GPU, and Windows' software
+    # one (WARP) is the adapter D3D12 gets. tests/gpu_check.py has a mod draw a model and finds it on the screenshot.
+    # Not the package's build: the packages leave the GPU renderer out.
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: msys2 {0}
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Install MSYS2
+        uses: msys2/setup-msys2@v2
+        with:
+          msystem: UCRT64
+          update: true
+          install: >-
+            mingw-w64-ucrt-x86_64-gcc
+            mingw-w64-ucrt-x86_64-cmake
+            mingw-w64-ucrt-x86_64-ninja
+            mingw-w64-ucrt-x86_64-python
+
+      - name: Build
+        run: |
+          cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_COMPILE_WARNING_AS_ERROR=ON -DOM_PORTABLE=ON -DOM_LUA=ON \
+            -DOM_GPU=ON
+          cmake --build build -j
+
+      - name: Test
+        run: ctest --test-dir build --output-on-failure
+
+      - name: Draw a model with Direct3D 12
+        timeout-minutes: 10
+        run: SDL_VIDEO_DRIVER=windows python tests/gpu_check.py build/openmugen.exe direct3d12
+
   format:
     # The version is pinned: another clang-format formats some lines differently.
     runs-on: ubuntu-latest

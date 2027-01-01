@@ -133,7 +133,7 @@ add_executable(openmugen
 target_compile_definitions(openmugen PRIVATE SDL_MAIN_HANDLED)
 target_include_directories(openmugen PRIVATE src/platform src/app)
 om_use_version(openmugen)
-option(OM_GPU "Optional renderer on SDL_GPU, using Vulkan or Metal" OFF)
+option(OM_GPU "Optional renderer on SDL_GPU: Vulkan, Metal or Direct3D 12" OFF)
 if(OM_GPU AND NOT EMSCRIPTEN)
     # cgltf reads the glTF models mods draw with draw_model{}: one C header, MIT.
     include(FetchContent)
