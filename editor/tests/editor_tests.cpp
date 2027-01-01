@@ -712,6 +712,57 @@ private slots:
         std::filesystem::remove_all(folder);
     }
 
+    void triesCommands() {
+        using om::editor::activeTicks;
+        using om::editor::parseTicks;
+        QString error;
+        QCOMPARE(parseTicks("D, DF, F, x", &error).size(), size_t(4));
+        auto held = parseTicks("F*3 . x+y", &error);
+        QVERIFY(error.isEmpty());
+        QCOMPARE(held.size(), size_t(5));
+        QCOMPARE(held[0], uint16_t(om::KeyRight));
+        QCOMPARE(held[3], uint16_t(0));
+        QCOMPARE(held[4], uint16_t(om::KeyX | om::KeyY));
+        QVERIFY(parseTicks("D, Q", &error).empty() && error.contains("no such key"));
+        QVERIFY(parseTicks("F*0", &error).empty() && error.contains("1 to 600"));
+
+        // As the game reads them: a quarter circle fires on the button's tick only, with buffer time 1.
+        auto qcf = om::parseCommand("QCF_x", "~D, DF, F, x", 15, 1);
+        QCOMPARE(activeTicks(qcf, parseTicks("D, DF, F, x", &error)), std::vector<int>{4});
+        QCOMPARE(activeTicks(qcf, parseTicks("D, DF, F, x*3", &error)), std::vector<int>{4});
+        QCOMPARE(activeTicks(qcf, parseTicks("D, DF, B, x", &error)), std::vector<int>{});
+        // A double tap needs the key let go in between; held through, it's one press.
+        auto dash = om::parseCommand("FF", "F, F", 10, 1);
+        QCOMPARE(activeTicks(dash, parseTicks("F . F", &error)), std::vector<int>{3});
+        QCOMPARE(activeTicks(dash, parseTicks("F F", &error)), std::vector<int>{});
+        QCOMPARE(activeTicks(dash, parseTicks("F .*10 F", &error)), std::vector<int>{});
+        auto hold = om::parseCommand("holdfwd", "/F", 15, 1);
+        std::vector<int> holding = activeTicks(hold, parseTicks("F*3 . DF", &error));
+        QCOMPARE(om::editor::tickList(holding), QString("1-3"));
+        QCOMPARE(om::editor::tickList({2, 4, 5, 6, 9}), QString("2, 4-6, 9"));
+
+        // In the tab: the column tells, per command, and a key it doesn't know is said.
+        om::editor::MainWindow window;
+        QVERIFY(window.openCharacter("data/chars/kfm/kfm.def"));
+        auto* table = window.findChild<QTableWidget*>("commands");
+        auto* keys = window.findChild<QLineEdit*>("tryKeys");
+        auto* note = window.findChild<QLabel*>("tryNote");
+        using Column = om::editor::CommandsPage::Column;
+        auto activeOf = [&](const QString& name) {
+            for (int row = 0; row < table->rowCount(); ++row)
+                if (table->item(row, Column::Name)->text() == name) return table->item(row, Column::Active)->text();
+            return QString("no such command");
+        };
+        keys->setText("D, DF, F, x");
+        QCOMPARE(activeOf("QCF_x"), QString("4"));
+        QCOMPARE(activeOf("x"), QString("4"));
+        QCOMPARE(activeOf("FF"), QString("none"));
+        QVERIFY(note->text().startsWith("4 tick"));
+        keys->setText("D, DF, F, Q");
+        QVERIFY(note->text().contains("no such key"));
+        QCOMPARE(activeOf("QCF_x"), QString());
+    }
+
     void editsCommands() {
         std::filesystem::path folder = std::filesystem::temp_directory_path() / "om_editor_kfm_commands";
         std::filesystem::remove_all(folder);
