@@ -643,6 +643,23 @@ private slots:
         std::filesystem::remove_all(folder);
     }
 
+    void findsTheStagesInAFolder() {
+        // A stages folder with a character in it too, as an uploaded MUGEN folder has: only the stage is found.
+        std::filesystem::path folder = std::filesystem::temp_directory_path() / "om_editor_stages";
+        std::filesystem::remove_all(folder);
+        std::filesystem::create_directories(folder / "more");
+        std::filesystem::copy("data/stages/dojo.def", folder / "dojo.def");
+        std::filesystem::copy("data/stages/dojo.def", folder / "more" / "again.def");
+        std::filesystem::copy("data/chars/kfm/kfm.def", folder / "kfm.def");
+        std::filesystem::copy("data/chars/kfm/intro.def", folder / "intro.def");
+        auto found = om::editor::findStages(folder);
+        QCOMPARE(found.size(), size_t(2));
+        QCOMPARE(found[0], folder / "dojo.def");
+        QCOMPARE(found[1], folder / "more" / "again.def");
+        QVERIFY(om::editor::findStages(folder / "nosuch").empty());
+        std::filesystem::remove_all(folder);
+    }
+
     void showsStateProblems() {
         std::filesystem::path folder = std::filesystem::temp_directory_path() / "om_editor_kfm_problems";
         std::filesystem::remove_all(folder);

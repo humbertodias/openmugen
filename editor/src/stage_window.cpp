@@ -18,6 +18,7 @@
 #include <QStatusBar>
 #include <QUndoCommand>
 #include <QVBoxLayout>
+#include <algorithm>
 #include <cmath>
 
 #include <mugen/formats/text.hpp>
@@ -25,6 +26,9 @@
 #include "dialogs.hpp"
 #include "paths.hpp"
 #include "stage_view.hpp"
+#ifdef Q_OS_WASM
+#include "web_files.hpp"
+#endif
 
 namespace om::editor {
 
@@ -91,6 +95,48 @@ private:
     std::string before_, after_;
     int layerBefore_, layerAfter_;
 };
+
+std::vector<std::filesystem::path> findStages(const std::filesystem::path& folder) {
+    std::vector<std::filesystem::path> found;
+    std::error_code error;
+    for (auto it = std::filesystem::recursive_directory_iterator(folder, error);
+         !error && it != std::filesystem::recursive_directory_iterator(); it.increment(error)) {
+        if (!it->is_regular_file() || lower(it->path().extension().string()) != ".def") continue;
+        try {
+            if (StageDocument::load(it->path()).isStage()) found.push_back(it->path());
+        } catch (const std::exception&) {
+        }
+    }
+    std::sort(found.begin(), found.end());
+    return found;
+}
+
+void chooseStage(QWidget* parent, std::function<void(const QString&)> then) {
+#ifdef Q_OS_WASM
+    // The user's files aren't the page's: the folder with the stage is uploaded. Its sprites are looked for next to
+    // it and in the folder above, as the game does, so a stages folder with both works.
+    chooseFolder([parent, then = std::move(then)](const std::filesystem::path& folder) {
+        std::vector<std::filesystem::path> stages = findStages(folder);
+        if (stages.empty()) return warn(parent, QObject::tr("Open stage"), QObject::tr("The folder has no stage DEF."));
+        if (stages.size() == 1) return then(textOf(stages.front()));
+        QStringList names;
+        for (const auto& stage : stages) names << textOf(stage.lexically_relative(folder));
+        askChoice(parent, QObject::tr("Open stage"), QObject::tr("Stage:"), names, [stages, then](int index) {
+            if (index >= 0) then(textOf(stages[static_cast<size_t>(index)]));
+        });
+    });
+#else
+    const QString def =
+        QFileDialog::getOpenFileName(parent, QObject::tr("Open stage"), {}, QObject::tr("Stage (*.def)"));
+    if (!def.isEmpty()) then(def);
+#endif
+}
+
+StageWindow::~StageWindow() {
+#ifdef Q_OS_WASM
+    setUnsaved(this, false);
+#endif
+}
 
 StageWindow::StageWindow(QWidget* parent) : QMainWindow(parent) {
     QMenu* file = menuBar()->addMenu(tr("&File"));
@@ -412,6 +458,10 @@ bool StageWindow::save() {
         warn(this, tr("Save"), e.what());
         return false;
     }
+#ifdef Q_OS_WASM
+    // Saved in the page's files: the browser downloads it, for the user to put back in the stage's folder.
+    download(pathOf(def_));
+#endif
     saved_ = document_.text();
     undo_.setClean();
     updateTitle();
@@ -436,10 +486,7 @@ void StageWindow::closeEvent(QCloseEvent* event) {
 }
 
 void StageWindow::open() {
-    whenSaved([this] {
-        const QString def = QFileDialog::getOpenFileName(this, tr("Open stage"), {}, tr("Stage (*.def)"));
-        if (!def.isEmpty()) openStage(def);
-    });
+    whenSaved([this] { chooseStage(this, [this](const QString& def) { openStage(def); }); });
 }
 
 void StageWindow::moveCamera() { view_->setCamera(cameraX_->value(), cameraY_->value()); }
@@ -447,6 +494,9 @@ void StageWindow::moveCamera() { view_->setCamera(cameraX_->value(), cameraY_->v
 void StageWindow::updateTitle() {
     const QString name = view_ && view_->stage() ? QString::fromStdString(view_->stage()->name) : tr("Stage");
     setWindowTitle(name + (document_.text() == saved_ ? "" : " *") + " - OpenMugen Editor");
+#ifdef Q_OS_WASM
+    setUnsaved(this, document_.text() != saved_);
+#endif
 }
 
 }

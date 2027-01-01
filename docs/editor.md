@@ -69,9 +69,10 @@ In the browser the page has no access to the user's files:
 - **Open character** asks for a folder: it is copied into the page, and its character's DEF is opened (the one named as its folder, such as `kfm/kfm.def`, otherwise the first DEF with `[Files]` naming an anim).
 - **Save** downloads the files that changed, to put back in the character's folder. Browsers may ask before allowing several downloads at once.
 - Dialogs don't block the page (Qt for WebAssembly can't wait for a dialog there), on the desktop alike.
-- Stages aren't in the browser yet: Open stage is left out there, as a stage would need its folder and sprites uploaded.
+- **Open stage** asks for a folder too, such as a MUGEN folder's `stages`: the stage DEFs in it are listed if there are more than one, and the one chosen opens. Its sprites are looked for next to it and in the folder above, as the game does, so they must be in the folder uploaded. **Save** downloads its DEF.
+- While a character or a stage has changes not saved, closing or leaving the page makes the browser ask first. Browsers show their own question, not the editor's.
 
-Checked in Firefox only, on macOS: opening, editing, the unsaved changes question, saving (the downloaded file has the edit, and only it) and opening an uploaded folder. Not checked in Chrome or Safari; folder upload relies on `webkitdirectory`.
+Checked in Firefox only, on macOS: opening, editing, the unsaved changes question, saving (the downloaded file has the edit, and only it), opening an uploaded folder, opening, editing and saving a stage from an uploaded folder, and the page asking before it is left while an edit isn't saved, and not once it is. Not checked in Chrome or Safari; folder upload relies on `webkitdirectory`.
 
 ## Using it
 
@@ -233,7 +234,7 @@ To try the stage, play it in the game:
 - What each constant means, and the built-in values of the keys no file sets other than those listed.
 - Trying a command on the keyboard, or moving commands: the game tries them in the file's order.
 - The character's other files: SFF and SND, and DEF sections other than `[Info]` and `[Files]` (`[Arcade]`, say).
-- In the browser: telling the user about unsaved changes when the page is closed, and sprites or sounds from outside the uploaded folder.
+- In the browser: sprites or sounds from outside the uploaded folder.
 
 ## In the game
 

@@ -47,6 +47,7 @@ class MainWindow : public QMainWindow {
 
 public:
     MainWindow();
+    ~MainWindow() override;
 
     // Opens a character's DEF; false, after telling why, when it can't be read.
     bool openCharacter(const QString& def);
