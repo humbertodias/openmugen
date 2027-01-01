@@ -26,6 +26,8 @@ target_link_libraries(om_editor_ui PUBLIC Qt6::Widgets mugen::formats mugen::doc
 
 qt_add_executable(openmugen-editor src/main.cpp)
 target_link_libraries(openmugen-editor PRIVATE om_editor_ui)
+om_use_version(om_editor_ui)
+om_use_version(openmugen-editor)
 
 if(EMSCRIPTEN)
     # In the browser: Kung Fu Man in the page's own files, to open at once, and characters the user uploads.
@@ -40,6 +42,7 @@ endif()
 # Edits a copy of Kung Fu Man through the window, without a display.
 qt_add_executable(om_editor_tests tests/editor_tests.cpp)
 target_link_libraries(om_editor_tests PRIVATE om_editor_ui Qt6::Test)
+om_use_version(om_editor_tests)
 add_test(NAME editor COMMAND om_editor_tests WORKING_DIRECTORY ${PROJECT_SOURCE_DIR})
 set_tests_properties(editor PROPERTIES ENVIRONMENT QT_QPA_PLATFORM=offscreen)
 

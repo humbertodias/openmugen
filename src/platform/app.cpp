@@ -14,6 +14,7 @@
 #include <mugen/game/random.hpp>
 #include "debug.hpp"
 #include "input.hpp"
+#include "openmugen_version.hpp"
 
 namespace om {
 
@@ -204,6 +205,7 @@ void App::finish() {
 }
 
 int runCheck(const Options& options) {
+    std::cout << "OpenMugen " << OM_VERSION << '\n';  // which engine checked, for bug reports
     Game game(options.settings);
     return game.check(options.check, std::cout) == 0 ? 0 : 1;
 }

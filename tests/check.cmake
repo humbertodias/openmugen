@@ -12,7 +12,9 @@ function(check expected_status expected_output)
     message(STATUS "ok   openmugen ${arguments}")
 endfunction()
 
-check(0 "kfm \\(.*kfm\\.def\\): ok\n" --check kfm)
+# The version alone; and first in --check's report, for bug reports.
+check(0 "^OpenMugen [^ \n]+\n$" --version)
+check(0 "^OpenMugen [^ \n]+\nkfm \\(.*kfm\\.def\\): ok\n" --check kfm)
 check(1 "unknown \\(tests/check/unknown\\.def\\): 2 problems
   tests/check/unknown\\.cns:5:8: warning: unknown controller 'madeup'
   tests/check/unknown\\.cns:6:12: warning: unknown trigger 'gametime'

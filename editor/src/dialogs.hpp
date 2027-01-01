@@ -17,6 +17,8 @@ void warn(QWidget* parent, const QString& title, const QString& text);
 void askText(QWidget* parent, const QString& title, const QString& label, const QString& value,
              std::function<void(const QString&)> then);
 void askNumber(QWidget* parent, const QString& title, const QString& label, int value, std::function<void(int)> then);
+// The editor's name and version (OM_VERSION, see tools/version.cmake), its licence and where it comes from.
+void about(QWidget* parent);
 // One of items, the first chosen at first: then gets its index.
 void askChoice(QWidget* parent, const QString& title, const QString& label, const QStringList& items,
                std::function<void(int)> then);

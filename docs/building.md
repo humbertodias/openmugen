@@ -97,6 +97,17 @@ The Options screen saves difficulty, time, rounds, volume, roster size and keybo
 | `--test tests/fighters/kfm.test` | Watch a fighter test file on screen, add `--fast` to run it unthrottled (see [Testing](testing.md)) |
 | `--seed 42` | Repeat the same random choices (CPU, `random` trigger, stage) on every run |
 | `--check kfm` | Report what a character uses that the engine doesn't run, without opening the game; a name, a `.def` path or `all`, and more than one `--check` |
+| `--version` | Print the version and quit |
+
+### Version
+
+The game and the editor show their version: `--version`, a corner of OpenMugen's own title screen (not a MUGEN screenpack's), the editor's Help > About, and the first line of `--check`'s report and of an error, for bug reports. [`tools/version.cmake`](../tools/version.cmake) writes it at every build:
+
+- `OM_PACKAGE_VERSION` when it is a tag (`v1.2.0`), as the release's builds have;
+- otherwise what `git describe --tags --always --dirty` gives: the last tag, the commits since it and the commit (`v1.0.4-27-g221c602`), only the commit where the clone has no tags (as CI's do), and `-dirty` with changes not committed;
+- otherwise, outside a git clone, `OM_PACKAGE_VERSION` (`dev`).
+
+The web page's footer has the version deployed: the tag, or the commit when the workflow is run by hand.
 
 The character editor is built with `-DOM_EDITOR=ON` and needs Qt 6, see [Character editor](editor.md).
 

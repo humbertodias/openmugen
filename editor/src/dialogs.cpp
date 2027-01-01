@@ -7,10 +7,26 @@
 #include <QPushButton>
 #include <climits>
 
+#include "openmugen_version.hpp"
+
 namespace om::editor {
 
 void warn(QWidget* parent, const QString& title, const QString& text) {
     auto* box = new QMessageBox(QMessageBox::Warning, title, text, QMessageBox::Ok, parent);
+    box->setAttribute(Qt::WA_DeleteOnClose);
+    box->open();
+}
+
+void about(QWidget* parent) {
+    auto* box = new QMessageBox(QMessageBox::Information, QObject::tr("About OpenMugen Editor"),
+                                QObject::tr("<b>OpenMugen Editor</b> %1<br><br>"
+                                            "Edits MUGEN characters and stages. MIT licence; built with Qt %2.<br>"
+                                            "<a href=\"https://github.com/humbertodias/openmugen\">"
+                                            "github.com/humbertodias/openmugen</a>")
+                                    .arg(OM_VERSION, qVersion()),
+                                QMessageBox::Ok, parent);
+    box->setObjectName("about");
+    box->setTextFormat(Qt::RichText);
     box->setAttribute(Qt::WA_DeleteOnClose);
     box->open();
 }

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 
-// openmugen-editor [character.def | stage.def] [--action n] [--tick t] [--palette n] [--tab name] [--state n]
+// openmugen-editor [--version] [character.def | stage.def] [--action n] [--tick t] [--palette n] [--tab name] [--state
+// n]
 // [--screenshot file.png] With --screenshot, the window is drawn to the file and the editor quits
 // (QT_QPA_PLATFORM=offscreen needs no display), for documentation and checks.
 
@@ -11,15 +12,18 @@
 #include <mugen/document/stage.hpp>
 
 #include "main_window.hpp"
+#include "openmugen_version.hpp"
 #include "paths.hpp"
 #include "stage_window.hpp"
 
 int main(int argc, char** argv) {
     QApplication app(argc, argv);
     QApplication::setApplicationName("OpenMugen Editor");
+    QApplication::setApplicationVersion(OM_VERSION);
     QCommandLineParser parser;
     parser.setApplicationDescription("Edits MUGEN characters' animations.");
     parser.addHelpOption();
+    parser.addVersionOption();  // "OpenMugen Editor <version>"
     parser.addPositionalArgument("character", "The character's or stage's DEF file to open.");
     QCommandLineOption action("action", "The action to show.", "n");
     QCommandLineOption tick("tick", "The tick of the action to show, paused.", "t");

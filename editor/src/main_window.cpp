@@ -108,6 +108,8 @@ void MainWindow::buildUi() {
     redo->setShortcut(QKeySequence::Redo);
     editMenu->addAction(undo);
     editMenu->addAction(redo);
+    QMenu* help = menuBar()->addMenu(tr("&Help"));
+    help->addAction(tr("&About OpenMugen Editor"), this, [this] { about(this); });
 
     actionList_ = new QListWidget;
     actionList_->setObjectName("actions");

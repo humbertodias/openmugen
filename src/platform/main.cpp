@@ -2,11 +2,17 @@
 
 // Desktop entry point: runs the frames in a loop, paced at 60 Hz.
 
+#include <cstring>
 #include <iostream>
 
 #include "app.hpp"
+#include "openmugen_version.hpp"
 
 int main(int argc, char** argv) {
+    if (argc == 2 && std::strcmp(argv[1], "--version") == 0) {
+        std::cout << "OpenMugen " << OM_VERSION << '\n';
+        return 0;
+    }
     try {
         om::Options options = om::parseOptions(argc, argv);
         if (!options.check.empty()) return om::runCheck(options);
@@ -18,7 +24,8 @@ int main(int argc, char** argv) {
         SDL_Quit();
         return status;
     } catch (const std::exception& e) {
-        std::cerr << "OpenMugen: " << e.what() << '\n';
+        // With the version, for bug reports.
+        std::cerr << "OpenMugen " << OM_VERSION << ": " << e.what() << '\n';
         return 1;
     }
 }
