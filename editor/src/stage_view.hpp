@@ -31,6 +31,11 @@ public:
     // As the game zooms: 1 or less shows more of the stage, more than 1 less, around the same ground line.
     void setZoom(double zoom);
     double zoom() const { return zoom_; }
+    // A character standing at both start positions, facing each other, with the shadow and reflection the stage gives
+    // them, as the game draws them: its sprites and the animation it stands in. Null sprites: none.
+    void setFighter(std::shared_ptr<const SpriteFile> sprites, const Animation& standing);
+    void setFightersShown(bool shown);
+    bool hasFighter() const { return fighterSprites_ != nullptr; }
     QImage render();
 
 signals:
@@ -50,6 +55,11 @@ private:
     int tick_ = 0;
     bool guides_ = true;
     double zoom_ = 1;
+    std::shared_ptr<const SpriteFile> fighterSprites_;
+    Animation standing_;
+    bool fightersShown_ = true;
+    QMap<const Sprite*, QImage> fighterImages_;
+    void drawFighters(QImage& canvas, double lift);
     std::optional<QPointF> pressed_;
 
     double shownScale() const;

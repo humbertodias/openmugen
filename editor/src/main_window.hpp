@@ -118,6 +118,7 @@ private:
     void whenSaved(std::function<void()> then);
     void updateTitle();
     void showSprites();  // sprites_ made again from sff_, in the palette shown
+    void openStageWindow(const QString& def);  // with the character open standing in it
     // What the game would skip or not find in the AIR's lines from first to last (from 1), one per line.
     QString airProblems(int first, int last) const;
 
