@@ -1,0 +1,127 @@
+# SPDX-License-Identifier: MIT
+
+# Packages the character editor apart from the game, from a portable build with the editor
+# (-DOM_PORTABLE=ON -DOM_EDITOR=ON): the editor, the Qt it uses and Kung Fu Man, in one folder. Then checks the
+# package as a player would get it: the editor must find Qt in its own folder, and start and draw Kung Fu Man.
+# The package goes in <build>/package, named as the game's with openmugen-editor for openmugen.
+#
+#   cmake -DBUILD=build -P tools/package_editor.cmake
+
+if(NOT BUILD)
+    message(FATAL_ERROR "usage: cmake -DBUILD=<build folder> -P tools/package_editor.cmake")
+endif()
+get_filename_component(BUILD ${BUILD} ABSOLUTE)
+include(${BUILD}/CPackConfig.cmake)  # CPACK_PACKAGE_FILE_NAME
+string(REGEX REPLACE "^openmugen-" "openmugen-editor-" name "${CPACK_PACKAGE_FILE_NAME}")
+
+set(output ${BUILD}/package)
+set(staging ${output}/editor-staging)
+file(REMOVE_RECURSE ${staging} ${output}/${name}.tar.gz ${output}/${name}.zip)
+execute_process(COMMAND ${CMAKE_COMMAND} --install ${BUILD} --component editor --prefix ${staging}/${name}
+                        --config Release
+                COMMAND_ERROR_IS_FATAL ANY OUTPUT_QUIET)
+if(CMAKE_HOST_WIN32)
+    set(archive ${output}/${name}.zip)
+    set(format --format=zip)
+else()
+    set(archive ${output}/${name}.tar.gz)
+    set(format --format=gnutar)
+endif()
+execute_process(COMMAND ${CMAKE_COMMAND} -E tar cfz ${archive} ${format} ${name} WORKING_DIRECTORY ${staging}
+                COMMAND_ERROR_IS_FATAL ANY)
+file(REMOVE_RECURSE ${staging})
+
+# Unpack it apart, as a player would.
+set(unpacked ${output}/editor-unpacked)
+file(REMOVE_RECURSE ${unpacked})
+file(ARCHIVE_EXTRACT INPUT ${archive} DESTINATION ${unpacked})
+set(folder ${unpacked}/${name})
+if(CMAKE_HOST_APPLE)
+    set(editor ${folder}/openmugen-editor.app/Contents/MacOS/openmugen-editor)
+elseif(CMAKE_HOST_WIN32)
+    set(editor ${folder}/openmugen-editor.exe)
+else()
+    set(editor ${folder}/openmugen-editor)
+endif()
+if(NOT EXISTS ${editor} OR NOT EXISTS ${folder}/kfm/kfm.def)
+    message(FATAL_ERROR "${archive} has no editor or no Kung Fu Man")
+endif()
+
+# The libraries it links to: Qt's must be the package's own, the rest the system's.
+set(foreign "")
+if(CMAKE_HOST_APPLE)
+    file(GLOB_RECURSE binaries ${folder}/openmugen-editor.app/Contents/Frameworks/*.dylib
+         ${folder}/openmugen-editor.app/Contents/PlugIns/*.dylib)
+    foreach(binary ${editor} ${binaries})
+        execute_process(COMMAND otool -L ${binary} OUTPUT_VARIABLE listing COMMAND_ERROR_IS_FATAL ANY)
+        string(REGEX MATCHALL "\n\t[^ ]+" libraries "${listing}")
+        foreach(library ${libraries})
+            string(STRIP "${library}" library)
+            if(NOT library MATCHES "^(/usr/lib/|/System/|@rpath/|@executable_path/|@loader_path/)")
+                list(APPEND foreign "${library} (in ${binary})")
+            endif()
+        endforeach()
+    endforeach()
+elseif(CMAKE_HOST_WIN32)
+    if(DEFINED ENV{SystemRoot})
+        file(TO_CMAKE_PATH "$ENV{SystemRoot}" windows)
+    else()
+        set(windows C:/Windows)
+    endif()
+    file(GLOB_RECURSE binaries ${folder}/*.dll)
+    foreach(binary ${editor} ${binaries})
+        execute_process(COMMAND objdump -p ${binary} OUTPUT_VARIABLE listing COMMAND_ERROR_IS_FATAL ANY)
+        string(REGEX MATCHALL "DLL Name: [^\r\n]+" libraries "${listing}")
+        foreach(library ${libraries})
+            string(REPLACE "DLL Name: " "" library "${library}")
+            if(NOT library MATCHES "^(api|ext)-ms-win-" AND NOT EXISTS ${folder}/${library}
+               AND NOT EXISTS ${windows}/System32/${library})
+                list(APPEND foreign "${library} (in ${binary})")
+            endif()
+        endforeach()
+    endforeach()
+else()
+    get_filename_component(real_folder ${folder} REALPATH)
+    foreach(binary ${editor} ${folder}/plugins/platforms/libqoffscreen.so)
+        execute_process(COMMAND ldd ${binary} OUTPUT_VARIABLE listing COMMAND_ERROR_IS_FATAL ANY)
+        string(REGEX MATCHALL "[^\n]+" lines "${listing}")
+        foreach(line ${lines})
+            string(STRIP "${line}" line)
+            set(own OFF)
+            if(line MATCHES "=> ([^ ]+) ")
+                get_filename_component(found "${CMAKE_MATCH_1}" REALPATH)
+                string(FIND "${found}" "${real_folder}/lib/" at)
+                if(at EQUAL 0)
+                    set(own ON)
+                endif()
+            endif()
+            if(line MATCHES "not found" OR (line MATCHES "^lib(Qt6|icu)" AND NOT own))
+                list(APPEND foreign "${line} (in ${binary})")
+            endif()
+        endforeach()
+    endforeach()
+endif()
+if(foreign)
+    list(JOIN foreign "\n  " foreign)
+    message(FATAL_ERROR "the packaged editor needs libraries from outside its folder:\n  ${foreign}")
+endif()
+
+# Start it from its own folder on Kung Fu Man, and draw the window to a PNG: on macOS on the screen, elsewhere
+# without a display. On Windows only Windows' own folders are searched for DLLs.
+unset(ENV{QT_PLUGIN_PATH})
+unset(ENV{QT_QPA_PLATFORM_PLUGIN_PATH})
+if(CMAKE_HOST_WIN32)
+    set(ENV{PATH} "${windows}/System32;${windows}")
+endif()
+if(NOT CMAKE_HOST_APPLE)
+    set(ENV{QT_QPA_PLATFORM} offscreen)
+endif()
+set(shot ${output}/${name}.png)
+file(REMOVE ${shot})
+execute_process(COMMAND ${editor} kfm/kfm.def --action 200 --tick 3 --screenshot ${shot} WORKING_DIRECTORY ${folder}
+                RESULT_VARIABLE status OUTPUT_VARIABLE log ERROR_VARIABLE log TIMEOUT 120)
+if(NOT status EQUAL 0 OR NOT EXISTS ${shot})
+    message(FATAL_ERROR "the packaged editor didn't start (${status}):\n${log}")
+endif()
+file(REMOVE_RECURSE ${unpacked})
+message(STATUS "${archive}: Qt in its own folder, and it starts (${shot})")

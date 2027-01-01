@@ -94,8 +94,16 @@ jobs:
           name: openmugen-windows-x86_64
           path: build/package/openmugen-*.zip
 
+  editor:
+    # The character editor's packages, apart from the game's, from the commit the workflow runs on. So when run by
+    # hand, only if it runs on the tag itself (Use workflow from: the tag); otherwise the release has the game only.
+    if: github.event_name == 'push' || inputs.tag == github.ref_name
+    uses: ./.github/workflows/editor-package.yml
+    with:
+      version: ${{ inputs.tag || github.ref_name }}
+
   release:
-    needs: [ unix, windows ]
+    needs: [ unix, windows, editor ]
     # Publishes whatever was built, even if one platform failed.
     if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
