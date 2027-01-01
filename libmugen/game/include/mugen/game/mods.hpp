@@ -5,11 +5,13 @@
 #include <filesystem>
 #include <functional>
 #include <memory>
+#include <optional>
 #include <set>
 #include <string>
 #include <utility>
 #include <vector>
 
+#include <mugen/formats/music_cue.hpp>
 #include <mugen/game/match.hpp>
 #include <mugen/game/particles.hpp>
 #include <mugen/game/scene_script.hpp>
@@ -29,6 +31,8 @@ public:
     void clear();
     // The fight the events see through fight(): the match and its round, from 1. Null: none (fight() gives nil).
     void setFight(const Match* match, int round);
+    // The lifebars' sounds, for sound{file = "fight"}; null: none.
+    void setFightSounds(const SoundFile* sounds) { fightSounds_ = sounds; }
     // The events, in every mod that defines them; each gives the particle bursts the mods asked for.
     std::vector<Burst> matchStart();                 // on_match_start(): a fight begins
     std::vector<Burst> tick(int tick);               // on_tick(tick): each tick of the fight, from 0
@@ -39,6 +43,12 @@ public:
     // lifebars') or "stage"; one from a mod without sprites.sff is left out. Bursts asked for here are in bursts().
     const SceneOutput& draw();
     const std::vector<Burst>& bursts() const { return bursts_; }
+    // The sounds the events asked for with sound{}, since the last call: from a mod's own sounds.snd, or the
+    // lifebars' with file = "fight".
+    std::vector<Sound> takeSounds();
+    // The music a mod asked for with music{file = ...}, instead of the stage's, until music{} gives it back or the
+    // fight ends (setFight(nullptr)); nothing when none did.
+    const std::optional<MusicCue>& music() const { return music_; }
     std::vector<std::string> names() const;
     const std::set<std::string>& errors() const { return errors_; }
 
@@ -47,7 +57,14 @@ private:
         std::string name;
         lua_State* lua;
         std::shared_ptr<SpriteFile> sprites;  // its sprites.sff, if it has one
+        std::shared_ptr<SoundFile> sounds;  // its sounds.snd, if it has one
+        std::filesystem::path folder;
     };
+
+    static int luaSound(lua_State* L);
+    static int luaMusic(lua_State* L);
+    static Mods& self(lua_State* L);
+    static Mod& owner(lua_State* L);
 
     void report(const std::string& error);
     // Calls name in each mod that defines it, with the arguments push leaves on the stack (their count).
@@ -59,6 +76,9 @@ private:
     std::vector<Mod> mods_;
     std::vector<Burst> bursts_;
     SceneOutput drawing_;
+    std::vector<Sound> sounds_;
+    std::optional<MusicCue> music_;
+    const SoundFile* fightSounds_ = nullptr;
     std::set<std::string> errors_;
 };
 
