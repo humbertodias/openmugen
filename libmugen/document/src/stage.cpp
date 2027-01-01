@@ -8,6 +8,19 @@
 
 namespace om {
 
+StageDocument StageDocument::create(std::string_view name, std::string_view sff, int width) {
+    // The camera's bound is how far its center goes: the image's edge meets the screen's at half of what is left.
+    const int bound = width > 320 ? (width - 320) / 2 : 0;
+    std::string text;
+    text += "[Info]\nname = \"" + std::string(name) + "\"\n\n";
+    text += "[Camera]\nboundleft = " + std::to_string(-bound) + "\nboundright = " + std::to_string(bound) + "\n\n";
+    text += "[PlayerInfo]\np1startx = -70\np2startx = 70\n\n";
+    text += "[StageInfo]\nzoffset = 200\nlocalcoord = 320, 240\n\n";
+    text += "[BGdef]\nspr = " + std::string(sff) + "\n\n";
+    text += "[BG 0]\ntype = normal\nspriteno = 0, 0\nstart = 0, 0\ndelta = 1, 1\n";
+    return parse(text);
+}
+
 StageDocument StageDocument::parse(std::string_view text) {
     StageDocument doc;
     doc.ini_ = IniDocument::parse(text);

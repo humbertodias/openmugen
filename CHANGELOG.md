@@ -46,6 +46,7 @@
 - Checks: a controller without a parameter M.U.G.E.N's state controller reference lists as required is a warning, in `openmugen --check` and the editor's States tab. Kung Fu Man's state 191 had one (a PlaySnd whose `value = F5,2` was commented out): the line is back, as in Elecbyte's copy.
 - Checks: the AIR file's problems, with their line (an element whose sprite isn't in the SFF, lines the game skips, actions without elements or used twice), in `openmugen --check` and in red in the editor's Animations tab; and the DEF's palettes, `stcommon` and storyboards that aren't there.
 - `openmugen --inspect log.txt` and libmugen's `Match::inspector`: each tick, each player's state, the controllers that ran (file, line, the trigger that held) and the variables that changed.
+- Editor: `File > New stage...` makes a stage from an image, an SFF and a DEF with one layer.
 - libmugen writes SFF v2 files too, with PNG sprites and palette choices, and PNG images (`encodePng`).
 - libmugen writes SFF v1 and SND files (`SpriteFile::save`, `SoundFile::save`), which read back as the same sprites and sounds, and adds, replaces and removes sprites: the first step to importing sprites and sounds in the editor.
 - The editor's Commands tab tries the commands: type the keys held tick by tick, and it shows on which ticks the game would have each command active.

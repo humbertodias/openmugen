@@ -14,6 +14,7 @@
 
 #include <mugen/document/stage.hpp>
 
+class QImage;
 class QLineEdit;
 class QListWidget;
 class QPushButton;
@@ -28,6 +29,13 @@ std::vector<std::filesystem::path> findStages(const std::filesystem::path& folde
 // Asks for a stage to open, and calls then with its DEF: a file chosen, or in the browser a folder uploaded and, if it
 // has more than one, the stage chosen in it. Not when the user cancels, nor, after telling why, with no stage in it.
 void chooseStage(QWidget* parent, std::function<void(const QString&)> then);
+// Makes a stage from an image: def, and next to it an SFF of the same name with the image as sprite 0,0 (SFF v1, or v2
+// for an image of more than 255 colors), shown by one layer (StageDocument::create). Neither file may be there yet.
+// Returns false, with error, when it can't.
+bool makeStage(const QImage& image, const std::filesystem::path& def, QString& error);
+// Asks for an image and, on the desktop, where to put the stage; in the browser the files go to the page's own and both
+// are downloaded. Then calls then with the DEF.
+void newStage(QWidget* parent, std::function<void(const QString&)> then);
 
 class StageWindow : public QMainWindow {
     Q_OBJECT

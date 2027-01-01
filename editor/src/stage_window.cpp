@@ -6,6 +6,7 @@
 #include <QCloseEvent>
 #include <QDockWidget>
 #include <QFileDialog>
+#include <QFileInfo>
 #include <QFormLayout>
 #include <QHBoxLayout>
 #include <QLabel>
@@ -25,6 +26,7 @@
 
 #include "dialogs.hpp"
 #include "paths.hpp"
+#include "sprites_page.hpp"
 #include "stage_view.hpp"
 #ifdef Q_OS_WASM
 #include "web_files.hpp"
@@ -132,6 +134,71 @@ void chooseStage(QWidget* parent, std::function<void(const QString&)> then) {
 #endif
 }
 
+bool makeStage(const QImage& image, const std::filesystem::path& def, QString& error) {
+    const std::filesystem::path sff = std::filesystem::path(def).replace_extension(".sff");
+    for (const auto& file : {def, sff})
+        if (std::filesystem::exists(file)) {
+            error = QObject::tr("%1 is already there.").arg(textOf(file));
+            return false;
+        }
+    // SFF v1 when the image fits in a palette of its own, otherwise v2, which keeps its colors.
+    int version = 1;
+    QString ignored;
+    std::optional<Sprite> sprite = spriteFromImage(image, nullptr, 1, ignored);
+    if (!sprite) {
+        version = 2;
+        sprite = spriteFromImage(image, nullptr, 2, error);
+        if (!sprite) return false;
+    }
+    sprite->group = sprite->number = 0;
+    sprite->axisY = 0;  // drawn from the top of the screen
+    const int width = sprite->width;
+    try {
+        SpriteFile sprites;
+        sprites.insert(0, std::move(*sprite));
+        sprites.save(sff, version);
+        StageDocument::create(def.stem().string(), sff.filename().string(), width).save(def);
+    } catch (const std::exception& e) {
+        std::filesystem::remove(sff);
+        error = QString::fromUtf8(e.what());
+        return false;
+    }
+    return true;
+}
+
+void newStage(QWidget* parent, std::function<void(const QString&)> then) {
+    QFileDialog::getOpenFileContent(QObject::tr("Images (*.png *.bmp *.gif)"),
+                                    [parent, then = std::move(then)](const QString& name, const QByteArray& content) {
+                                        if (name.isEmpty()) return;
+                                        const QImage image = QImage::fromData(content);
+#ifdef Q_OS_WASM
+                                        // In the page's files, in a folder of its own.
+                                        const std::filesystem::path folder = "/newstage";
+                                        std::filesystem::remove_all(folder);
+                                        std::filesystem::create_directories(folder);
+                                        std::filesystem::path def =
+                                            folder / pathOf(QFileInfo(name).completeBaseName() + ".def");
+#else
+            const QString chosen = QFileDialog::getSaveFileName(
+                parent, QObject::tr("New stage"), QFileInfo(name).completeBaseName() + ".def",
+                QObject::tr("Stage (*.def)"), nullptr, QFileDialog::DontConfirmOverwrite);
+            if (chosen.isEmpty()) return;
+            std::filesystem::path def = pathOf(chosen);
+            if (def.extension() != ".def") def += ".def";
+#endif
+                                        QString error;
+                                        if (!makeStage(image, def, error))
+                                            return warn(parent, QObject::tr("New stage"), error);
+#ifdef Q_OS_WASM
+                                        // Both go to the user now, to put in a folder of their own; Save downloads the
+                                        // DEF again.
+                                        download(std::filesystem::path(def).replace_extension(".sff"));
+                                        download(def);
+#endif
+                                        then(textOf(def));
+                                    });
+}
+
 StageWindow::~StageWindow() {
 #ifdef Q_OS_WASM
     setUnsaved(this, false);
@@ -140,6 +207,8 @@ StageWindow::~StageWindow() {
 
 StageWindow::StageWindow(QWidget* parent) : QMainWindow(parent) {
     QMenu* file = menuBar()->addMenu(tr("&File"));
+    file->addAction(tr("&New stage..."), this,
+                    [this] { whenSaved([this] { newStage(this, [this](const QString& def) { openStage(def); }); }); });
     file->addAction(tr("&Open stage..."), QKeySequence::Open, this, &StageWindow::open);
     file->addAction(tr("&Save"), QKeySequence::Save, this, &StageWindow::save);
     file->addAction(tr("&Close"), QKeySequence::Close, this, &QWidget::close);
