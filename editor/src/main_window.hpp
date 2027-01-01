@@ -27,6 +27,8 @@ class QTabWidget;
 namespace om::editor {
 class CommandsPage;
 class ConstantsPage;
+class SoundsPage;
+class SpritesPage;
 class StatesPage;
 class TextFiles;
 }
@@ -54,9 +56,12 @@ public:
     void selectAction(int number);  // the first action of that number, if any
     void addAction(int number);     // a new, empty action, chosen: in number order, before the first one higher
     void choosePalette(int number);  // as the game: the DEF's palN ACT, otherwise the SFF's palette number
+    SpritesPage* spritesPage() const { return spritesPage_; }
+    SoundsPage* soundsPage() const { return soundsPage_; }
     void setTick(int tick);
     bool saveScreenshot(const QString& file);
-    void showTab(const QString& name);  // animations, character, states, commands or constants
+    // animations, character, states, commands, constants, sprites or sounds
+    void showTab(const QString& name);
     void showState(int number);         // in the States tab
 
 protected:
@@ -65,7 +70,10 @@ protected:
 
 private:
     CharacterFiles files_;
-    SpriteFile sprites_;
+    SpriteFile sff_;      // the SFF as edited and saved, in its own palettes
+    SpriteFile sprites_;  // the same sprites as shown: the shared ones in the palette chosen
+    int shownPalette_ = 1;
+    SoundFile snd_;
     AirDocument air_;
     IniDocument def_;      // the DEF, edited as written
     std::string savedDef_;  // its text as last read or saved: it is only written when it differs
@@ -93,6 +101,8 @@ private:
     StatesPage* states_ = nullptr;
     CommandsPage* commands_ = nullptr;
     ConstantsPage* constants_ = nullptr;
+    SpritesPage* spritesPage_ = nullptr;
+    SoundsPage* soundsPage_ = nullptr;
     TextFiles* sources_ = nullptr;  // the CNS, ST and CMD files, which the States and Commands tabs share
     QMap<QString, QLineEdit*> defFields_;  // "section/key"
     QMap<QString, QLabel*> fileStatus_;    // [Files] key
@@ -106,6 +116,7 @@ private:
     // Calls then once the changes, if any, are saved or dropped, as the user chooses; not when they cancel.
     void whenSaved(std::function<void()> then);
     void updateTitle();
+    void showSprites();  // sprites_ made again from sff_, in the palette shown
 
     void refresh();  // after the document changed
     void fillActions();

@@ -16,6 +16,7 @@ struct CharacterFiles {
     std::filesystem::path sprite;  // [Files] sprite
     std::filesystem::path anim;    // [Files] anim
     std::filesystem::path cmd;     // [Files] cmd, empty when there is none
+    std::filesystem::path sound;   // [Files] sound, empty when there is none
     std::filesystem::path act;     // the ACT of the first palette, empty when there is none
     int palette = 1;               // the first palette: [Info] pal.defaults' first, or 1
     std::map<int, std::filesystem::path> acts;  // [Files] pal1 to pal12 that exist
