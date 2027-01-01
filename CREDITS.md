@@ -43,6 +43,6 @@ TheVixcho leads the C++20 engine, written from scratch to stay close to the clas
 | Lua, optional (`-DOM_LUA=ON`) | Copyright © 1994–2025 Lua.org, PUC-Rio | [MIT](https://www.lua.org/license.html) |
 | cgltf, optional (`-DOM_GPU=ON`) | Copyright © 2018–2021 Johannes Kuhlmann | [MIT](https://github.com/jkuhlmann/cgltf/blob/v1.15/LICENSE) |
 | Naming of the [Lua states](docs/lua.md), after Sourcy | [Mike](https://github.com/mikedottech/sourcy) | MIT, no code included |
-| dr_mp3 and stb_vorbis, in `third_party` | David Reid (after minimp3 by lieff), Sean Barrett | Public domain, MIT-0 or MIT, see [third-party code](third_party/README.md) |
+| dr_mp3 and stb_vorbis, in `libmugen/third_party` | David Reid (after minimp3 by lieff), Sean Barrett | Public domain, MIT-0 or MIT, see [third-party code](libmugen/third_party/README.md) |
 
 M.U.G.E.N is a creation of Elecbyte. This project is not affiliated with Elecbyte.

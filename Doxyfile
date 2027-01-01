@@ -1,0 +1,57 @@
+# SPDX-License-Identifier: MIT
+#
+# The code documentation, with Doxygen: `doxygen` from the repository's folder writes it to build/docs/html (see
+# docs/building.md). The web workflow publishes it on GitHub Pages, in docs/. Settings not here keep Doxygen's defaults.
+
+PROJECT_NAME           = OpenMugen
+PROJECT_NUMBER         = $(OM_VERSION)
+PROJECT_BRIEF          = "A free 2D fighting game engine inspired by M.U.G.E.N"
+PROJECT_LOGO           = web/logo.png
+OUTPUT_DIRECTORY       = build/docs
+STRIP_FROM_PATH        = .
+STRIP_FROM_INC_PATH    = libmugen/document/include libmugen/formats/include libmugen/game/include \
+                         libmugen/music/include libmugen/screens/include libmugen/testing/include
+FULL_PATH_NAMES        = YES
+BUILTIN_STL_SUPPORT    = YES
+MARKDOWN_SUPPORT       = YES
+TOC_INCLUDE_HEADINGS   = 3
+MARKDOWN_ID_STYLE      = GITHUB
+
+# The code's comments are plain // comments: everything is listed, with its source.
+EXTRACT_ALL            = YES
+EXTRACT_PRIVATE        = YES
+EXTRACT_STATIC         = YES
+EXTRACT_ANON_NSPACES   = YES
+SOURCE_BROWSER         = YES
+INLINE_SOURCES         = NO
+REFERENCED_BY_RELATION = YES
+REFERENCES_RELATION    = YES
+
+# The engine (libmugen), the game (src), the editor and the guides, with the README as the front page, and the
+# pages the guides link to. The third-party code is left out, its README kept.
+INPUT                  = README.md docs libmugen src editor/src CONTRIBUTING.md CHANGELOG.md CREDITS.md \
+                         data/mods/README.md audio/CREDITS.md fonts/CREDITS.md data/sound/CREDITS.md
+USE_MDFILE_AS_MAINPAGE = README.md
+FILE_PATTERNS          = *.hpp *.h *.cpp *.md
+RECURSIVE              = YES
+EXCLUDE_PATTERNS       = */third_party/*.c */third_party/*.h
+IMAGE_PATH             = web
+
+# Quiet, and the warnings of undocumented code left out: there is a lot of it.
+QUIET                  = YES
+WARN_IF_UNDOCUMENTED   = NO
+WARN_LOGFILE           = build/docs/warnings.log
+
+GENERATE_HTML          = YES
+GENERATE_LATEX         = NO
+GENERATE_TREEVIEW      = YES
+SEARCHENGINE           = YES
+HTML_COLORSTYLE        = DARK
+
+# Class and include graphs when Graphviz's dot is installed.
+HAVE_DOT               = YES
+DOT_IMAGE_FORMAT       = svg
+INTERACTIVE_SVG        = YES
+DOT_GRAPH_MAX_NODES    = 50
+CALL_GRAPH             = NO
+CALLER_GRAPH           = NO

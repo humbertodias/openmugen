@@ -15,6 +15,7 @@ Engine recomp written from scratch in **C++20**, that reads M.U.G.E.N file forma
 ## 🎮 Play
 
 - **In the browser:** https://humbertodias.github.io/openmugen/game/, and the character editor at https://humbertodias.github.io/openmugen/editor/
+- **Code documentation:** https://humbertodias.github.io/openmugen/docs/
 - **On your computer:** install the latest release, with the game, the character editor and the data folder:
 
 ```bash
@@ -64,6 +65,7 @@ See [Lua states](docs/lua.md) for everything a script can do and [data/mods](dat
 
 | Page | Contents |
 |------|----------|
+| [Code documentation](https://humbertodias.github.io/openmugen/docs/) | libmugen, the game and the editor, with Doxygen: classes, files and sources, and these pages |
 | [Building and running](docs/building.md) | Requirements, desktop and web builds, command line options, loading your own M.U.G.E.N folder |
 | [Playing](docs/playing.md) | Controls, debug keys and game modes |
 | [Status and roadmap](docs/status.md) | What works, what is missing and what comes next |
