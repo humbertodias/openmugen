@@ -60,7 +60,7 @@ void Game::runScripts([[maybe_unused]] Video& video) {
         scene_.texts.insert(scene_.texts.end(), output.texts.begin(), output.texts.end());
         scene_.boxes.insert(scene_.boxes.end(), output.boxes.begin(), output.boxes.end());
         for (SceneSprite sprite : output.sprites) {
-            sprite.stage = script == stageScript_.get();
+            sprite.stage = sprite.file == "stage" || (sprite.file != "fight" && script == stageScript_.get());
             scene_.sprites.push_back(sprite);
         }
     }
@@ -69,16 +69,17 @@ void Game::runScripts([[maybe_unused]] Video& video) {
 
 std::vector<Layer> Game::dressed(const std::vector<Layer>& layers) const { return changedLayers(layers, scene_); }
 
-void Game::overlay(Video& video, const Screenpack& pack) {
-    for (const SceneBox& b : scene_.boxes)
+void Game::overlay(Video& video, const Screenpack& pack, const SceneOutput& scene) {
+    for (const SceneBox& b : scene.boxes)
         video.fill(b.x, b.y, b.w, b.h,
                    {static_cast<Uint8>(b.color[0]), static_cast<Uint8>(b.color[1]), static_cast<Uint8>(b.color[2]),
                     static_cast<Uint8>(b.color[3])});
-    for (const SceneSprite& s : scene_.sprites) {
-        const SpriteFile& file = s.stage ? stage_->sprites : pack.sprites;
+    for (const SceneSprite& s : scene.sprites) {
+        if (s.stage && !stage_) continue;
+        const SpriteFile& file = s.sprites ? *s.sprites : s.stage ? stage_->sprites : pack.sprites;
         if (const Sprite* found = file.find(s.group, s.number)) video.sprite(*found, s.x, s.y, s.flip);
     }
-    for (const SceneText& t : scene_.texts) {
+    for (const SceneText& t : scene.texts) {
         auto font = pack.fonts.find(t.font);
         video.text(
             font == pack.fonts.end() ? nullptr : &font->second, t.text, t.x, t.y, t.align, 0,

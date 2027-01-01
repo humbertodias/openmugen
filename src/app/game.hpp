@@ -150,7 +150,9 @@ private:
     void loadScripts();
     void runScripts(Video& video);
     std::vector<Layer> dressed(const std::vector<Layer>& layers) const;
-    void overlay(Video& video, const Screenpack& pack);
+    // What scripts drew (scene_ by default), in the screen's coordinates.
+    void overlay(Video& video, const Screenpack& pack) { overlay(video, pack, scene_); }
+    void overlay(Video& video, const Screenpack& pack, const SceneOutput& scene);
     SceneOutput scene_;
     Particles particles_;
     int modTick_ = 0;         // the fight's ticks, for the mods' on_tick

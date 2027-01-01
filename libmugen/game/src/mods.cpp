@@ -4,6 +4,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstddef>
 #include <cstdio>
 #include <lua.hpp>
 
@@ -115,6 +116,17 @@ void Mods::load(const std::filesystem::path& folder, const std::set<std::string>
         lua_pushlightuserdata(L, &fightView_);
         lua_pushcclosure(L, om::fight, 1);
         lua_setglobal(L, "fight");
+        addDrawing(L, &drawing_);
+        std::shared_ptr<SpriteFile> sprites;
+        if (std::filesystem::is_regular_file(path / "sprites.sff")) {
+            try {
+                sprites = std::make_shared<SpriteFile>();
+                sprites->load(path / "sprites.sff");
+            } catch (const std::exception& e) {
+                report(name + "/sprites.sff: " + e.what());
+                sprites.reset();
+            }
+        }
         std::string source = readFile(path / "mod.lua");
         std::string chunk = "@" + name + "/mod.lua";
         if (luaL_loadbufferx(L, source.data(), source.size(), chunk.c_str(), "t") != LUA_OK ||
@@ -123,13 +135,14 @@ void Mods::load(const std::filesystem::path& folder, const std::set<std::string>
             lua_close(L);
             continue;
         }
-        mods_.push_back({name, L});
+        mods_.push_back({name, L, sprites});
     }
 }
 
 void Mods::setFight(const Match* match, int round) { fightView_ = {match, round}; }
 
-std::vector<Burst> Mods::call(const char* name, const std::function<int(lua_State*)>& push) {
+std::vector<Burst> Mods::call(const char* name, const std::function<int(lua_State*)>& push,
+                              const std::function<void(Mod&)>& after) {
     bursts_.clear();
     for (Mod& mod : mods_) {
         lua_State* L = mod.lua;
@@ -142,8 +155,34 @@ std::vector<Burst> Mods::call(const char* name, const std::function<int(lua_Stat
             report(message(L));
             lua_pop(L, 1);
         }
+        if (after) after(mod);
     }
     return bursts_;
+}
+
+const SceneOutput& Mods::draw() {
+    drawing_ = {};
+    size_t seen = 0;
+    call(
+        "on_draw", [](lua_State*) { return 0; },
+        [&](Mod& mod) {
+            // The sprites this mod asked for: its own SFF's, unless named from the fight's or the stage's.
+            auto& sprites = drawing_.sprites;
+            for (size_t i = seen; i < sprites.size();) {
+                SceneSprite& s = sprites[i];
+                if (s.file == "fight" || s.file == "stage") {
+                    s.stage = s.file == "stage";
+                    ++i;
+                } else if (mod.sprites) {
+                    s.sprites = mod.sprites.get();
+                    ++i;
+                } else {
+                    sprites.erase(sprites.begin() + static_cast<std::ptrdiff_t>(i));
+                }
+            }
+            seen = sprites.size();
+        });
+    return drawing_;
 }
 
 std::vector<Burst> Mods::matchStart() {
