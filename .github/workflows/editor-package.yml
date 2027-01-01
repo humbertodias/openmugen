@@ -1,8 +1,8 @@
 # SPDX-License-Identifier: MIT
 
 # The character editor's packages, apart from the game's: the editor with the Qt it uses and Kung Fu Man, checked
-# by tools/package_editor.cmake. The release workflow calls it for each tag; pull requests that touch the editor or
-# its packaging run it too.
+# by tools/package_editor.cmake. The release workflow calls it for each tag (and when run by hand); pull requests
+# that touch the editor or its packaging run it too.
 
 name: editor-package
 
@@ -22,7 +22,9 @@ on:
       - 'editor/**'
       - 'tools/package_editor.cmake'
       - '.github/workflows/editor-package.yml'
-  workflow_dispatch:
+
+permissions:
+  contents: read
 
 env:
   # Qt's own builds, from aqtinstall, as the editor in the browser uses (web.yml). Windows uses MSYS2's Qt, built
