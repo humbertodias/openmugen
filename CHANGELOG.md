@@ -57,6 +57,7 @@
 - Mods: `on_draw`, with `text`, `box` and `sprite` as lifebar scripts have them, a mod's sprites from its own `sprites.sff`.
 - Mods: `sound{}` from a mod's own `sounds.snd` or the lifebars', and `music{}` from its folder instead of the stage's.
 - Mods: `cinematic{}` plays a storyboard of a mod's folder with the fight paused. A mod's wrong `music{}` no longer jumps over C++ objects when it raises its Lua error.
+- The GPU renderer (`-DOM_GPU=ON`) draws with Metal on macOS too: `tools/make_shaders.py` translates its shaders to MSL.
 - libmugen writes SFF v2 files too, with PNG sprites and palette choices, and PNG images (`encodePng`).
 - libmugen writes SFF v1 and SND files (`SpriteFile::save`, `SoundFile::save`), which read back as the same sprites and sounds, and adds, replaces and removes sprites: the first step to importing sprites and sounds in the editor.
 - The editor's Commands tab tries the commands: type the keys held tick by tick, and it shows on which ticks the game would have each command active.

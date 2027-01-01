@@ -67,6 +67,8 @@ CI runs `scripts/install.sh` on Ubuntu and `scripts/install.ps1` in Windows Powe
 
 Characters with [states written in Lua](lua.md) need `-DOM_LUA=ON` in the first `cmake` command. It is off by default.
 
+`-DOM_GPU=ON` adds the optional renderer on SDL_GPU (Options → Experimental → Renderer → GPU), with Vulkan, or Metal on macOS; the particles are drawn there. Its shaders are GLSL in [`src/platform/shaders`](../src/platform/shaders); `tools/make_shaders.py` compiles them to SPIR-V (`glslc`, from shaderc) and translates that to MSL (`spirv-cross`), as headers that are committed: run it after changing a shader (`brew install shaderc spirv-cross` on macOS). `--headless` uses SDL's dummy video driver, which has no GPU: on macOS, `SDL_VIDEO_DRIVER=cocoa` keeps the window hidden with a GPU to draw on (other systems not tried).
+
 No M.U.G.E.N installation or files are needed: the interface, fonts, stage and sounds come with the engine.
 
 To add your own content, copy each character to `data/chars/<name>/<name>.def` and each stage's files to `data/stages`, next to the game. They appear the next time it starts, with no file to edit.

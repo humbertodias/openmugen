@@ -9,6 +9,11 @@ import tempfile
 SHADERS = pathlib.Path(__file__).resolve().parent.parent / "src" / "platform" / "shaders"
 
 
+# The shaders for SDL_GPU: SPIR-V for Vulkan (glslc, from shaderc) and MSL for Metal (spirv-cross, from that SPIR-V),
+# each written as a header. The MSL entry point is main0, as spirv-cross names it; SDL_GPU wants a vertex shader's
+# uniform buffers at [[buffer(0)]] on, which is what spirv-cross gives them (see SDL_CreateGPUShader).
+
+
 def words(source):
     with tempfile.NamedTemporaryFile() as out:
         subprocess.run(["glslc", "-O", str(source), "-o", out.name], check=True)
@@ -21,7 +26,26 @@ def array(name, values):
     return f"inline constexpr uint32_t {name}[] = {{\n    " + "\n    ".join(lines) + "\n};\n"
 
 
+def msl(source):
+    with tempfile.NamedTemporaryFile() as spirv, tempfile.NamedTemporaryFile() as out:
+        subprocess.run(["glslc", "-O", str(source), "-o", spirv.name], check=True)
+        subprocess.run(["spirv-cross", "--msl", "--msl-version", "20100", spirv.name, "--output", out.name], check=True)
+        return pathlib.Path(out.name).read_text()
+
+
+def text(name, value):
+    return f'inline constexpr char {name}[] = R"msl(\n{value})msl";\n'
+
+
 header = "// SPDX-License-Identifier: MIT\n\n#pragma once\n\n#include <cstdint>\n\nnamespace om {\n\n"
 header += array("particleVertex", words(SHADERS / "particle.vert")) + "\n"
 header += array("particleFragment", words(SHADERS / "particle.frag")) + "\n}\n"
 (SHADERS / "particle_spv.hpp").write_text(header)
+
+header = "// SPDX-License-Identifier: MIT\n// Made by tools/make_shaders.py from particle.vert and particle.frag.\n\n#pragma once\n\nnamespace om {\n\n"
+header += text("particleVertexMsl", msl(SHADERS / "particle.vert")) + "\n"
+header += text("particleFragmentMsl", msl(SHADERS / "particle.frag")) + "\n}\n"
+(SHADERS / "particle_msl.hpp").write_text(header)
+
+# As the format check wants them.
+subprocess.run(["clang-format", "-i", str(SHADERS / "particle_spv.hpp"), str(SHADERS / "particle_msl.hpp")], check=True)

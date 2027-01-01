@@ -126,7 +126,7 @@ add_executable(openmugen
 target_compile_definitions(openmugen PRIVATE SDL_MAIN_HANDLED)
 target_include_directories(openmugen PRIVATE src/platform src/app)
 om_use_version(openmugen)
-option(OM_GPU "Optional renderer on SDL_GPU, using Vulkan" OFF)
+option(OM_GPU "Optional renderer on SDL_GPU, using Vulkan or Metal" OFF)
 if(OM_GPU AND NOT EMSCRIPTEN)
     target_sources(openmugen PRIVATE src/platform/gpu.cpp)
     target_compile_definitions(openmugen PRIVATE OM_GPU)
