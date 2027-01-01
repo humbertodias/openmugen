@@ -26,6 +26,9 @@ on:
 permissions:
   contents: read
 
+permissions:
+  contents: read
+
 env:
   # Qt's own builds, from aqtinstall, as the editor in the browser uses (web.yml). Windows uses MSYS2's Qt, built
   # with the same compiler as the rest.
