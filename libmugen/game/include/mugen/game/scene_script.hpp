@@ -48,6 +48,8 @@ struct SceneSprite {
     int y = 0;
     bool flip = false;
     bool stage = false;
+    std::string file;                   // as given: "fight" (the lifebars'), "stage", or "" (the script's own)
+    const SpriteFile* sprites = nullptr;  // where to find it, when its drawer says: a mod's own SFF
 };
 
 struct SceneOutput {
@@ -79,6 +81,9 @@ struct SceneView {
 };
 
 std::vector<Layer> changedLayers(std::vector<Layer> layers, const SceneOutput& output);
+
+// text{}, box{} and sprite{} as globals of L, each adding to output (at most 256 of each).
+void addDrawing(lua_State* L, SceneOutput* output);
 
 class SceneScript {
 public:

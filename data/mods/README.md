@@ -22,6 +22,7 @@ A mod defines the events it wants, as global functions:
 | `on_tick(tick)` | Each tick of the fight, counted from 0 |
 | `on_hit(hit)` | A hit lands: `hit` has `x`, `y`, `damage`, `guarded` and `player` (the attacker, 1 or 2) |
 | `on_round_end(winner)` | A round's winner is known: 1 or 2, 0 for a draw |
+| `on_draw()` | Each frame of a fight, to draw over it (see below) |
 
 In any of them:
 
@@ -37,6 +38,24 @@ function on_round_end(winner)
     end
 end
 ```
+
+In `on_draw`, a mod draws over the fight and its lifebars, in the screen's coordinates (320 by 240, from the top left), as a lifebar script does ([Lua](../../docs/lua.md)). Each frame starts from nothing; mods draw in their folders' order, and in each boxes first, then sprites, then text:
+
+- `text{ text, x, y, align, font, r, g, b }`: `align` is 0 centred, 1 left or -1 right; `font` is a number from the `[Files]` of `fight.def`, the engine's own font when it names none.
+- `box{ x, y, w, h, r, g, b, a }`: a filled rectangle.
+- `sprite{ group, number, x, y, flip, file }`: from `sprites.sff` in the mod's folder, or the lifebars' SFF with `file = "fight"`, or the stage's with `file = "stage"`. A mod without `sprites.sff` draws no sprite of its own.
+
+At most 256 of each in a frame, all mods together. `fight()` and `particles` work in `on_draw` too.
+
+```lua
+function on_draw()
+    local p = fight().players[1]
+    box{ x = 20, y = 210, w = 280, h = 8, r = 30, g = 30, b = 30 }
+    box{ x = 20, y = 210, w = math.floor(280 * p.life / p.lifemax), h = 8, b = 255, g = 200 }
+    text{ text = "Round " .. fight().round, x = 160, y = 60, r = 255, g = 220 }
+end
+```
+
 - A mod gets Lua's base, math, string and table libraries only.
 
 To draw with Vulkan, build with `-DOM_GPU=ON` too and set Options → Experimental → Renderer to GPU.

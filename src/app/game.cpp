@@ -526,6 +526,11 @@ void Game::draw(Video& video, bool boxes) {
             video.shift((video.width - canvasWidth()) / 2);  // the HUD stays centred
             rounds_->draw(video);
             overlay(video, fight_);
+#ifdef OM_LUA
+            // The mods' on_draw, over everything: its bursts start now, in the fight's coordinates.
+            overlay(video, fight_, mods_.draw());
+            for (const Burst& burst : mods_.bursts()) particles_.spawn(burst);
+#endif
             video.shift(0);
             return;
         }

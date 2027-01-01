@@ -102,7 +102,8 @@ end
 - `layer(name, {...})` changes the background layers of that name, as in `[BG Mountains]` or `[TitleBG logo]` (the name is `logo`): `x` and `y` are added to its start, and `alpha` (0 to 255), `anim` and `visible` replace its own. It lasts one frame.
 - `text{ text, x, y, align, font, r, g, b }` writes over the screen. `align` is 0 centred, 1 left or -1 right, and `font` is a number from the `[Files]` of `system.def` or `fight.def`.
 - `box{ x, y, w, h, r, g, b, a }` fills a rectangle. `r`, `g` and `b` are 0 and `a` is 255 unless given.
-- `sprite{ group, number, x, y, flip }` draws a sprite of the stage's SFF, or of `system.def`'s in menus and `fight.def`'s for a lifebar script. Boxes are drawn first, then sprites, then text.
+- `sprite{ group, number, x, y, flip, file }` draws a sprite of the stage's SFF, or of `system.def`'s in menus and `fight.def`'s for a lifebar script; `file = "stage"` or `"fight"` names the stage's or the lifebars' instead. Boxes are drawn first, then sprites, then text.
+- Game mods draw with the same `text`, `box` and `sprite`, in their `on_draw` ([Mods](../data/mods/README.md)).
 - A script changes what is drawn, never the fight. It gets the libraries of the character scripts, without `require`.
 
 ## Limits

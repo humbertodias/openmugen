@@ -170,6 +170,56 @@ OM_TEST(lua) {
         mods.setFight(nullptr, 0);
         std::filesystem::remove_all(folder);
     }
+    {
+        // on_draw: text, boxes and sprites, from the mod's own sprites.sff or the fight's and the stage's.
+        std::filesystem::path folder = sample("moddraw", "").parent_path() / "mods";
+        std::filesystem::remove_all(folder);
+        std::filesystem::create_directories(folder / "a_hud");
+        std::filesystem::create_directories(folder / "b_bare");
+        std::filesystem::create_directories(folder / "c_broken");
+        std::filesystem::copy_file("data/stages/dojo.sff", folder / "a_hud" / "sprites.sff");
+        std::ofstream(folder / "a_hud" / "mod.lua") << R"lua(
+        function on_draw()
+            text{ text = "Round " .. fight().round, x = 160, y = 20, align = 0, r = 255, g = 200, b = 0 }
+            box{ x = 10, y = 30, w = 50, h = 4, r = 255, a = 128 }
+            sprite{ group = 0, number = 0, x = 5, y = 6 }
+            sprite{ group = 1, number = 2, x = 7, y = 8, file = "fight" }
+            sprite{ group = 3, number = 4, x = 9, y = 10, file = "Stage", flip = true }
+            particles{ x = 0, y = -40, count = 5 }
+        end
+    )lua";
+        std::ofstream(folder / "b_bare" / "mod.lua") << R"lua(
+        function on_draw()
+            sprite{ group = 0, number = 0, x = 1, y = 1 }
+            text{ text = "bare" }
+        end
+    )lua";
+        std::ofstream(folder / "c_broken" / "mod.lua") << "function on_draw() error('broken draw') end\n";
+        om::Character kfm;
+        kfm.load("data/chars/kfm/kfm.def", {"data"}, 1);
+        om::Match match(kfm, kfm);
+        om::Mods mods;
+        mods.load(folder);
+        mods.setFight(&match, 3);
+        const om::SceneOutput& drawn = mods.draw();
+        check(drawn.texts.size() == 2 && drawn.texts[0].text == "Round 3" && drawn.texts[0].x == 160 &&
+                  drawn.texts[0].color[1] == 200 && drawn.texts[1].text == "bare",
+              "on_draw: text from every mod, in their order");
+        check(drawn.boxes.size() == 1 && drawn.boxes[0].w == 50 && drawn.boxes[0].color[3] == 128, "and boxes");
+        check(drawn.sprites.size() == 3, "a sprite from a mod without sprites.sff is left out");
+        check(drawn.sprites.size() == 3 && drawn.sprites[0].sprites && drawn.sprites[0].sprites->find(0, 0) &&
+                  drawn.sprites[0].x == 5,
+              "a mod's own sprite comes from its sprites.sff");
+        check(drawn.sprites.size() == 3 && !drawn.sprites[1].sprites && !drawn.sprites[1].stage &&
+                  !drawn.sprites[2].sprites && drawn.sprites[2].stage && drawn.sprites[2].flip,
+              "file = \"fight\" and \"stage\" (in any case) name the lifebars' and the stage's");
+        check(mods.bursts().size() == 1 && mods.bursts()[0].count == 5, "particles from on_draw");
+        check(mods.errors().size() == 1 && mods.errors().begin()->find("broken draw") != std::string::npos,
+              "an error in on_draw is reported, and the others still draw");
+        check(mods.draw().texts.size() == 2, "each frame starts from nothing");
+        mods.setFight(nullptr, 0);
+        std::filesystem::remove_all(folder);
+    }
 }
 
 OM_TEST(scene_script) {
