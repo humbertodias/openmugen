@@ -39,21 +39,34 @@ bool throws(auto&& f) {
 // Whether the document finds the sections, entries and lines parseIni finds.
 bool sameAsEngine(const om::IniDocument& doc, const std::vector<om::Section>& sections) {
     std::vector<om::Section> found;
-    for (const auto& line : doc.lines()) {
+    // Where the engine says each header and value is: the document's own line and offset, from 1.
+    auto place = [&](size_t index, size_t at) {
+        return om::Place{static_cast<int>(index) + 1, static_cast<int>(at) + 1};
+    };
+    for (size_t index = 0; index < doc.lines().size(); ++index) {
+        const auto& line = doc.lines()[index];
         if (line.kind == Kind::Section) {
-            found.push_back({om::lower(std::string(line.name())), {}, {}});
+            found.push_back({om::lower(std::string(line.name())), {}, {}, place(index, line.contentAt), {}});
             continue;
         }
         if (line.kind != Kind::Entry && line.kind != Kind::Other) continue;
-        if (found.empty()) found.push_back({"", {}, {}});
+        if (found.empty()) found.push_back({"", {}, {}, {1, 1}, {}});
         found.back().lines.push_back(std::string(line.content()));
-        if (line.kind == Kind::Entry)
+        if (line.kind == Kind::Entry) {
             found.back().entries.emplace_back(om::lower(std::string(line.name())), std::string(line.value()));
+            found.back().places.push_back(place(index, line.valueAt));
+        }
     }
+    auto same = [](const std::vector<om::Place>& a, const std::vector<om::Place>& b) {
+        return std::equal(a.begin(), a.end(), b.begin(), b.end(), [](const om::Place& x, const om::Place& y) {
+            return x.line == y.line && x.column == y.column;
+        });
+    };
     if (found.size() != sections.size()) return false;
     for (size_t i = 0; i < found.size(); ++i)
         if (found[i].title != sections[i].title || found[i].entries != sections[i].entries ||
-            found[i].lines != sections[i].lines)
+            found[i].lines != sections[i].lines || found[i].place.line != sections[i].place.line ||
+            found[i].place.column != sections[i].place.column || !same(found[i].places, sections[i].places))
             return false;
     return true;
 }

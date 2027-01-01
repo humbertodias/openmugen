@@ -2,6 +2,7 @@
 
 #include "states_page.hpp"
 
+#include <QColor>
 #include <QComboBox>
 #include <QHBoxLayout>
 #include <QHeaderView>
@@ -10,12 +11,15 @@
 #include <QListWidget>
 #include <QPushButton>
 #include <QSignalBlocker>
+#include <QStringList>
 #include <QTableWidget>
 #include <QUndoCommand>
 #include <QUndoStack>
 #include <QVBoxLayout>
 #include <algorithm>
 #include <stdexcept>
+
+#include <mugen/game/character.hpp>
 
 #include "dialogs.hpp"
 #include "paths.hpp"
@@ -26,6 +30,25 @@ namespace om::editor {
 namespace {
 
 QString headerTitle(const IniDocument::Line& line) { return QString::fromStdString(std::string(line.name())); }
+
+// Shows a problem: red, with what is wrong as the tooltip.
+void markProblem(QListWidgetItem* item, const QString& problems) {
+    if (problems.isEmpty()) return;
+    item->setForeground(QColor(0xc0, 0x30, 0x30));
+    item->setToolTip(problems);
+}
+
+void markProblem(QTableWidgetItem* item, const QString& problems) {
+    if (problems.isEmpty()) return;
+    item->setForeground(QColor(0xc0, 0x30, 0x30));
+    item->setToolTip(problems);
+}
+
+std::vector<size_t> linesOf(const StatesDocument::Controller& c) {
+    std::vector<size_t> lines = c.entries;
+    lines.push_back(c.line);
+    return lines;
+}
 
 }  // namespace
 
@@ -85,9 +108,27 @@ StatesPage::StatesPage(TextFiles* files, QUndoStack* undo, QWidget* parent)
     columns->addLayout(right, 3);
 }
 
+void StatesPage::read(int file) {
+    docs_[file] = StatesDocument::parse(files_->text(file));
+    problems_[file] = checkStates(files_->text(file), files_->path(file).filename());
+}
+
+QString StatesPage::problemsOn(const std::vector<size_t>& lines) const {
+    QStringList found;
+    if (file_ < 0) return {};
+    for (const Diagnostic& d : problems_[file_])
+        if (std::find(lines.begin(), lines.end(), static_cast<size_t>(d.place.line - 1)) != lines.end())
+            found << tr("Line %1: %2").arg(d.place.line).arg(QString::fromStdString(d.message));
+    return found.join('\n');
+}
+
 void StatesPage::open() {
     docs_.clear();
-    for (int i = 0; i < files_->size(); ++i) docs_.push_back(StatesDocument::parse(files_->text(i)));
+    problems_.clear();
+    for (int i = 0; i < files_->size(); ++i) {
+        docs_.push_back(StatesDocument::parse(files_->text(i)));
+        problems_.push_back(checkStates(files_->text(i), files_->path(i).filename()));
+    }
     QSignalBlocker block(fileList_);
     fileList_->clear();
     for (int i = 0; i < files_->size(); ++i) fileList_->addItem(textOf(files_->path(i).filename()));
@@ -96,7 +137,7 @@ void StatesPage::open() {
 }
 
 void StatesPage::changed(int file) {
-    docs_[file] = StatesDocument::parse(files_->text(file));
+    read(file);
     if (file != file_) return;
     // The same statedef and row where they still are.
     int state = state_, row = row_;
@@ -173,6 +214,11 @@ void StatesPage::fillStates() {
     const auto& lines = docs_[file_].ini().lines();
     for (const auto& s : docs_[file_].states()) {
         stateList_->addItem(headerTitle(lines[s.line]));  // as written: Statedef 200
+        std::vector<size_t> all = s.entries;
+        all.push_back(s.line);
+        for (const auto& c : s.controllers)
+            for (size_t line : linesOf(c)) all.push_back(line);
+        markProblem(stateList_->item(stateList_->count() - 1), problemsOn(all));
     }
 }
 
@@ -190,12 +236,16 @@ void StatesPage::fillControllers() {
     if (!s) return;
     const auto& lines = docs_[file_].ini().lines();
     controllerList_->addItem(tr("Statedef parameters"));
+    std::vector<size_t> own = s->entries;
+    own.push_back(s->line);
+    markProblem(controllerList_->item(0), problemsOn(own));
     for (const auto& c : s->controllers) {
         QString title = headerTitle(lines[c.line]);
         int comma = title.indexOf(',');
         QString label = comma >= 0 ? title.mid(comma + 1).trimmed() : QString();
         QString type = c.type.empty() ? tr("(no type: the game skips it)") : QString::fromStdString(c.type);
         controllerList_->addItem(label.isEmpty() ? type : tr("%1 — %2").arg(type, label));
+        markProblem(controllerList_->item(controllerList_->count() - 1), problemsOn(linesOf(c)));
     }
 }
 
@@ -221,7 +271,11 @@ void StatesPage::fillEntries() {
         auto* key = new QTableWidgetItem(QString::fromStdString(std::string(lines[line].name())));
         key->setFlags(key->flags() & ~Qt::ItemIsEditable);
         entries_->setItem(row, 0, key);
-        entries_->setItem(row, 1, new QTableWidgetItem(QString::fromStdString(std::string(lines[line].value()))));
+        auto* value = new QTableWidgetItem(QString::fromStdString(std::string(lines[line].value())));
+        entries_->setItem(row, 1, value);
+        QString problems = problemsOn({line});
+        markProblem(key, problems);
+        markProblem(value, problems);
     }
     entries_->resizeColumnToContents(0);
     filling_ = false;

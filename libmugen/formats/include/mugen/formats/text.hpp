@@ -61,10 +61,18 @@ inline double numberAt(const std::vector<std::string>& list, size_t index, doubl
     return std::strtod(list[index].c_str(), nullptr);
 }
 
+// Where a section or an entry's value is in its file: 1 for the first line and the first character.
+struct Place {
+    int line = 0;
+    int column = 0;
+};
+
 struct Section {
     std::string title;
     std::vector<std::pair<std::string, std::string>> entries;
     std::vector<std::string> lines;
+    Place place;               // its [header], or the file's start for the lines before the first header
+    std::vector<Place> places;  // each entry's value, as entries
 
     std::string get(const std::string& key, const std::string& fallback = "") const {
         for (const auto& e : entries)
@@ -99,19 +107,30 @@ inline std::vector<Section> parseIniText(const std::string& text) {
     std::istringstream in(text);
     std::vector<Section> sections;
     std::string raw;
+    int number = 0;
     while (std::getline(in, raw)) {
+        ++number;
         std::string line = stripLine(raw);
         if (line.empty()) continue;
+        // Columns count bytes in the line as written: stripLine only takes spaces from its start.
+        int indent = static_cast<int>(raw.find_first_not_of(" \t\r\v\f"));
         if (line.front() == '[') {
             size_t end = line.find(']');
-            sections.push_back({lower(trim(line.substr(1, end == std::string::npos ? end : end - 1))), {}, {}});
+            Section section;
+            section.title = lower(trim(line.substr(1, end == std::string::npos ? end : end - 1)));
+            section.place = {number, indent + 1};
+            sections.push_back(std::move(section));
             continue;
         }
-        if (sections.empty()) sections.push_back({"", {}, {}});
+        if (sections.empty()) sections.push_back(Section{"", {}, {}, {1, 1}, {}});
         sections.back().lines.push_back(line);
         size_t eq = line.find('=');
-        if (eq != std::string::npos)
+        if (eq != std::string::npos) {
+            size_t value = line.find_first_not_of(" \t\r\v\f", eq + 1);
+            if (value == std::string::npos) value = line.size();
             sections.back().entries.emplace_back(lower(trim(line.substr(0, eq))), trim(line.substr(eq + 1)));
+            sections.back().places.push_back({number, indent + static_cast<int>(value) + 1});
+        }
     }
     return sections;
 }

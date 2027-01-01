@@ -643,6 +643,58 @@ private slots:
         std::filesystem::remove_all(folder);
     }
 
+    void showsStateProblems() {
+        std::filesystem::path folder = std::filesystem::temp_directory_path() / "om_editor_kfm_problems";
+        std::filesystem::remove_all(folder);
+        std::filesystem::copy("data/chars/kfm", folder, std::filesystem::copy_options::recursive);
+        om::editor::MainWindow window;
+        QVERIFY(window.openCharacter(om::editor::textOf(folder / "kfm.def")));
+        auto* page = window.findChild<om::editor::StatesPage*>();
+        auto* states = window.findChild<QListWidget*>("states");
+        auto* controllers = window.findChild<QListWidget*>("controllers");
+        auto* entries = window.findChild<QTableWidget*>("entries");
+        auto undo = [&] { actionWith(window, QKeySequence::Undo)->trigger(); };
+        auto rowOf = [&](const QString& key) {
+            for (int row = 0; row < entries->rowCount(); ++row)
+                if (entries->item(row, 0)->text() == key) return row;
+            return -1;
+        };
+        const QColor red(0xc0, 0x30, 0x30);
+        auto marked = [&](auto* item) { return item->foreground().color() == red; };
+
+        // Kung Fu Man has none.
+        QVERIFY(page->showState(200));
+        int punch = states->currentRow();
+        for (int i = 0; i < states->count(); ++i) QVERIFY(!marked(states->item(i)));
+
+        // A type the game doesn't know: the controller, its statedef and the entry, with where and what.
+        page->selectController(2);
+        int type = rowOf("type");
+        QVERIFY(type >= 0);
+        entries->item(type, 1)->setText("MadeUp");
+        QVERIFY(marked(states->item(punch)));
+        QVERIFY(marked(controllers->item(2)));
+        QVERIFY(!marked(controllers->item(1)));
+        QVERIFY(marked(entries->item(type, 1)));
+        QVERIFY(controllers->item(2)->toolTip().contains("unknown controller 'madeup'"));
+        QVERIFY(controllers->item(2)->toolTip().startsWith("Line "));
+
+        // A trigger the game doesn't know, in an entry of its own.
+        page->addEntry("trigger2", "GameTime > 1");
+        int trigger = rowOf("trigger2");
+        QVERIFY(trigger >= 0);
+        QVERIFY(marked(entries->item(trigger, 0)));
+        QVERIFY(entries->item(trigger, 1)->toolTip().contains("unknown trigger 'gametime'"));
+        QVERIFY(!marked(entries->item(rowOf("trigger1"), 1)));
+
+        // Undone, they go.
+        undo();
+        undo();
+        QVERIFY(!marked(states->item(punch)));
+        QVERIFY(!marked(controllers->item(2)));
+        std::filesystem::remove_all(folder);
+    }
+
     void editsCommands() {
         std::filesystem::path folder = std::filesystem::temp_directory_path() / "om_editor_kfm_commands";
         std::filesystem::remove_all(folder);

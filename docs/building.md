@@ -64,11 +64,11 @@ To see what your characters use that the engine doesn't run yet, check them with
 ```
 kfm (/path/to/mugen/chars/kfm/kfm.def): ok
 fighter (/path/to/mugen/chars/fighter/fighter.def): 2 problems
-  controller attackdist
-  trigger gametime
+  /path/to/mugen/chars/fighter/fighter.cns:412:8: warning: unknown controller 'attackdist'
+  /path/to/mugen/chars/fighter/fighter.cmd:880:12: warning: unknown trigger 'gametime'
 ```
 
-Each line is a character: `ok`, the state controllers and triggers it uses that the engine doesn't run, or why it didn't load. It exits with 1 when any isn't `ok`. A trigger used only in a controller's parameters shows when it runs, in the debug panel (`F`), not here.
+Each character gets a line: `ok`, how many problems it has, or why it didn't load. Each problem follows as `file:line:column: severity: message`, as compilers write them, so editors and terminals can jump to it. The problems are state controllers and triggers the engine doesn't run, expressions it can't read (errors), controllers without a type, which it skips, and commands whose keys it can't read, which never fire. It exits with 1 when any character isn't `ok`. A trigger used only in a controller's parameters shows when it runs, in the debug panel (`F`), not here.
 
 The Options screen saves difficulty, time, rounds, volume, roster size and keyboard keys to the `[Options]` and `[Keys]` sections of the same `openmugen.cfg`, next to the executable, when you leave it. Keys use SDL key names, such as `p1.a = "Space"`. The web build doesn't keep them between visits.
 

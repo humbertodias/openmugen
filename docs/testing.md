@@ -34,7 +34,7 @@ A new area is a function written with `OM_TEST(name)` (see [`harness.hpp`](../te
 
 `editor`, with `-DOM_EDITOR=ON`, edits a copy of Kung Fu Man through the editor's window without a display ([`editor_tests.cpp`](../editor/tests/editor_tests.cpp)).
 
-`check_command` runs `openmugen --check` on the characters in [`tests/check/`](../tests/check/) and checks its output and exit status ([`check.cmake`](../tests/check.cmake)).
+`check_command` runs `openmugen --check` on the characters in [`tests/check/`](../tests/check/) and checks its output and exit status ([`check.cmake`](../tests/check.cmake)), with each problem's file, line and column (`places.def`: indented headers, a tab, comments and a CMD's commands).
 
 ## Fighter tests
 

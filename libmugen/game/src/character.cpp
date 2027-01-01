@@ -2,6 +2,8 @@
 
 #include <mugen/game/character.hpp>
 
+#include <algorithm>
+#include <cctype>
 #include <iterator>
 
 #include <mugen/game/controllers.hpp>
@@ -15,20 +17,56 @@ namespace om {
 
 namespace {
 
-ExprPtr tryCompile(const std::string& source, std::set<std::string>* problems) {
+ExprPtr tryCompile(const std::string& source) {
     try {
         return compile(source);
     } catch (const std::exception&) {
-        if (problems) problems->insert("expression: " + source);
         return nullptr;
     }
 }
 
-// Only trigger lines: many parameters are words rather than expressions (attr = SA, NA; postype = p1), which
-// would read as unknown triggers.
-void reportTriggers(const std::vector<ExprPtr>& exprs, std::set<std::string>& problems) {
-    for (const ExprPtr& e : exprs)
-        if (e) reportUnknownTriggers(*e, problems);
+// Where problems go as a file is read: once each in a character's problems, and each place in its diagnostics.
+struct Report {
+    std::set<std::string>& problems;
+    std::vector<Diagnostic>& diagnostics;
+    const std::filesystem::path& file;
+
+    void add(const std::string& problem, Place place, Diagnostic::Severity severity, std::string message) {
+        if (!problem.empty()) problems.insert(problem);
+        diagnostics.push_back({file, place, severity, std::move(message)});
+    }
+};
+
+// The column of the first whole word name in value, which starts at column start; start if it isn't there.
+int columnOf(const std::string& value, const std::string& name, int start) {
+    std::string text = lower(value);
+    auto word = [](char c) { return std::isalnum(static_cast<unsigned char>(c)) || c == '_' || c == '.'; };
+    for (size_t at = text.find(name); at != std::string::npos; at = text.find(name, at + 1)) {
+        bool before = at == 0 || !word(text[at - 1]);
+        bool after = at + name.size() >= text.size() || !word(text[at + name.size()]);
+        if (before && after) return start + static_cast<int>(at);
+    }
+    return start;
+}
+
+// A trigger line, compiled: an expression the game can't read, and the triggers in it that it doesn't know, are
+// reported. Only trigger lines: many parameters are words rather than expressions (attr = SA, NA; postype = p1),
+// which would read as unknown triggers.
+ExprPtr compileTrigger(const std::string& source, Place place, Report& report) {
+    ExprPtr e = tryCompile(source);
+    if (!e) {
+        report.add("expression: " + source, place, Diagnostic::Severity::Error,
+                   "can't read the expression '" + source + "'");
+        return e;
+    }
+    std::set<std::string> unknown;
+    reportUnknownTriggers(*e, unknown);
+    for (const std::string& problem : unknown) {
+        std::string name = problem.substr(std::string("trigger ").size());
+        report.add(problem, {place.line, columnOf(source, name, place.column)}, Diagnostic::Severity::Warning,
+                   "unknown trigger '" + name + "'");
+    }
+    return e;
 }
 
 // "parent", "root", "helper(5)"... alone: the start of a redirect, whose trigger follows the comma.
@@ -51,7 +89,7 @@ Param makeParam(const std::string& raw) {
     for (size_t i = 0; i < parts.size(); ++i) {
         std::string part = parts[i];
         while (redirectHead(part) && i + 1 < parts.size()) part += "," + parts[++i];
-        p.values.push_back(part.empty() ? nullptr : tryCompile(part, nullptr));
+        p.values.push_back(part.empty() ? nullptr : tryCompile(part));
     }
     return p;
 }
@@ -70,11 +108,15 @@ double Character::constant(const std::string& key, double fallback) const {
     return numberAt(list, index, fallback);
 }
 
-void Character::loadStates(const std::filesystem::path& path) {
+void Character::loadStates(const std::filesystem::path& path) { loadStatesText(readFile(path), path); }
+
+void Character::loadStatesText(const std::string& text, const std::filesystem::path& file) {
+    Report report{problems, diagnostics, file};
+    const size_t first = diagnostics.size();
     std::set<int> fresh;
     int current = 0;
     bool open = false;
-    for (const Section& section : parseIni(path)) {
+    for (const Section& section : parseIniText(text)) {
         const std::string& title = section.title;
         if (title == "data" || title == "size" || title == "velocity" || title == "movement") {
             for (const auto& e : section.entries) constants.emplace(title + "." + e.first, e.second);
@@ -93,15 +135,18 @@ void Character::loadStates(const std::filesystem::path& path) {
         }
         if (title.rfind("state ", 0) != 0 || !open) continue;
         Controller c;
-        for (const auto& e : section.entries) {
+        Place typePlace = section.place;
+        for (size_t i = 0; i < section.entries.size(); ++i) {
+            const auto& e = section.entries[i];
             if (e.first == "type") {
                 c.name = lower(e.second);
+                typePlace = section.places[i];
             } else if (e.first == "triggerall") {
                 hasAI = hasAI || lower(e.second).find("ailevel") != std::string::npos;
-                c.all.push_back(tryCompile(e.second, &problems));
+                c.all.push_back(compileTrigger(e.second, section.places[i], report));
             } else if (e.first.rfind("trigger", 0) == 0) {
                 hasAI = hasAI || lower(e.second).find("ailevel") != std::string::npos;
-                c.groups[std::atoi(e.first.c_str() + 7)].push_back(tryCompile(e.second, &problems));
+                c.groups[std::atoi(e.first.c_str() + 7)].push_back(compileTrigger(e.second, section.places[i], report));
             } else if (e.first == "persistent") {
                 c.persistent = std::atoi(e.second.c_str());
             } else if (e.first == "ignorehitpause") {
@@ -110,19 +155,30 @@ void Character::loadStates(const std::filesystem::path& path) {
                 c.params.emplace(e.first, makeParam(e.second));
             }
         }
-        if (c.name.empty()) continue;
+        if (c.name.empty()) {
+            report.add("", section.place, Diagnostic::Severity::Warning,
+                       "controller without a type: the game skips it");
+            continue;
+        }
         c.type = controllerType(c.name);
-        if (c.type == ControllerType::Unknown) problems.insert("controller " + c.name);
-        reportTriggers(c.all, problems);
-        for (const auto& [number, group] : c.groups) reportTriggers(group, problems);
+        if (c.type == ControllerType::Unknown)
+            report.add("controller " + c.name, typePlace, Diagnostic::Severity::Warning,
+                       "unknown controller '" + c.name + "'");
         states[current].controllers.push_back(std::move(c));
     }
+    // In the file's order: a controller's type is found after the triggers written above it.
+    std::stable_sort(diagnostics.begin() + static_cast<std::ptrdiff_t>(first), diagnostics.end(),
+                     [](const Diagnostic& a, const Diagnostic& b) {
+                         return a.place.line != b.place.line ? a.place.line < b.place.line
+                                                             : a.place.column < b.place.column;
+                     });
 }
 
 void Character::load(const std::filesystem::path& def, const std::vector<std::filesystem::path>& data, int palette) {
     std::filesystem::path base = def.parent_path();
     std::map<std::string, std::string> files;
     std::vector<std::string> preferred;
+    Place luaPlace;
     for (const Section& section : parseIni(def)) {
         if (section.title == "info") name = unquote(section.get("displayname", section.get("name", "?")));
         if (section.title == "info" && !section.get("localcoord").empty()) {
@@ -136,7 +192,10 @@ void Character::load(const std::filesystem::path& def, const std::vector<std::fi
         if (section.title == "info" && !section.get("pal.defaults").empty())
             preferred = splitList(section.get("pal.defaults"));
         if (section.title == "files")
-            for (const auto& e : section.entries) files.emplace(e.first, e.second);
+            for (size_t i = 0; i < section.entries.size(); ++i) {
+                files.emplace(section.entries[i].first, section.entries[i].second);
+                if (section.entries[i].first == "lua" && luaPlace.line == 0) luaPlace = section.places[i];
+            }
         if (section.title == "arcade") {
             std::string introName = unquote(section.get("intro.storyboard"));
             std::string endingName = unquote(section.get("ending.storyboard"));
@@ -190,14 +249,17 @@ void Character::load(const std::filesystem::path& def, const std::vector<std::fi
             for (const auto& e : statedef) def.params.emplace(e.first, makeParam(e.second));
         }
 #else
-        problems.insert("Lua states ignored: built without OM_LUA");
+        Report{problems, diagnostics, def}.add("Lua states ignored: built without OM_LUA", luaPlace,
+                                               Diagnostic::Severity::Warning,
+                                               "the Lua states are ignored: the game was built without OM_LUA");
 #endif
     }
 
     for (const auto& [key, value] : engineConstants()) constants.emplace(key, value);
 
     // After the commands a Lua script gave, if any.
-    for (Command& command : loadCommands(resolveFile(base, files["cmd"]))) commands.push_back(std::move(command));
+    for (Command& command : loadCommands(resolveFile(base, files["cmd"]), &diagnostics))
+        commands.push_back(std::move(command));
 }
 
 const std::vector<std::pair<std::string, std::string>>& engineConstants() {
@@ -215,7 +277,7 @@ const std::vector<std::pair<std::string, std::string>>& engineConstants() {
     return all;
 }
 
-std::vector<Command> loadCommands(const std::filesystem::path& cmd) {
+std::vector<Command> loadCommands(const std::filesystem::path& cmd, std::vector<Diagnostic>* diagnostics) {
     std::vector<Command> out;
     int time = 15;
     int buffer = 1;
@@ -225,11 +287,28 @@ std::vector<Command> loadCommands(const std::filesystem::path& cmd) {
             buffer = std::atoi(section.get("command.buffer.time", "1").c_str());
         }
         if (section.title != "command") continue;
-        out.push_back(parseCommand(unquote(section.get("name")), section.get("command"),
+        std::string name = unquote(section.get("name"));
+        out.push_back(parseCommand(name, section.get("command"),
                                    std::atoi(section.get("time", std::to_string(time)).c_str()),
                                    std::atoi(section.get("buffer.time", std::to_string(buffer)).c_str())));
+        if (diagnostics && out.back().steps.empty()) {
+            Place place = section.place;
+            for (size_t i = 0; i < section.entries.size(); ++i)
+                if (section.entries[i].first == "command") {
+                    place = section.places[i];  // the first, which section.get read
+                    break;
+                }
+            diagnostics->push_back({cmd, place, Diagnostic::Severity::Warning,
+                                    "command '" + name + "' never fires: the game can't read its keys"});
+        }
     }
     return out;
+}
+
+std::vector<Diagnostic> checkStates(const std::string& text, const std::filesystem::path& file) {
+    Character read;
+    read.loadStatesText(text, file);
+    return read.diagnostics;
 }
 
 }

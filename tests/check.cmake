@@ -13,7 +13,16 @@ function(check expected_status expected_output)
 endfunction()
 
 check(0 "kfm \\(.*kfm\\.def\\): ok\n" --check kfm)
-check(1 "unknown \\(tests/check/unknown\\.def\\): 2 problems\n  controller madeup\n  trigger gametime\n"
-      --check tests/check/unknown.def)
+check(1 "unknown \\(tests/check/unknown\\.def\\): 2 problems
+  tests/check/unknown\\.cns:5:8: warning: unknown controller 'madeup'
+  tests/check/unknown\\.cns:6:12: warning: unknown trigger 'gametime'
+" --check tests/check/unknown.def)
+# Where each problem is, as file:line:column: indented headers, a tab, comments, and a CMD's commands.
+check(1 "places \\(tests/check/places\\.def\\): 4 problems
+  tests/check/places\\.cns:5:3: warning: controller without a type: the game skips it
+  tests/check/places\\.cns:10:12: error: can't read the expression '\\(1 \\+'
+  tests/check/places\\.cns:11:18: warning: unknown trigger 'madeup'
+  tests/check/places\\.cmd:8:13: warning: command 'madeup' never fires: the game can't read its keys
+" --check tests/check/places.def)
 check(1 "missing \\(tests/check/missing\\.def\\): not loaded: cannot open .*nosuch\\.sff" --check tests/check/missing.def)
 check(1 "kfm \\(.*\\): ok\nnosuch: not found\n" --check kfm --check nosuch)

@@ -121,6 +121,8 @@ The character's CNS, ST and CMD files, as the game reads them: `cns`, `st`, `st0
 
 A value or key with `;` is refused. Edits share the undo stack with the other tabs, and saving writes the files that changed.
 
+What the game would find wrong, as `openmugen --check` reports it, shows in red where it is: the statedef, the controller and the entry. The message, with its line, is the tooltip. These are controllers the game doesn't run or without a type, expressions it can't read and triggers it doesn't know. They follow the edits as they are made and undone.
+
 ## The Commands tab
 
 The CMD's `[Command]` sections, in the file's order, as the game reads them: the name without its quotes, the keys, and the time and buffer time, the command's own or, in grey, those of the `[Defaults]` before it (15 and 1 without one). The last column says how many steps the game reads, or that the command never fires, for a key it doesn't know.
@@ -227,7 +229,7 @@ To try the stage, play it in the game:
 
 ## What it doesn't do yet
 
-- Checking controllers and triggers as they are typed: the States tab edits text.
+- Checking a controller's parameters, such as a required one missing: the States tab shows unknown controllers and triggers, and expressions the game can't read, not those.
 - What each constant means, and the built-in values of the keys no file sets other than those listed.
 - Trying a command on the keyboard, or moving commands: the game tries them in the file's order.
 - The character's other files: SFF and SND, and DEF sections other than `[Info]` and `[Files]` (`[Arcade]`, say).

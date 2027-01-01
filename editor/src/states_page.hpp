@@ -11,6 +11,7 @@
 #include <vector>
 
 #include <mugen/document/states.hpp>
+#include <mugen/formats/diagnostic.hpp>
 
 class QComboBox;
 class QListWidget;
@@ -24,7 +25,8 @@ class TextFiles;
 namespace om::editor {
 
 // The States tab: a character's CNS, ST and CMD files, their statedefs, each one's parameters and controllers, and a
-// controller's entries to edit. Edits go on the window's undo stack.
+// controller's entries to edit. Edits go on the window's undo stack. What the game would find wrong (checkStates) is
+// shown in red where it is, with the message as the tooltip, and follows the edits.
 class StatesPage : public QWidget {
     Q_OBJECT
 
@@ -48,6 +50,7 @@ signals:
 private:
     TextFiles* files_;
     std::vector<StatesDocument> docs_;  // the files' text as states, kept in step with it
+    std::vector<std::vector<Diagnostic>> problems_;  // each file's, kept in step with it too
     int file_ = -1;
     int state_ = -1;
     int row_ = -1;
@@ -59,6 +62,9 @@ private:
     QListWidget* controllerList_ = nullptr;
     QTableWidget* entries_ = nullptr;
 
+    void read(int file);  // the file's text as states, and its problems
+    // The messages of the shown file's problems on these lines (from 0), one a line; empty when there are none.
+    QString problemsOn(const std::vector<size_t>& lines) const;
     void fillStates();
     void fillControllers();
     void fillEntries();
