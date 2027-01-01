@@ -31,6 +31,8 @@ struct Controller {
     std::map<std::string, Param> params;
     int persistent = 1;
     bool ignoreHitPause = false;
+    std::filesystem::path file;  // where it is written, for inspection
+    Place place;                 // its type entry, or its [State] header without one
 };
 
 struct StateDef {

@@ -135,6 +135,27 @@ void Match::chooseOpponents() {
 }
 
 void Match::step(uint16_t firstKeys, uint16_t secondKeys) {
+    if (!inspector) return tick(firstKeys, secondKeys);
+    std::vector<Inspection> inspections(static_cast<size_t>(players_));
+    std::vector<Variables> before(inspections.size());
+    for (size_t i = 0; i < inspections.size(); ++i) {
+        entities_[i]->inspection = &inspections[i];
+        before[i] = {entities_[i]->vars, entities_[i]->fvars, entities_[i]->sysvars};
+    }
+    tick(firstKeys, secondKeys);
+    for (size_t i = 0; i < inspections.size(); ++i) {
+        Fighter& f = *entities_[i];
+        f.inspection = nullptr;
+        Inspection& inspection = inspections[i];
+        inspection.state = f.stateNo;
+        inspection.previousState = f.prevStateNo;
+        inspection.time = f.time;
+        inspection.changes = changedVariables(before[i], {f.vars, f.fvars, f.sysvars});
+        inspector(f, inspection);
+    }
+}
+
+void Match::tick(uint16_t firstKeys, uint16_t secondKeys) {
     events.sounds.clear();
     hits.clear();
     if (events.shakeTime > 0) --events.shakeTime;

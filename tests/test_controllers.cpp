@@ -411,6 +411,60 @@ OM_TEST(triggers_known) {
     check(kfm.diagnostics.empty(), "and Kung Fu Man has none");
 }
 
+OM_TEST(inspect) {
+    om::Character kfm;
+    kfm.load("data/chars/kfm/kfm.def", {"data"}, 1);
+    std::filesystem::path def = testerDef("inspect",
+                                          "[Statedef 9000]\ntype = S\nphysics = S\nctrl = 0\n"
+                                          "[State 9000, 1]\ntype = VarSet\ntrigger1 = 0\ntrigger2 = Time = 0\n"
+                                          "v = 3\nvalue = 5\n"
+                                          "[State 9000, 2]\ntype = VarSet\ntrigger1 = Time = 0\nfv = 1\nvalue = 1.5\n"
+                                          "[State 9000, 3]\ntype = Null\ntrigger1 = Time = 5\n"
+                                          "[State 9000, 4]\ntype = ChangeState\ntrigger1 = Time = 1\nvalue = 0\n");
+    om::Character tester;
+    tester.load(def, {"data"}, 1);
+    om::Match fight(tester, kfm);
+    std::vector<std::pair<const om::Fighter*, om::Inspection>> seen;
+    fight.inspector = [&](const om::Fighter& f, const om::Inspection& inspection) { seen.push_back({&f, inspection}); };
+    om::Fighter& f = fight.fighter(0);
+    f.changeState(9000, 0);
+
+    fight.step(0, 0);
+    check(seen.size() == 2 && seen[0].first == &f && seen[1].first == &fight.fighter(1) && !f.inspection,
+          "each player, once a tick, and nothing left set");
+    const om::Inspection& first = seen[0].second;
+    std::vector<om::ControllerRun> mine;
+    for (const om::ControllerRun& run : first.ran)
+        if (run.state == 9000) mine.push_back(run);
+    std::printf("%s", om::formatInspection(first).c_str());
+    check(first.state == 9000 && first.time == 1 && mine.size() == 2 && mine[0].type == "varset" &&
+              mine[0].trigger == 2 && mine[0].place.line == 6 && mine[0].place.column == 8 &&
+              mine[0].file.filename() == "inspect.cns" && mine[1].trigger == 1 && mine[1].place.line == 12,
+          "the controllers that ran, where they are and which trigger held; not those whose triggers didn't");
+    check(first.changes.size() == 2 && first.changes[0].kind == "var" && first.changes[0].index == 3 &&
+              first.changes[0].after.toInt() == 5 && first.changes[1].kind == "fvar" && first.changes[1].after.v == 1.5,
+          "the variables the tick changed");
+    std::string text = om::formatInspection(first);
+    check(text.find("inspect.cns:6:8: varset (trigger2, statedef 9000)") != std::string::npos &&
+              text.find("var(3) 0 -> 5") != std::string::npos && text.find("fvar(1) 0 -> 1.5") != std::string::npos,
+          "as a log writes it");
+
+    seen.clear();
+    fight.step(0, 0);
+    const om::Inspection& second = seen[0].second;
+    check(second.state == 0 && second.previousState == 9000 && second.changes.empty(),
+          "the next tick: ChangeState to 0, no variable changed");
+    bool left = false, inZero = false;
+    for (const om::ControllerRun& run : second.ran) {
+        left = left || (run.state == 9000 && run.type == "changestate");
+        inZero = inZero || (left && run.state == 0);
+    }
+    check(left && inZero, "and the new state's controllers run the same tick, after it");
+    fight.inspector = nullptr;
+    fight.step(0, 0);
+    check(seen.size() == 2, "nothing once the inspector is unset");
+}
+
 OM_TEST(required_parameters) {
     // As M.U.G.E.N's state controller reference lists them: each missing one is said at the controller's type.
     std::vector<om::Diagnostic> found = om::checkStates(

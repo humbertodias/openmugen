@@ -69,6 +69,7 @@ Options parseOptions(int argc, char** argv) {
         else if (a == "--test") o.test = value();
         else if (a == "--fast") o.fast = true;
         else if (a == "--check") o.check.push_back(value());
+        else if (a == "--inspect") o.settings.inspect = value();
         else throw std::runtime_error("unknown option " + a);
     }
     if (!o.settings.mugen.empty() && !std::filesystem::exists(o.settings.mugen / "data"))

@@ -226,6 +226,8 @@ void Character::loadStatesText(const std::string& text, const std::filesystem::p
             continue;
         }
         c.type = controllerType(c.name);
+        c.file = file;
+        c.place = typePlace;
         if (c.type == ControllerType::Unknown)
             report.add("controller " + c.name, typePlace, Diagnostic::Severity::Warning,
                        "unknown controller '" + c.name + "'");

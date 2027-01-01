@@ -88,6 +88,16 @@ fighter (/path/to/mugen/chars/fighter/fighter.def): 2 problems
 
 Each character gets a line: `ok`, how many problems it has, or why it didn't load. Each problem follows as `file:line:column: severity: message`, as compilers write them, so editors and terminals can jump to it. The problems are state controllers and triggers the engine doesn't run, expressions it can't read (errors), controllers without a type, which it skips, controllers without a parameter M.U.G.E.N's state controller reference lists as required, and commands whose keys it can't read, which never fire. In the AIR file: lines the engine skips (an element with fewer than five values, a box before any `Clsn` line), actions without elements or whose number an earlier action has, and elements showing a sprite the SFF doesn't have. In the DEF: palettes, `stcommon` and storyboards it names that aren't there, which the game goes on without. It exits with 1 when any character isn't `ok`. A trigger used only in a controller's parameters shows when it runs, in the debug panel (`F`), not here.
 
+To see what a character does tick by tick, `--inspect log.txt` writes every tick of each fight, for each player (not helpers): its state after the tick, where it came from and its time in it, then each controller that ran, in the order the game ran them, with the `trigger` group that held and its statedef (-3, -2, -1 or its own), and each `var`, `fvar` or `sysvar` the tick changed:
+
+```
+tick 0 P1 Kung Fu Man: state 200 (from 0) time 1
+  kfm.cns:410:8: varset (trigger2, statedef 200)
+  var(3) 0 -> 5
+```
+
+Controllers run by a Lua state aren't listed; the variables they change are. It comes from libmugen's `Match::inspector` ([`inspect.hpp`](../libmugen/game/include/mugen/game/inspect.hpp)), which a tool can set too.
+
 The Options screen saves difficulty, time, rounds, volume, roster size and keyboard keys to the `[Options]` and `[Keys]` sections of the same `openmugen.cfg`, next to the executable, when you leave it. Keys use SDL key names, such as `p1.a = "Space"`. The web build doesn't keep them between visits.
 
 | Option | Description |
@@ -97,6 +107,7 @@ The Options screen saves difficulty, time, rounds, volume, roster size and keybo
 | `--test tests/fighters/kfm.test` | Watch a fighter test file on screen, add `--fast` to run it unthrottled (see [Testing](testing.md)) |
 | `--seed 42` | Repeat the same random choices (CPU, `random` trigger, stage) on every run |
 | `--check kfm` | Report what a character uses that the engine doesn't run, without opening the game; a name, a `.def` path or `all`, and more than one `--check` |
+| `--inspect log.txt` | Write what each fighter does every tick of each fight: its state, the controllers that ran and the variables that changed (see below) |
 | `--version` | Print the version and quit |
 
 ### Version
