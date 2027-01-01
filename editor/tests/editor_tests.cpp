@@ -5,6 +5,7 @@
 
 #include <QAction>
 #include <QApplication>
+#include <QCheckBox>
 #include <QComboBox>
 #include <QLabel>
 #include <QLineEdit>
@@ -256,6 +257,46 @@ private slots:
         QCOMPARE(window.document().text(), original);
         QCOMPARE(actions->count(), 0);
         std::filesystem::remove_all(folder);
+    }
+
+    void zoomsAStage() {
+        om::editor::StageWindow window;
+        QVERIFY(window.openStage("data/stages/dojo.def"));
+        auto* view = window.findChild<om::editor::StageView*>();
+        auto* zoom = window.findChild<QSlider*>("zoom");
+        // The dojo's zoomout 0.8, zoomin 1.1 and startzoom 1.
+        QCOMPARE(zoom->minimum(), 80);
+        QCOMPARE(zoom->maximum(), 110);
+        QCOMPARE(zoom->value(), 100);
+        auto* cameraX = window.findChild<QSlider*>("cameraX");
+        QCOMPARE(cameraX->minimum(), -160);
+        QCOMPARE(cameraX->maximum(), 160);
+        const QImage near = view->render();
+
+        // Zoomed out, the camera goes less far (the screen shows 200 each side of it, of the stage's 320), and the
+        // picture is still the screen's size, showing more of the stage.
+        zoom->setValue(80);
+        QCOMPARE(view->zoom(), 0.8);
+        QCOMPARE(cameraX->minimum(), -120);
+        QCOMPARE(cameraX->maximum(), 120);
+        const QImage far = view->render();
+        QCOMPARE(far.size(), near.size());
+        QVERIFY(far != near);
+        // The ground line stays at the same height of the screen, as in the game: the one row the guides change.
+        auto guideRows = [&] {
+            window.findChild<QCheckBox*>("guides")->setChecked(false);
+            const QImage without = view->render();
+            window.findChild<QCheckBox*>("guides")->setChecked(true);
+            const QImage with = view->render();
+            QList<int> rows;
+            for (int y = 0; y < with.height(); ++y)
+                if (with.pixel(10, y) != without.pixel(10, y)) rows << y;  // x 10: away from the start markers
+            return rows;
+        };
+        const QList<int> farRows = guideRows();
+        zoom->setValue(100);
+        QCOMPARE(farRows, guideRows());
+        QCOMPARE(farRows, QList<int>{static_cast<int>(view->stage()->ground)});
     }
 
     void makesAStage() {

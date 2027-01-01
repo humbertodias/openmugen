@@ -49,6 +49,7 @@
 - Editor: `File > New stage...` makes a stage from an image, an SFF and a DEF with one layer.
 - Editor: a stage's sprites, in a Sprites panel of the stage window, saved with the stage.
 - Editor: a stage's animations, in an Animations panel of the stage window.
+- Editor: the stage view zooms as the game does, between the stage's zoomout and zoomin.
 - libmugen writes SFF v2 files too, with PNG sprites and palette choices, and PNG images (`encodePng`).
 - libmugen writes SFF v1 and SND files (`SpriteFile::save`, `SoundFile::save`), which read back as the same sprites and sounds, and adds, replaces and removes sprites: the first step to importing sprites and sounds in the editor.
 - The editor's Commands tab tries the commands: type the keys held tick by tick, and it shows on which ticks the game would have each command active.

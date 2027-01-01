@@ -16,6 +16,7 @@
 #include <mugen/formats/formats.hpp>
 
 class QImage;
+class QLabel;
 class QLineEdit;
 class QListWidget;
 class QPushButton;
@@ -82,6 +83,8 @@ private:
     QListWidget* layers_ = nullptr;
     QSlider* cameraX_ = nullptr;
     QSlider* cameraY_ = nullptr;
+    QSlider* zoom_ = nullptr;  // in percent, between the stage's zoomout and zoomin
+    QLabel* zoomText_ = nullptr;
     QPushButton* play_ = nullptr;
     QList<QLineEdit*> layerFields_;
     QList<QLineEdit*> stageFields_;
@@ -99,6 +102,7 @@ private:
     void editStageField(int field);
     bool edit(const QString& label, const StageDocument& changed, int layer);
     void moveCamera();
+    void fitCamera();  // the camera's range at the zoom shown, as the game keeps it from the stage's edges
     void updateTitle();
     int currentLayer() const;
 

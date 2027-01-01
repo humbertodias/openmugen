@@ -28,6 +28,9 @@ public:
     int tick() const { return tick_; }
     void setLayerShown(int layer, bool shown);
     void setGuides(bool shown);
+    // As the game zooms: 1 or less shows more of the stage, more than 1 less, around the same ground line.
+    void setZoom(double zoom);
+    double zoom() const { return zoom_; }
     QImage render();
 
 signals:
@@ -46,12 +49,13 @@ private:
     int cameraY_ = 0;
     int tick_ = 0;
     bool guides_ = true;
+    double zoom_ = 1;
     std::optional<QPointF> pressed_;
 
     double shownScale() const;
 
     QImage image(const Sprite& sprite, bool masked);
-    void drawLayer(QImage& canvas, const Layer& layer);
+    void drawLayer(QImage& canvas, const Layer& layer, double lift);
 };
 
 }

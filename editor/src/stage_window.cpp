@@ -317,15 +317,24 @@ StageWindow::StageWindow(QWidget* parent) : QMainWindow(parent) {
     connect(spritesPage_, &SpritesPage::edited, spritesDock, &QDockWidget::raise);
 
     cameraX_ = new QSlider(Qt::Horizontal);
+    cameraX_->setObjectName("cameraX");
     cameraY_ = new QSlider(Qt::Horizontal);
+    zoom_ = new QSlider(Qt::Horizontal);
+    zoom_->setObjectName("zoom");
+    zoomText_ = new QLabel;
     play_ = new QPushButton(tr("Play"));
     play_->setCheckable(true);
     auto* guides = new QCheckBox(tr("Ground and start positions"));
+    guides->setObjectName("guides");
     guides->setChecked(true);
 
     auto* controls = new QFormLayout;
     controls->addRow(tr("Camera X"), cameraX_);
     controls->addRow(tr("Camera Y"), cameraY_);
+    auto* zoomRow = new QHBoxLayout;
+    zoomRow->addWidget(zoom_, 1);
+    zoomRow->addWidget(zoomText_);
+    controls->addRow(tr("Zoom"), zoomRow);
     controls->addRow(play_, guides);
     auto* central = new QWidget;
     auto* column = new QVBoxLayout(central);
@@ -336,6 +345,11 @@ StageWindow::StageWindow(QWidget* parent) : QMainWindow(parent) {
 
     connect(cameraX_, &QSlider::valueChanged, this, [this] { moveCamera(); });
     connect(cameraY_, &QSlider::valueChanged, this, [this] { moveCamera(); });
+    connect(zoom_, &QSlider::valueChanged, this, [this] {
+        view_->setZoom(zoom_->value() / 100.0);
+        zoomText_->setText(QString::number(zoom_->value() / 100.0, 'f', 2));
+        fitCamera();
+    });
     connect(guides, &QCheckBox::toggled, this, [this](bool on) { view_->setGuides(on); });
     connect(play_, &QPushButton::toggled, this, [this](bool on) {
         if (on) timer_.start(1000 / 60);
@@ -377,6 +391,7 @@ bool StageWindow::openStage(const QString& def) {
         }
         saved_ = document_.text();
         undo_.clear();
+        zoom_->setValue(static_cast<int>(std::lround(view_->stage()->bounds.startZoom * 100)));
         cameraX_->setValue(0);
         cameraY_->setValue(0);
         updateTitle();
@@ -405,14 +420,20 @@ bool StageWindow::reload(int layer) {
         read = true;
     }
     const int tick = view_->tick();
-    cameraX_->blockSignals(true);
     cameraY_->blockSignals(true);
-    cameraX_->setRange(static_cast<int>(std::floor(stage->bounds.left)),
-                       static_cast<int>(std::ceil(stage->bounds.right)));
     cameraY_->setRange(static_cast<int>(std::floor(std::min(0.0, stage->boundHigh))), 0);
-    cameraX_->blockSignals(false);
     cameraY_->blockSignals(false);
+    {
+        // The zoom as the game keeps it: between zoomout and zoomin, starting at startzoom.
+        QSignalBlocker block(zoom_);
+        zoom_->setRange(static_cast<int>(std::lround(stage->bounds.zoomOut * 100)),
+                        static_cast<int>(std::lround(stage->bounds.zoomIn * 100)));
+        zoom_->setEnabled(zoom_->minimum() < zoom_->maximum());
+    }
     view_->setStage(std::move(stage));
+    view_->setZoom(zoom_->value() / 100.0);
+    zoomText_->setText(QString::number(zoom_->value() / 100.0, 'f', 2));
+    fitCamera();
     view_->setTick(tick);
     animations_->setText(document_.text());
     if (read) spritesPage_->open();
@@ -629,6 +650,19 @@ void StageWindow::closeEvent(QCloseEvent* event) {
 
 void StageWindow::open() {
     whenSaved([this] { chooseStage(this, [this](const QString& def) { openStage(def); }); });
+}
+
+void StageWindow::fitCamera() {
+    const Stage* stage = view_->stage();
+    if (!stage) return;
+    const Bounds& bounds = stage->bounds;
+    const double half = bounds.halfScreen / view_->zoom();
+    double low = bounds.left - bounds.halfScreen + half;
+    double high = bounds.right + bounds.halfScreen - half;
+    if (low > high) low = high = (low + high) / 2;
+    QSignalBlocker block(cameraX_);
+    cameraX_->setRange(static_cast<int>(std::ceil(low)), static_cast<int>(std::floor(high)));
+    moveCamera();
 }
 
 void StageWindow::moveCamera() { view_->setCamera(cameraX_->value(), cameraY_->value()); }
