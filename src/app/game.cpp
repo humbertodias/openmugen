@@ -92,8 +92,10 @@ void Game::fightNow(const std::string& first, const std::string& second, const s
             pick_[i] = static_cast<int>(roster_.size()) - 1;
             continue;
         }
-        for (size_t r = 0; r < roster_.size(); ++r)
-            if (roster_[r].name == names[i]) pick_[i] = static_cast<int>(r);
+        // The first with that name, as --check: one given by its path above is added at the end with its file's name,
+        // and must not stand in for the roster's own.
+        auto named = std::find_if(roster_.begin(), roster_.end(), [&](const Entry& e) { return e.name == names[i]; });
+        if (named != roster_.end()) pick_[i] = static_cast<int>(named - roster_.begin());
     }
     for (size_t i = 0; i < stages_.size(); ++i)
         if (stages_[i].stem() == stage || stages_[i] == stage) stageIndex_ = static_cast<int>(i) + 1;
