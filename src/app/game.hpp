@@ -147,6 +147,8 @@ private:
     std::shared_ptr<std::ofstream> inspectLog_;  // settings.inspect, opened with the first fight
     std::unique_ptr<Rounds> rounds_;
     void stepMods();
+    // A mod's cinematic{}, if one asked: played with the fight paused, then the fight goes on where it was.
+    void playCinematic();
     void loadScripts();
     void runScripts(Video& video);
     std::vector<Layer> dressed(const std::vector<Layer>& layers) const;

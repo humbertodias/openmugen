@@ -56,10 +56,12 @@ function on_draw()
 end
 ```
 
-In any event, a mod plays sounds and changes the music:
+In any event, a mod plays sounds, changes the music and plays cinematics:
 
 - `sound{ group, number, volume, pan, channel, file }`: a sound of `sounds.snd` in the mod's folder, or of the lifebars' SND with `file = "fight"`. `volume` is 0 to 2 (1 as recorded), `pan` -1 left to 1 right, and a sound on a `channel` (0 to 64) stops the mod's last one there. At most 32 in a frame, all mods together.
 - `music{ file, loop, volume }`: plays a file of the mod's folder (`music/theme.ogg`; WAV, MP3 or Ogg Vorbis) instead of the stage's music, until `music{}` gives that back or the fight ends. `loop` is true unless given. A file outside the mod's folder, above it with `..` or by an absolute path, is an error.
+
+- `cinematic{ file }`: plays a storyboard of the mod's folder (a MUGEN storyboard DEF, as a character's intro) with the fight paused; the fight goes on where it was once it is over or skipped. It starts after the event, the last one asked if several; not from `on_draw`. A file outside the mod's folder is an error.
 
 ```lua
 function on_round_end(winner)
