@@ -8,6 +8,7 @@
 #include <QLabel>
 #include <QLineEdit>
 #include <QPushButton>
+#include <QRegularExpression>
 #include <QSignalBlocker>
 #include <QTableWidget>
 #include <QUndoStack>
@@ -23,6 +24,72 @@
 
 namespace om::editor {
 
+std::vector<uint16_t> parseTicks(const QString& text, QString* error) {
+    static const std::vector<std::pair<QString, uint16_t>> names{{"U", KeyUp},
+                                                                 {"D", KeyDown},
+                                                                 {"F", KeyRight},
+                                                                 {"B", KeyLeft},
+                                                                 {"UF", KeyUp | KeyRight},
+                                                                 {"UB", KeyUp | KeyLeft},
+                                                                 {"DF", KeyDown | KeyRight},
+                                                                 {"DB", KeyDown | KeyLeft},
+                                                                 {"a", KeyA},
+                                                                 {"b", KeyB},
+                                                                 {"c", KeyC},
+                                                                 {"x", KeyX},
+                                                                 {"y", KeyY},
+                                                                 {"z", KeyZ},
+                                                                 {"s", KeyStart}};
+    std::vector<uint16_t> ticks;
+    for (const QString& group : text.split(QRegularExpression("[,\\s]+"), Qt::SkipEmptyParts)) {
+        QString keys = group;
+        int times = 1;
+        if (int star = static_cast<int>(group.indexOf('*')); star >= 0) {
+            bool number = false;
+            times = group.mid(star + 1).toInt(&number);
+            if (!number || times < 1 || times > 600) {
+                if (error) *error = QObject::tr("\"%1\": hold a group 1 to 600 ticks, as F*5").arg(group);
+                return {};
+            }
+            keys = group.left(star);
+        }
+        uint16_t held = 0;
+        if (keys != ".")
+            for (const QString& key : keys.split('+')) {
+                auto found = std::find_if(names.begin(), names.end(), [&](const auto& n) { return n.first == key; });
+                if (found == names.end()) {
+                    if (error) *error = QObject::tr("\"%1\": no such key").arg(key);
+                    return {};
+                }
+                held |= found->second;
+            }
+        ticks.insert(ticks.end(), static_cast<size_t>(times), held);
+    }
+    if (error) error->clear();
+    return ticks;
+}
+
+std::vector<int> activeTicks(const Command& command, const std::vector<uint16_t>& ticks) {
+    InputHistory input;
+    std::vector<int> out;
+    for (size_t i = 0; i < ticks.size(); ++i) {
+        input.push(ticks[i], 1);
+        if (input.matches(command)) out.push_back(static_cast<int>(i) + 1);
+    }
+    return out;
+}
+
+QString tickList(const std::vector<int>& ticks) {
+    QStringList parts;
+    for (size_t i = 0; i < ticks.size();) {
+        size_t end = i;
+        while (end + 1 < ticks.size() && ticks[end + 1] == ticks[end] + 1) ++end;
+        parts << (end == i ? QString::number(ticks[i]) : QString("%1-%2").arg(ticks[i]).arg(ticks[end]));
+        i = end + 1;
+    }
+    return parts.join(", ");
+}
+
 CommandsPage::CommandsPage(TextFiles* files, QUndoStack* undo, QWidget* parent)
     : QWidget(parent), files_(files), undo_(undo) {
     connect(files_, &TextFiles::changed, this, &CommandsPage::changed);
@@ -34,9 +101,16 @@ CommandsPage::CommandsPage(TextFiles* files, QUndoStack* undo, QWidget* parent)
     defaultBuffer_->setObjectName("defaultBuffer");
     connect(defaultBuffer_, &QLineEdit::editingFinished, this,
             [this] { editDefault("command.buffer.time", defaultBuffer_); });
-    table_ = new QTableWidget(0, 5);
+    table_ = new QTableWidget(0, 6);
     table_->setObjectName("commands");
-    table_->setHorizontalHeaderLabels({tr("Name"), tr("Keys"), tr("Time"), tr("Buffer time"), tr("Read as")});
+    table_->setHorizontalHeaderLabels(
+        {tr("Name"), tr("Keys"), tr("Time"), tr("Buffer time"), tr("Read as"), tr("Active on ticks")});
+    tryKeys_ = new QLineEdit;
+    tryKeys_->setObjectName("tryKeys");
+    tryKeys_->setPlaceholderText(tr("Keys held each tick, facing right: D, DF, F, x  (. for none, F*5 for 5 ticks)"));
+    connect(tryKeys_, &QLineEdit::textChanged, this, &CommandsPage::tryCommands);
+    tryNote_ = new QLabel;
+    tryNote_->setObjectName("tryNote");
     table_->horizontalHeader()->setSectionResizeMode(Keys, QHeaderView::Stretch);
     connect(table_, &QTableWidget::cellChanged, this, &CommandsPage::editCell);
 
@@ -60,6 +134,10 @@ CommandsPage::CommandsPage(TextFiles* files, QUndoStack* undo, QWidget* parent)
                       "give the command its own, clear it to go back.")));
     layout->addWidget(table_, 1);
     layout->addLayout(buttons);
+    auto* trying = new QFormLayout;
+    trying->addRow(tr("Try"), tryKeys_);
+    trying->addRow(QString(), tryNote_);
+    layout->addLayout(trying);
 }
 
 void CommandsPage::open(int file) {
@@ -124,6 +202,29 @@ void CommandsPage::fill() {
     table_->resizeColumnToContents(Name);
     table_->resizeColumnToContents(ReadAs);
     filling_ = false;
+    tryCommands();
+}
+
+void CommandsPage::tryCommands() {
+    QString error;
+    std::vector<uint16_t> ticks = parseTicks(tryKeys_->text(), &error);
+    tryNote_->setText(!error.isEmpty() ? error
+                      : ticks.empty()  ? tr("Type keys to see on which ticks each command would be active.")
+                                       : tr("%n tick(s). The game tries every command each tick, whatever their order.",
+                                            nullptr, static_cast<int>(ticks.size())));
+    auto commands = doc_.commands();
+    QSignalBlocker block(table_);
+    for (int row = 0; row < table_->rowCount() && row < static_cast<int>(commands.size()); ++row) {
+        const auto& c = commands[static_cast<size_t>(row)];
+        QString text;
+        if (!ticks.empty()) {
+            std::vector<int> active = activeTicks(parseCommand(c.name, c.command, c.time, c.buffer), ticks);
+            text = active.empty() ? tr("none") : tickList(active);
+        }
+        auto* item = new QTableWidgetItem(text);
+        item->setFlags(item->flags() & ~Qt::ItemIsEditable);
+        table_->setItem(row, Active, item);
+    }
 }
 
 void CommandsPage::edit(const QString& label, int row, const std::function<int(CommandsDocument&)>& change) {
@@ -154,7 +255,7 @@ void CommandsPage::edit(const QString& label, int row, const std::function<int(C
 }
 
 void CommandsPage::editCell(int row, int column) {
-    if (filling_ || column == ReadAs) return;
+    if (filling_ || column == ReadAs || column == Active) return;
     auto commands = doc_.commands();
     if (row >= static_cast<int>(commands.size())) return;
     size_t header = commands[row].line;

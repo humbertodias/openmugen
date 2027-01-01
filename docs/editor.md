@@ -126,7 +126,7 @@ What the game would find wrong, as `openmugen --check` reports it, shows in red 
 
 ## The Commands tab
 
-The CMD's `[Command]` sections, in the file's order, as the game reads them: the name without its quotes, the keys, and the time and buffer time, the command's own or, in grey, those of the `[Defaults]` before it (15 and 1 without one). The last column says how many steps the game reads, or that the command never fires, for a key it doesn't know.
+The CMD's `[Command]` sections, in the file's order, as the game reads them: the name without its quotes, the keys, and the time and buffer time, the command's own or, in grey, those of the `[Defaults]` before it (15 and 1 without one). **Read as** says how many steps the game reads, or that the command never fires, for a key it doesn't know.
 
 | Control | What it does |
 |---|---|
@@ -134,6 +134,19 @@ The CMD's `[Command]` sections, in the file's order, as the game reads them: the
 | `[Defaults]` fields | The first `[Defaults]`'s `command.time` and `command.buffer.time` |
 | Add command | `[Command]` with `name = "new"` and `command = a`, after the last one |
 | Remove command | The command chosen, with its lines; comments and blank lines after it stay |
+| Try | Keys held tick by tick; **Active on ticks** then says on which ticks the game would have each command active |
+
+### Trying commands
+
+Type in **Try** what the player holds, one group per tick, split by commas or spaces. A group is the keys held together, joined by `+`: the directions `U`, `D`, `F`, `B`, `UF`, `UB`, `DF` and `DB`, and the buttons `a`, `b`, `c`, `x`, `y`, `z` and `s` (start). `.` is a tick with nothing held, and `*N` holds a group N ticks. The player faces right, so `F` is right.
+
+| Typed | Ticks | What it shows |
+|---|---|---|
+| `D, DF, F, x` | 4 | A quarter circle forward and x: `QCF_x` is active on tick 4 |
+| `F . F` | 3 | A double tap: `FF` on tick 3. `F F` is F held two ticks, one press, and no double tap |
+| `F*3 . DF` | 5 | `/F` (holding forward) on ticks 1-3 |
+
+Each tick goes through the game's own `InputHistory`, the same check `Fighter::readInput` makes every tick, with each command's time and buffer time. The game tries every command each tick, whatever their order in the file, and the states see all those active. Which move wins is the order of the `[Statedef -1]` controllers that check them, which the States tab can move.
 
 A CMD also holds states (`[Statedef -1]`): the States tab shows the same file, and both tabs edit one copy of its text, so neither saves over the other's edits.
 
@@ -232,7 +245,8 @@ To try the stage, play it in the game:
 
 - Checking a controller's parameters, such as a required one missing: the States tab shows unknown controllers and triggers, and expressions the game can't read, not those.
 - What each constant means, and the built-in values of the keys no file sets other than those listed.
-- Trying a command on the keyboard, or moving commands: the game tries them in the file's order.
+- Trying a command by pressing keys, live: **Try** takes them typed, tick by tick.
+- Moving commands. The game tries all of them each tick, so their order changes nothing it does.
 - The character's other files: SFF and SND, and DEF sections other than `[Info]` and `[Files]` (`[Arcade]`, say).
 - In the browser: sprites or sounds from outside the uploaded folder.
 
