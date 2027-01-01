@@ -94,8 +94,15 @@ jobs:
           name: openmugen-windows-x86_64
           path: build/package/openmugen-*.zip
 
+  editor:
+    # The character editor's packages, apart from the game's.
+    uses: ./.github/workflows/editor-package.yml
+    with:
+      ref: ${{ inputs.tag || github.ref_name }}
+      version: ${{ inputs.tag || github.ref_name }}
+
   release:
-    needs: [ unix, windows ]
+    needs: [ unix, windows, editor ]
     # Publishes whatever was built, even if one platform failed.
     if: ${{ !cancelled() }}
     runs-on: ubuntu-latest

@@ -30,7 +30,9 @@ std::filesystem::path editorProgram() {
 #endif
     const char* base = SDL_GetBasePath();
     const std::filesystem::path folder = base ? base : "";
-    for (const std::filesystem::path& found : {folder / name, folder / "editor" / name})
+    // Next to the game, or in editor/ as the editor's package unpacks (on macOS an app bundle).
+    for (const std::filesystem::path& found :
+         {folder / name, folder / "editor" / name, folder / "editor" / (name + ".app") / "Contents" / "MacOS" / name})
         if (std::filesystem::exists(found)) return found;
     return {};
 }

@@ -1,0 +1,131 @@
+# SPDX-License-Identifier: MIT
+
+# The character editor's packages, apart from the game's: the editor with the Qt it uses and Kung Fu Man, checked
+# by tools/package_editor.cmake. The release workflow calls it for each tag; pull requests that touch the editor or
+# its packaging run it too.
+
+name: editor-package
+
+on:
+  workflow_call:
+    inputs:
+      ref:
+        description: The commit or tag to build
+        type: string
+        required: true
+      version:
+        description: Version in the packages' names, such as v1.2.0
+        type: string
+        required: true
+  pull_request:
+    paths:
+      - 'editor/**'
+      - 'tools/package_editor.cmake'
+      - '.github/workflows/editor-package.yml'
+  workflow_dispatch:
+
+env:
+  # Qt's own builds, from aqtinstall, as the editor in the browser uses (web.yml). Windows uses MSYS2's Qt, built
+  # with the same compiler as the rest.
+  QT_VERSION: 6.12.1
+  VERSION: ${{ inputs.version || 'ci' }}
+
+jobs:
+  unix:
+    name: editor-${{ matrix.name }}
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: linux-x86_64, runner: ubuntu-24.04, host: linux, arch: linux_gcc_64, dir: gcc_64,
+              archives: qtbase icu }
+          - { name: linux-arm64, runner: ubuntu-24.04-arm, host: linux_arm64, arch: linux_gcc_arm64,
+              dir: gcc_arm64, archives: qtbase icu }
+          - { name: macos-arm64, runner: macos-latest, host: mac, arch: clang_64, dir: macos, archives: qtbase }
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.ref }}
+
+      - name: Install dependencies (Linux)
+        # The game's, as CMake configures SDL even when only the editor is built, and the fontconfig and FreeType
+        # that Qt's own Linux builds link to.
+        if: runner.os == 'Linux'
+        run: |
+          tools/linux_deps.sh
+          sudo apt-get install -y --no-install-recommends libfontconfig1 libfreetype6
+
+      - name: Install Qt
+        run: |
+          python3 -m venv "$RUNNER_TEMP/aqt"
+          "$RUNNER_TEMP/aqt/bin/python" -m pip install aqtinstall==3.3.0
+          "$RUNNER_TEMP/aqt/bin/python" -m aqt install-qt ${{ matrix.host }} desktop $QT_VERSION ${{ matrix.arch }} \
+            -O "$RUNNER_TEMP/qt" --archives ${{ matrix.archives }}
+
+      - name: Build and test
+        run: |
+          cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DOM_PORTABLE=ON -DOM_EDITOR=ON \
+            -DOM_PACKAGE_VERSION=$VERSION -DCMAKE_PREFIX_PATH="$RUNNER_TEMP/qt/$QT_VERSION/${{ matrix.dir }}"
+          cmake --build build -j --target openmugen-editor om_editor_tests
+          ctest --test-dir build -R '^editor$' --output-on-failure
+
+      - name: Package
+        timeout-minutes: 10
+        run: cmake -DBUILD=build -P tools/package_editor.cmake
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: openmugen-editor-${{ matrix.name }}
+          path: build/package/openmugen-editor-*.tar.gz
+
+      - uses: actions/upload-artifact@v7
+        # The packaged editor's window, drawn when the package was checked.
+        with:
+          name: editor-package-${{ matrix.name }}-screenshot
+          path: build/package/openmugen-editor-*.png
+          retention-days: 7
+
+  windows:
+    name: editor-windows-x86_64
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: msys2 {0}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.ref }}
+
+      - name: Install MSYS2
+        uses: msys2/setup-msys2@v2
+        with:
+          msystem: UCRT64
+          update: true
+          install: >-
+            mingw-w64-ucrt-x86_64-gcc
+            mingw-w64-ucrt-x86_64-cmake
+            mingw-w64-ucrt-x86_64-ninja
+            mingw-w64-ucrt-x86_64-qt6-base
+
+      - name: Build and test
+        run: |
+          cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DOM_PORTABLE=ON -DOM_EDITOR=ON \
+            -DOM_PACKAGE_VERSION=$VERSION
+          cmake --build build -j --target openmugen-editor om_editor_tests
+          ctest --test-dir build -R '^editor$' --output-on-failure
+
+      - name: Package
+        timeout-minutes: 10
+        run: cmake -DBUILD=build -P tools/package_editor.cmake
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: openmugen-editor-windows-x86_64
+          path: build/package/openmugen-editor-*.zip
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: editor-package-windows-x86_64-screenshot
+          path: build/package/openmugen-editor-*.png
+          retention-days: 7

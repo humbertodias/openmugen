@@ -15,7 +15,7 @@ Engine recomp written from scratch in **C++20**, that reads M.U.G.E.N file forma
 ## 🎮 Play
 
 - **In the browser:** https://humbertodias.github.io/openmugen/game/, and the character editor at https://humbertodias.github.io/openmugen/editor/
-- **On your computer:** download a package from [Releases](https://github.com/humbertodias/openmugen/releases), or build it:
+- **On your computer:** download a package from [Releases](https://github.com/humbertodias/openmugen/releases) (the editor has packages of its own, `openmugen-editor-…`), or build it:
 
 ```bash
 cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
