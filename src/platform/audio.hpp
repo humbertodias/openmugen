@@ -7,6 +7,7 @@
 #include <atomic>
 #include <map>
 #include <memory>
+#include <mugen/formats/music_cue.hpp>
 #include <vector>
 
 #include <mugen/game/fighter.hpp>
@@ -16,7 +17,10 @@ namespace om {
 
 class Audio {
 public:
-    Audio();
+    explicit Audio(bool openDevice = true);
+    // With no device, the frontend pulls interleaved samples on the game thread.
+    void mix(int16_t* out, size_t count);
+    void updateMusic(const MusicCue& wanted);
     ~Audio();
     Audio(const Audio&) = delete;
     Audio& operator=(const Audio&) = delete;
@@ -41,7 +45,7 @@ private:
 
     // SDL asks for more audio on its own thread, with the stream locked; mix fills out with count samples.
     static void SDLCALL request(void* user, SDL_AudioStream* stream, int additional, int total);
-    void mix(int16_t* out, size_t count);
+    MusicCue cue_;
     const std::vector<int16_t>* decode(const Sound& sound);
 
     SDL_AudioStream* stream_ = nullptr;  // 16-bit stereo at 44100 Hz, on the default output

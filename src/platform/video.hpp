@@ -56,6 +56,10 @@ public:
     std::vector<const PalFx*> effects;  // applied, in order, to every sprite drawn while set
 
     Video(bool headless, bool fullscreen);
+    Video();  // memory only, for a frontend that presents the pixels itself
+    const uint32_t* pixels() const { return pixels_.data(); }
+    int pixelWidth() const { return width * detail_; }
+    int pixelHeight() const { return height * detail_; }
     ~Video();
     Video(const Video&) = delete;
     Video& operator=(const Video&) = delete;

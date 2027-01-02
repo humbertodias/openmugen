@@ -32,6 +32,8 @@ const std::map<char, const char*> glyphs = {
 
 }
 
+Video::Video() : width(0), height(0) { resize(320, 240); }
+
 Video::Video(bool headless, bool fullscreen) {
     // A fullscreen window without a display mode set covers the desktop, at its resolution.
     SDL_WindowFlags windowFlags = headless ? SDL_WINDOW_HIDDEN : SDL_WINDOW_RESIZABLE;
@@ -59,13 +61,14 @@ void Video::resize(int w, int h, int detail) {
     detail_ = detail;
     width = w;
     height = h;
+    pixels_.assign(static_cast<size_t>(width * detail_) * height * detail_, 0xFF000000u);
+    clip(nullptr);
+    if (!renderer_) return;
     SDL_DestroyTexture(screen_);
     screen_ = SDL_CreateTexture(renderer_, SDL_PIXELFORMAT_ARGB8888, SDL_TEXTUREACCESS_STREAMING, width * detail_,
                                 height * detail_);
     if (!screen_) throw std::runtime_error(SDL_GetError());
     SDL_SetTextureScaleMode(screen_, SDL_SCALEMODE_NEAREST);  // SDL3 scales textures smoothly unless told
-    pixels_.assign(static_cast<size_t>(width * detail_) * height * detail_, 0xFF000000u);
-    clip(nullptr);
     if (!(SDL_GetWindowFlags(window_) & SDL_WINDOW_FULLSCREEN) && width > 640)
         SDL_SetWindowSize(window_, width, height);
 }

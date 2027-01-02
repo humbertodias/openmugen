@@ -25,7 +25,7 @@ jobs:
       - name: Build
         # Portable, as the packages are: SDL built into the game.
         run: |
-          cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DCMAKE_COMPILE_WARNING_AS_ERROR=ON -DOM_PORTABLE=ON -DOM_LUA=ON \
+          cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DCMAKE_COMPILE_WARNING_AS_ERROR=ON -DOM_PORTABLE=ON -DOM_LIBRETRO=ON -DOM_LUA=ON \
             -DOM_PACKAGE_VERSION=ci
           cmake --build build -j
 
@@ -44,6 +44,16 @@ jobs:
         with:
           name: openmugen-linux-x86_64
           path: build/package/openmugen-ci-linux-*.tar.gz
+          retention-days: 7
+
+      - name: Package libretro core
+        run: cmake --build build --target package_libretro
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: openmugen-linux-x86_64-libretro
+          path: build/libretro/openmugen-ci-linux-x86_64-libretro.tar.gz
+          if-no-files-found: error
           retention-days: 7
 
       - name: Data package
@@ -212,7 +222,7 @@ jobs:
       - name: Build
         # Portable, as the packages are: SDL built into the game.
         run: |
-          cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DCMAKE_COMPILE_WARNING_AS_ERROR=ON -DOM_PORTABLE=ON -DOM_LUA=ON \
+          cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DCMAKE_COMPILE_WARNING_AS_ERROR=ON -DOM_PORTABLE=ON -DOM_LIBRETRO=ON -DOM_LUA=ON \
             -DOM_PACKAGE_VERSION=ci
           cmake --build build -j
 
@@ -231,6 +241,16 @@ jobs:
         with:
           name: openmugen-macos-arm64
           path: build/package/openmugen-ci-macos-*.tar.gz
+          retention-days: 7
+
+      - name: Package libretro core
+        run: cmake --build build --target package_libretro
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: openmugen-macos-arm64-libretro
+          path: build/libretro/openmugen-ci-macos-arm64-libretro.tar.gz
+          if-no-files-found: error
           retention-days: 7
 
   editor:
@@ -341,7 +361,7 @@ jobs:
 
       - name: Build
         run: |
-          cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_COMPILE_WARNING_AS_ERROR=ON -DOM_PORTABLE=ON -DOM_LUA=ON \
+          cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_COMPILE_WARNING_AS_ERROR=ON -DOM_PORTABLE=ON -DOM_LIBRETRO=ON -DOM_LUA=ON \
             -DOM_PACKAGE_VERSION=ci
           cmake --build build -j
 
@@ -361,6 +381,16 @@ jobs:
         with:
           name: openmugen-windows-x86_64
           path: build/package/openmugen-ci-windows-x86_64.zip
+          retention-days: 7
+
+      - name: Package libretro core
+        run: cmake --build build --target package_libretro
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: openmugen-windows-x86_64-libretro
+          path: build/libretro/openmugen-ci-windows-x86_64-libretro.zip
+          if-no-files-found: error
           retention-days: 7
 
   windows-gpu:

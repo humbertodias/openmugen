@@ -1,6 +1,7 @@
 # Building and running
 
 - [Desktop](#desktop)
+- [Libretro](#libretro)
 - [Web](#web)
 - [Code documentation](#code-documentation)
 
@@ -153,6 +154,32 @@ The game and the editor show their version: `--version`, a corner of OpenMugen's
 The web page's footer has the version deployed: the tag, or the commit when the workflow is run by hand.
 
 The character editor is built with `-DOM_EDITOR=ON` and needs Qt 6, see [Character editor](editor.md).
+
+## Libretro
+
+From [Releases](https://github.com/humbertodias/openmugen/releases), download the core for your system and the matching `openmugen-data-<tag>.zip`. Extract both archives. The core package includes the library, RetroArch metadata and notices.
+
+| System | Core package |
+|---|---|
+| Linux x86_64 | `openmugen-<tag>-linux-x86_64-libretro.tar.gz` |
+| Linux ARM64 | `openmugen-<tag>-linux-arm64-libretro.tar.gz` |
+| Windows x86_64 | `openmugen-<tag>-windows-x86_64-libretro.zip` |
+| macOS ARM64 | `openmugen-<tag>-macos-arm64-libretro.tar.gz` |
+
+To build from source, use the desktop dependencies. The release builds also set `-DOM_PORTABLE=ON -DOM_LUA=ON` to link SDL3 and Lua into the core. The `package_libretro` target writes the archive under `build-retro/libretro/`.
+
+```sh
+cmake -S . -B build-retro -DOM_LIBRETRO=ON -DCMAKE_BUILD_TYPE=Release
+cmake --build build-retro --target om_libretro_test package_libretro
+ctest --test-dir build-retro -R libretro --output-on-failure
+retroarch -L build-retro/openmugen_libretro.dylib data/system.def
+```
+
+Use `openmugen_libretro.so` on Linux or `openmugen_libretro.dll` on Windows. For menu use, copy the library to RetroArch's cores directory and `openmugen_libretro.info` to its core info directory. A build linked to a shared SDL3 needs that library at runtime.
+
+Open the unpacked **system.def** with its surrounding files intact. With the bundled data, characters and stages come from `data/chars` and `data/stages`. A `data/select.def` selects the M.U.G.E.N installation layout with the game root one level above `data`. Options go to `openmugen.cfg` in the frontend save directory when provided.
+
+Both RetroPads use the D-pad or left stick to move, Y/X/L for punches, B/A/R for kicks, Start to confirm and Select to go back. The core uses software rendering at 60 Hz and stereo audio at 44100 Hz. Keyboard editing, launching the external editor, save states and cheats are unavailable.
 
 ## Web
 

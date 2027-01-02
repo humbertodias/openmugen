@@ -18,6 +18,11 @@ if(OM_FUZZ)
     add_link_options(-fsanitize=address,undefined)
 endif()
 
+option(OM_LIBRETRO "Build the OpenMugen libretro core" OFF)
+if(OM_LIBRETRO)
+    set(CMAKE_POSITION_INDEPENDENT_CODE ON)
+endif()
+
 option(OM_EDITOR "Build openmugen-editor, the character editor (needs Qt 6)" OFF)
 
 # The version the game and the editor show: a release's tag, or what git describes (see tools/version.cmake),
@@ -110,9 +115,7 @@ option(OM_LUA "Characters can have states written in Lua (needs Lua 5.3 or later
 # The engine without SDL, see libmugen/CMakeLists.txt.
 add_subdirectory(libmugen)
 
-add_executable(openmugen
-    ${OM_MAIN}
-    src/platform/app.cpp
+set(OM_GAME_SOURCES
     src/platform/video.cpp
     src/platform/audio.cpp
     src/app/render.cpp
@@ -128,6 +131,16 @@ add_executable(openmugen
     src/app/char_sheet.cpp
     src/app/editor_menu.cpp
     src/app/scripts.cpp)
+add_executable(openmugen ${OM_MAIN} src/platform/app.cpp ${OM_GAME_SOURCES})
+if(OM_LIBRETRO)
+    add_library(openmugen_libretro SHARED src/libretro/core.cpp ${OM_GAME_SOURCES})
+    set_target_properties(openmugen_libretro PROPERTIES PREFIX "" CXX_VISIBILITY_PRESET hidden)
+    target_compile_definitions(openmugen_libretro PRIVATE SDL_MAIN_HANDLED OM_LIBRETRO)
+    target_include_directories(openmugen_libretro PRIVATE src/platform src/app)
+    target_link_libraries(openmugen_libretro PRIVATE mugen::mugen mugen::testing SDL3::SDL3)
+    om_use_version(openmugen_libretro)
+    configure_file(src/libretro/openmugen_libretro.info openmugen_libretro.info COPYONLY)
+endif()
 # Keep our own main: app.cpp includes SDL_main.h for SDL_SetMainReady, which without this would rename main to
 # SDL_main. startApp calls SDL_SetMainReady instead.
 target_compile_definitions(openmugen PRIVATE SDL_MAIN_HANDLED)
@@ -168,11 +181,17 @@ if(EMSCRIPTEN)
 endif()
 
 if(OM_PORTABLE AND MINGW)
-    target_link_options(openmugen PRIVATE -static)  # libstdc++, libgcc and winpthread in the executable
+    set(om_runtime -static)  # libstdc++, libgcc and winpthread
 elseif(OM_PORTABLE AND CMAKE_SYSTEM_NAME STREQUAL "Linux")
     # libstdc++ and libgcc in the executable, so that it needs no newer libstdc++ than the player's. glibc stays
     # shared, as the system's video and sound libraries the game uses through SDL are linked to it.
-    target_link_options(openmugen PRIVATE -static-libstdc++ -static-libgcc)
+    set(om_runtime -static-libstdc++ -static-libgcc)
+endif()
+if(om_runtime)
+    target_link_options(openmugen PRIVATE ${om_runtime})
+    if(OM_LIBRETRO)
+        target_link_options(openmugen_libretro PRIVATE ${om_runtime})
+    endif()
 endif()
 
 # The package: the game and the notices in one folder. cpack (tools/package.cmake) names it
@@ -199,6 +218,30 @@ endif()
 set(CPACK_PACKAGE_NAME openmugen)
 set(CPACK_PACKAGE_FILE_NAME openmugen-${OM_PACKAGE_VERSION}-${om_system}-${om_arch})
 set(CPACK_VERBATIM_VARIABLES ON)
+
+# Keep the core separate from the desktop package used by the installers.
+if(OM_LIBRETRO)
+    set(om_core_dir ${CMAKE_BINARY_DIR}/libretro)
+    file(MAKE_DIRECTORY ${om_core_dir})
+    if(WIN32)
+        set(om_archive zip)
+        set(om_tar cf)
+        set(om_tar_format --format=zip)
+    else()
+        set(om_archive tar.gz)
+        set(om_tar czf)
+    endif()
+    set(om_core_archive ${CPACK_PACKAGE_FILE_NAME}-libretro.${om_archive})
+    add_custom_target(package_libretro
+        COMMAND ${CMAKE_COMMAND} -E copy_if_different $<TARGET_FILE:openmugen_libretro>
+                ${CMAKE_BINARY_DIR}/openmugen_libretro.info ${CMAKE_SOURCE_DIR}/LICENSE ${CMAKE_SOURCE_DIR}/CREDITS.md .
+        COMMAND ${CMAKE_COMMAND} -E tar ${om_tar} ${om_core_archive} ${om_tar_format}
+                $<TARGET_FILE_NAME:openmugen_libretro> openmugen_libretro.info LICENSE CREDITS.md
+        DEPENDS openmugen_libretro
+        WORKING_DIRECTORY ${om_core_dir}
+        VERBATIM)
+endif()
+
 include(CPack)
 
 # Unit tests, one ctest per area (engine_<area>, see tests/harness.hpp). A new OM_TEST area goes in this list:
@@ -236,6 +279,13 @@ if(OM_GPU AND NOT EMSCRIPTEN)
 endif()
 
 enable_testing()
+if(OM_LIBRETRO)
+    add_executable(om_libretro_test tests/libretro.cpp)
+    target_include_directories(om_libretro_test PRIVATE src/libretro)
+    target_compile_definitions(om_libretro_test PRIVATE RETRO_IMPORT_SYMBOLS)
+    target_link_libraries(om_libretro_test PRIVATE openmugen_libretro)
+    add_test(NAME libretro COMMAND om_libretro_test ${CMAKE_CURRENT_SOURCE_DIR}/data/system.def)
+endif()
 
 # The character editor (editor/), on libmugen and Qt 6 Widgets, with its test. Off by default: the game doesn't need
 # Qt. Its web build is configured above.

@@ -21,7 +21,7 @@ constexpr int fullRow = saveRow + 1;
 constexpr int backRow = fullRow + 1;
 constexpr int listed = 11;
 
-#ifndef __EMSCRIPTEN__
+#if !defined(__EMSCRIPTEN__) && !defined(OM_LIBRETRO)
 std::filesystem::path editorProgram() {
 #ifdef _WIN32
     const std::string name = "openmugen-editor.exe";
@@ -39,7 +39,7 @@ std::filesystem::path editorProgram() {
 #endif
 
 bool startEditor([[maybe_unused]] const std::filesystem::path& def) {
-#ifndef __EMSCRIPTEN__
+#if !defined(__EMSCRIPTEN__) && !defined(OM_LIBRETRO)
     const std::filesystem::path program = editorProgram();
     if (program.empty()) return false;
     const std::string path = program.string();

@@ -38,6 +38,8 @@ cmake --build build
 ./build/openmugen
 ```
 
+For RetroArch, download the [libretro package for your system](docs/building.md#libretro) and the data archive, then load `data/system.def`.
+
 No M.U.G.E.N installation or files are needed: the interface, fonts, stage and sounds come with the engine.
 
 Player 1 moves with `W` `A` `S` `D`, punches with `U` `I` `O`, kicks with `J` `K` `L` and confirms with `Enter`. See all the [controls](docs/playing.md).

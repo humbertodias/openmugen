@@ -12,7 +12,13 @@ const SDL_AudioSpec output{SDL_AUDIO_S16, 2, 44100};
 
 }
 
-Audio::Audio() {
+Audio::Audio(bool openDevice) {
+    if (!openDevice) {
+        // Keep the stream lock used by play(), without attaching a playback device.
+        stream_ = SDL_CreateAudioStream(&output, &output);
+        if (!stream_) throw std::runtime_error(SDL_GetError());
+        return;
+    }
     // About 12 ms at a time, the latency SDL2 had with 512 samples.
     SDL_SetHint(SDL_HINT_AUDIO_DEVICE_SAMPLE_FRAMES, "512");
     stream_ = SDL_OpenAudioDeviceStream(SDL_AUDIO_DEVICE_DEFAULT_PLAYBACK, &output, &Audio::request, this);
@@ -119,6 +125,20 @@ void Audio::play(const Sound& sound) {
     if ((!busy || !sound.lowPriority) && voices_.size() < 16)
         voices_.push_back({samples, 0, sound.player, sound.channel, sound.pan, sound.volume});
     SDL_UnlockAudioStream(stream_);
+}
+
+// Starts the music the game wants when it changes. Music that can't be read is reported once and not played.
+void Audio::updateMusic(const MusicCue& wanted) {
+    if (wanted == cue_) return;
+    cue_ = wanted;
+    if (wanted.file.empty()) return playMusic(nullptr, false, 0);
+    try {
+        auto music = std::make_shared<Music>(loadMusic(wanted.file, wanted.loopStart, wanted.loopEnd));
+        playMusic(std::move(music), wanted.loop, wanted.volume);
+    } catch (const std::exception& e) {
+        std::fprintf(stderr, "music: %s: %s\n", wanted.file.string().c_str(), e.what());
+        playMusic(nullptr, false, 0);
+    }
 }
 
 }
