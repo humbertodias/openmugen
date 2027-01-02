@@ -1,6 +1,7 @@
 var classom_1_1Video =
 [
     [ "Video", "classom_1_1Video.html#aba495adea60b0a581984827996147d7b", null ],
+    [ "Video", "classom_1_1Video.html#a927cf50db0bc7d0ea8967e195451b3c5", null ],
     [ "~Video", "classom_1_1Video.html#a293f070279f155111ea5363865dbf062", null ],
     [ "Video", "classom_1_1Video.html#a77bdbea73e6c85fc7a5477739b36b022", null ],
     [ "begin", "classom_1_1Video.html#a7352de58d855361f4c591f9fe12d8bbf", null ],
@@ -17,6 +18,9 @@ var classom_1_1Video =
     [ "operator=", "classom_1_1Video.html#afe384bbd1579bd0c596d412ff2f4482e", null ],
     [ "outline", "classom_1_1Video.html#ac278324498169769093098bdb8241c74", null ],
     [ "parallax", "classom_1_1Video.html#a09daa87011973e7df31578d943096727", null ],
+    [ "pixelHeight", "classom_1_1Video.html#a81e3998b7dbce2258c3666eb1242a490", null ],
+    [ "pixels", "classom_1_1Video.html#a047b14798f8a1390d1ee61c26f7d1d6d", null ],
+    [ "pixelWidth", "classom_1_1Video.html#a45da67cce86426b009ff67e23acd2842", null ],
     [ "plot", "classom_1_1Video.html#a480b5892be1e5c3ce1a870f4cdfe925e", null ],
     [ "present", "classom_1_1Video.html#a9b7cbfb462ee366c7b9a7bbc087f1f46", null ],
     [ "resize", "classom_1_1Video.html#a53ff65da62b8bbffdb2b74f4a7b08a0a", null ],

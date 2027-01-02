@@ -1,6 +1,21 @@
 var searchData=
 [
-  ['stb_5fvorbis_5fno_5fcomments_0',['STB_VORBIS_NO_COMMENTS',['../decoders_8cpp.html#a191fa9184e726098badf12c313193a2f',1,'decoders.cpp']]],
-  ['stb_5fvorbis_5fno_5fpushdata_5fapi_1',['STB_VORBIS_NO_PUSHDATA_API',['../decoders_8cpp.html#a974e5caca1f4f0ff21fa71aada1ab4aa',1,'decoders.cpp']]],
-  ['stb_5fvorbis_5fno_5fstdio_2',['STB_VORBIS_NO_STDIO',['../decoders_8cpp.html#a9d04d2c8dd0abd80fe823d06fbf995c8',1,'decoders.cpp']]]
+  ['retro_5fapi_0',['RETRO_API',['../libretro_8h.html#a0f6308c24f6cddc3f21afb847d4d8628',1,'libretro.h']]],
+  ['retro_5fapi_5fversion_1',['RETRO_API_VERSION',['../libretro_8h.html#a85dd5f643c4e5da61615a630f0d26a7b',1,'libretro.h']]],
+  ['retro_5fcallconv_2',['RETRO_CALLCONV',['../libretro_8h.html#aae893528e162061af21d110d926672dd',1,'libretro.h']]],
+  ['retro_5fhw_5fframe_5fbuffer_5fvalid_3',['RETRO_HW_FRAME_BUFFER_VALID',['../libretro_8h.html#a09250e60ea29e7896ee5f8686a2b1a04',1,'libretro.h']]],
+  ['retro_5fnetpacket_5fbroadcast_4',['RETRO_NETPACKET_BROADCAST',['../libretro_8h.html#a8bd4cc5140a94ae7670f857eac354132',1,'libretro.h']]],
+  ['retro_5fnetpacket_5fflush_5fhint_5',['RETRO_NETPACKET_FLUSH_HINT',['../libretro_8h.html#abce29d9e2576d7cc6fb13f35df4abf44',1,'libretro.h']]],
+  ['retro_5fnetpacket_5freliable_6',['RETRO_NETPACKET_RELIABLE',['../libretro_8h.html#af46f534e81eba99d82fde3ee7308fffa',1,'libretro.h']]],
+  ['retro_5fnetpacket_5funreliable_7',['RETRO_NETPACKET_UNRELIABLE',['../libretro_8h.html#ad2a8f138be625e8d4c4ee8e043abf363',1,'libretro.h']]],
+  ['retro_5fnetpacket_5funsequenced_8',['RETRO_NETPACKET_UNSEQUENCED',['../libretro_8h.html#ab412c98cc35e14b6ed44d0da77a5bb3b',1,'libretro.h']]],
+  ['retro_5fregion_5fntsc_9',['RETRO_REGION_NTSC',['../libretro_8h.html#a2f524c9d67e8e01f98a98773c0033488',1,'libretro.h']]],
+  ['retro_5fregion_5fpal_10',['RETRO_REGION_PAL',['../libretro_8h.html#acce41ec07a087ed1c5511cd595bf7cc7',1,'libretro.h']]],
+  ['retro_5fthrottle_5ffast_5fforward_11',['RETRO_THROTTLE_FAST_FORWARD',['../libretro_8h.html#ab0596056a183e7f8024a21e1f41ad2ff',1,'libretro.h']]],
+  ['retro_5fthrottle_5fframe_5fstepping_12',['RETRO_THROTTLE_FRAME_STEPPING',['../libretro_8h.html#a6d72ecfda4bcf81f1494868476bb45da',1,'libretro.h']]],
+  ['retro_5fthrottle_5fnone_13',['RETRO_THROTTLE_NONE',['../libretro_8h.html#a2d1e607962a2862e1836183391be6996',1,'libretro.h']]],
+  ['retro_5fthrottle_5frewinding_14',['RETRO_THROTTLE_REWINDING',['../libretro_8h.html#a334447c2401e371a231630f9b4102f55',1,'libretro.h']]],
+  ['retro_5fthrottle_5fslow_5fmotion_15',['RETRO_THROTTLE_SLOW_MOTION',['../libretro_8h.html#a518677879b4083a93959a4480ad39759',1,'libretro.h']]],
+  ['retro_5fthrottle_5funblocked_16',['RETRO_THROTTLE_UNBLOCKED',['../libretro_8h.html#a89ebf024f7f83658a250a61cee1779eb',1,'libretro.h']]],
+  ['retro_5fthrottle_5fvsync_17',['RETRO_THROTTLE_VSYNC',['../libretro_8h.html#a1204fd84d43a8734e8e55063f9fd968a',1,'libretro.h']]]
 ];

@@ -12,7 +12,7 @@ var searchData=
   ['update_9',['update',['../classom_1_1Fighter.html#a7dffdb5f76a3bef773575e5505877364',1,'om::Fighter']]],
   ['updatebuttons_10',['updateButtons',['../classom_1_1editor_1_1SoundsPage.html#a1b9ba6872656615eb8beca4f87acda65',1,'om::editor::SoundsPage']]],
   ['updateexplods_11',['updateExplods',['../classom_1_1Fighter.html#a43bf21cd764089425dcdd6ffc88be998',1,'om::Fighter']]],
-  ['updatemusic_12',['updateMusic',['../classom_1_1App.html#a28337009bf1127bb0895279e5e41e5d8',1,'om::App']]],
+  ['updatemusic_12',['updateMusic',['../classom_1_1Audio.html#a4f9a22d738d2623a815af119d9164572',1,'om::Audio']]],
   ['updatepreview_13',['updatePreview',['../classom_1_1editor_1_1MainWindow.html#ad058c256beb65578863211261d046651',1,'om::editor::MainWindow']]],
   ['updateprojectiles_14',['updateProjectiles',['../classom_1_1Fighter.html#a1f214243bfa8d775232e38dafa22d60a',1,'om::Fighter']]],
   ['updatetitle_15',['updateTitle',['../classom_1_1editor_1_1MainWindow.html#a8e604682123652edf9c980208c9cfc58',1,'om::editor::MainWindow::updateTitle()'],['../classom_1_1editor_1_1StageWindow.html#ab71748f7b1282373e4eafa06b71f7ce7',1,'om::editor::StageWindow::updateTitle()']]],

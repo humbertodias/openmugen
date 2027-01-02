@@ -1,0 +1,5 @@
+<map id="retro_subsystem_rom_info" name="retro_subsystem_rom_info">
+<area shape="rect" id="Node000001" title=" " alt="" coords="20,106,215,134"/>
+<area shape="rect" id="Node000002" href="$structretro__subsystem__memory__info.html" title=" " alt="" coords="5,5,230,33"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="120,47,120,106,115,104,115,50"/>
+</map>

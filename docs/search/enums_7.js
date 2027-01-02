@@ -1,5 +1,19 @@
 var searchData=
 [
-  ['screen_0',['Screen',['../classom_1_1Game.html#a9236bb0d5287bdd4b9a70e7df2b09989',1,'om::Game']]],
-  ['severity_1',['Severity',['../structom_1_1Diagnostic.html#a04e3eceffec4a2e252dd7b2cb037f919',1,'om::Diagnostic']]]
+  ['retro_5fav_5fenable_5fflags_0',['retro_av_enable_flags',['../group__GET__AUDIO__VIDEO__ENABLE.html#ga8aa2cff9d08a33f525192dfc5b89ec9d',1,'libretro.h']]],
+  ['retro_5fcamera_5fbuffer_1',['retro_camera_buffer',['../group__GET__CAMERA__INTERFACE.html#gafded0373ebb7f52425f98a0afad80ce0',1,'libretro.h']]],
+  ['retro_5fhw_5fcontext_5ftype_2',['retro_hw_context_type',['../libretro_8h.html#a546865f620b84626343aa7fd34100239',1,'libretro.h']]],
+  ['retro_5fhw_5frender_5fcontext_5fnegotiation_5finterface_5ftype_3',['retro_hw_render_context_negotiation_interface_type',['../group__SET__HW__RENDER__CONTEXT__NEGOTIATION__INTERFACE.html#ga0f485714a3e4d19f52eb725f161ea1dc',1,'libretro.h']]],
+  ['retro_5fhw_5frender_5finterface_5ftype_4',['retro_hw_render_interface_type',['../group__GET__HW__RENDER__INTERFACE.html#ga6123ab83c16fb60bc36fa06c34e3e1d1',1,'libretro.h']]],
+  ['retro_5fkey_5',['retro_key',['../libretro_8h.html#acf2e754d7383b5b353976a9358dc331a',1,'libretro.h']]],
+  ['retro_5flanguage_6',['retro_language',['../libretro_8h.html#aba516dfbd3af2d63f3e0d1b54d27f504',1,'libretro.h']]],
+  ['retro_5flog_5flevel_7',['retro_log_level',['../group__GET__LOG__INTERFACE.html#gadded254d58e38edfcb30807e7dea0a34',1,'libretro.h']]],
+  ['retro_5fmessage_5ftarget_8',['retro_message_target',['../group__SET__MESSAGE.html#ga1cf5040b6301fe66ec53dee36b454e84',1,'libretro.h']]],
+  ['retro_5fmessage_5ftype_9',['retro_message_type',['../group__SET__MESSAGE.html#ga8ad61e5742f0e923090d2441872a1564',1,'libretro.h']]],
+  ['retro_5fmod_10',['retro_mod',['../libretro_8h.html#a3580bd3c6e95db4313b5c71486207c8b',1,'libretro.h']]],
+  ['retro_5fpixel_5fformat_11',['retro_pixel_format',['../libretro_8h.html#abfa73404a4e45df113cd0ea8ff555d02',1,'libretro.h']]],
+  ['retro_5fpower_5fstate_12',['retro_power_state',['../group__GET__DEVICE__POWER.html#gaf93853bdd27bf9543c0d55aebe6f9b9a',1,'libretro.h']]],
+  ['retro_5frumble_5feffect_13',['retro_rumble_effect',['../group__GET__RUMBLE__INTERFACE.html#ga1ae19bdafee788da14866ede5df62e2a',1,'libretro.h']]],
+  ['retro_5fsavestate_5fcontext_14',['retro_savestate_context',['../group__GET__SAVESTATE__CONTEXT.html#ga6079ea63922a07d9d2bac17196160da6',1,'libretro.h']]],
+  ['retro_5fsensor_5faction_15',['retro_sensor_action',['../group__RETRO__SENSOR.html#gabaefa93490f37271576cdb2dcd5150fa',1,'libretro.h']]]
 ];

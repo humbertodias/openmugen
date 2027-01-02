@@ -7,8 +7,9 @@ var searchData=
   ['unsaved_4',['unsaved',['../namespaceanonymous__namespace_02web__files_8cpp_03.html#a3c806b4d17d33210b59564e7aac15940',1,'anonymous_namespace{web_files.cpp}']]],
   ['unsupported_5',['unsupported',['../classom_1_1Fighter.html#a795ff94e1f08193114ab8d954a4743e9',1,'om::Fighter']]],
   ['up_6',['up',['../structom_1_1CaseRun_1_1Entry.html#a1bd1ec5afcbf02a3f6ade36b9e9bd87a',1,'om::CaseRun::Entry']]],
-  ['usage_5f_7',['usage_',['../classom_1_1editor_1_1SpritesPage.html#adf2121a20360f567babac8b9b438085f',1,'om::editor::SpritesPage']]],
-  ['use_8',['use',['../structom_1_1ConstantUse.html#a14b71ac58d0962702418dd5fe5bc338a',1,'om::ConstantUse']]],
-  ['uselua_9',['useLua',['../structom_1_1Character.html#abe270dac997de9e38255ebe82dcb0088',1,'om::Character']]],
-  ['uses_10',['uses',['../structom_1_1AirDocument_1_1Scan.html#a2585ba0c3985b67f0f8e3e684b1f2376',1,'om::AirDocument::Scan']]]
+  ['us_7',['us',['../structretro__core__options__intl.html#aa916ec9201167d09715e2adf0a54c45e',1,'retro_core_options_intl::us'],['../structretro__core__options__v2__intl.html#af30330dbd1964a98a0cc978b4a2bc2df',1,'retro_core_options_v2_intl::us']]],
+  ['usage_5f_8',['usage_',['../classom_1_1editor_1_1SpritesPage.html#adf2121a20360f567babac8b9b438085f',1,'om::editor::SpritesPage']]],
+  ['use_9',['use',['../structom_1_1ConstantUse.html#a14b71ac58d0962702418dd5fe5bc338a',1,'om::ConstantUse']]],
+  ['uselua_10',['useLua',['../structom_1_1Character.html#abe270dac997de9e38255ebe82dcb0088',1,'om::Character']]],
+  ['uses_11',['uses',['../structom_1_1AirDocument_1_1Scan.html#a2585ba0c3985b67f0f8e3e684b1f2376',1,'om::AirDocument::Scan']]]
 ];

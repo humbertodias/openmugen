@@ -27,7 +27,7 @@
  <tr id="projectrow">
   <td id="projectlogo"><img alt="Logo" src="logo.png"/></td>
   <td id="projectalign">
-   <div id="projectname">OpenMugen<span id="projectnumber">&#160;dev</span>
+   <div id="projectname">OpenMugen<span id="projectnumber">&#160;v1.0.6</span>
    </div>
    <div id="projectbrief">A free 2D fighting game engine inspired by M.U.G.E.N</div>
   </td>
@@ -96,6 +96,7 @@ $(function(){initNavTree('md_docs_2building.html','',''); });
 <div class="textblock"><p><a class="anchor" id="building-and-running"></a></p>
 <ul>
 <li><a class="el" href="#desktop">Desktop</a></li>
+<li><a class="el" href="#libretro">Libretro</a></li>
 <li><a class="el" href="#web">Web</a></li>
 <li><a class="el" href="#code-documentation">Code documentation</a></li>
 </ul>
@@ -208,6 +209,29 @@ Version</h2>
 </ul>
 <p>The web page's footer has the version deployed: the tag, or the commit when the workflow is run by hand.</p>
 <p>The character editor is built with <span class="tt">-DOM_EDITOR=ON</span> and needs Qt 6, see <a class="el" href="md_docs_2editor.html">Character editor</a>.</p>
+<h1 class="doxsection"><a class="anchor" id="libretro"></a>
+Libretro</h1>
+<p>From <a href="https://github.com/humbertodias/openmugen/releases">Releases</a>, download the core for your system and the matching <span class="tt">openmugen-data-&lt;tag&gt;.zip</span>. Extract both archives. The core package includes the library, RetroArch metadata and notices.</p>
+<table class="markdownTable">
+<tr class="markdownTableHead">
+<th class="markdownTableHeadNone">System  </th><th class="markdownTableHeadNone">Core package  </th></tr>
+<tr class="markdownTableRowOdd">
+<td class="markdownTableBodyNone">Linux x86_64  </td><td class="markdownTableBodyNone"><span class="tt">openmugen-&lt;tag&gt;-linux-x86_64-libretro.tar.gz</span>  </td></tr>
+<tr class="markdownTableRowEven">
+<td class="markdownTableBodyNone">Linux ARM64  </td><td class="markdownTableBodyNone"><span class="tt">openmugen-&lt;tag&gt;-linux-arm64-libretro.tar.gz</span>  </td></tr>
+<tr class="markdownTableRowOdd">
+<td class="markdownTableBodyNone">Windows x86_64  </td><td class="markdownTableBodyNone"><span class="tt">openmugen-&lt;tag&gt;-windows-x86_64-libretro.zip</span>  </td></tr>
+<tr class="markdownTableRowEven">
+<td class="markdownTableBodyNone">macOS ARM64  </td><td class="markdownTableBodyNone"><span class="tt">openmugen-&lt;tag&gt;-macos-arm64-libretro.tar.gz</span>  </td></tr>
+</table>
+<p>To build from source, use the desktop dependencies. The release builds also set <span class="tt">-DOM_PORTABLE=ON -DOM_LUA=ON</span> to link SDL3 and Lua into the core. The <span class="tt">package_libretro</span> target writes the archive under <span class="tt">build-retro/libretro/</span>.</p>
+<div class="fragment"><div class="line">cmake -S . -B build-retro -DOM_LIBRETRO=ON -DCMAKE_BUILD_TYPE=Release</div>
+<div class="line">cmake --build build-retro --target om_libretro_test package_libretro</div>
+<div class="line">ctest --test-dir build-retro -R libretro --output-on-failure</div>
+<div class="line">retroarch -L build-retro/openmugen_libretro.dylib data/system.def</div>
+</div><!-- fragment --><p>Use <span class="tt">openmugen_libretro.so</span> on Linux or <span class="tt">openmugen_libretro.dll</span> on Windows. For menu use, copy the library to RetroArch's cores directory and <span class="tt">openmugen_libretro.info</span> to its core info directory. A build linked to a shared SDL3 needs that library at runtime.</p>
+<p>Open the unpacked <b>system.def</b> with its surrounding files intact. With the bundled data, characters and stages come from <span class="tt">data/chars</span> and <span class="tt">data/stages</span>. A <span class="tt">data/select.def</span> selects the M.U.G.E.N installation layout with the game root one level above <span class="tt">data</span>. Options go to <span class="tt">openmugen.cfg</span> in the frontend save directory when provided.</p>
+<p>Both RetroPads use the D-pad or left stick to move, Y/X/L for punches, B/A/R for kicks, Start to confirm and Select to go back. The core uses software rendering at 60 Hz and stereo audio at 44100 Hz. Keyboard editing, launching the external editor, save states and cheats are unavailable.</p>
 <h1 class="doxsection"><a class="anchor" id="web"></a>
 Web</h1>
 <p>The engine also runs in the browser through <a href="https://emscripten.org">Emscripten</a>, with its SDL3 port. The <span class="tt">data</span> folder is bundled into <span class="tt">index.data</span>, and touch screens get on-screen controls for player 1.</p>

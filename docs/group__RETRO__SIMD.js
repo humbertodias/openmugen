@@ -1,0 +1,25 @@
+var group__RETRO__SIMD =
+[
+    [ "RETRO_SIMD_AES", "group__RETRO__SIMD.html#gac329ced43d7a4d7cf7230c39af530168", null ],
+    [ "RETRO_SIMD_ASIMD", "group__RETRO__SIMD.html#gaefc16993eb7ad672afd63b098d81da93", null ],
+    [ "RETRO_SIMD_AVX", "group__RETRO__SIMD.html#ga690e81c5857995f2fcbbb56d5103990e", null ],
+    [ "RETRO_SIMD_AVX2", "group__RETRO__SIMD.html#ga80d892ef1478ef10bbb22fcccb0e09f9", null ],
+    [ "RETRO_SIMD_CMOV", "group__RETRO__SIMD.html#gabc4dda86d31c333457c2e81dc00d2894", null ],
+    [ "RETRO_SIMD_MMX", "group__RETRO__SIMD.html#gad254ab23fc6174d18f5fc58836c9ab7b", null ],
+    [ "RETRO_SIMD_MMXEXT", "group__RETRO__SIMD.html#ga6ede081e5a34eae8f9e7147165e3d0da", null ],
+    [ "RETRO_SIMD_MOVBE", "group__RETRO__SIMD.html#gac3d982433536a710820141f16d287690", null ],
+    [ "RETRO_SIMD_NEON", "group__RETRO__SIMD.html#ga2012a8e3a8562b2f6864d154aa1353f0", null ],
+    [ "RETRO_SIMD_POPCNT", "group__RETRO__SIMD.html#ga32cfd5a316ae7bbd00be69bc55d597fb", null ],
+    [ "RETRO_SIMD_PS", "group__RETRO__SIMD.html#gabf83e92642f17a629ab4b4ac99b79c21", null ],
+    [ "RETRO_SIMD_SSE", "group__RETRO__SIMD.html#gada80a48afcf7910a5d80da57405da84d", null ],
+    [ "RETRO_SIMD_SSE2", "group__RETRO__SIMD.html#gacb64852401c3c5d87f2e57435f7a4048", null ],
+    [ "RETRO_SIMD_SSE3", "group__RETRO__SIMD.html#ga580d1656659244131949a4f304fc2a9a", null ],
+    [ "RETRO_SIMD_SSE4", "group__RETRO__SIMD.html#ga1de9a960d39bdfbea45b1099c8b00fbb", null ],
+    [ "RETRO_SIMD_SSE42", "group__RETRO__SIMD.html#gab356e1aa0a41985e280a88e543e09f39", null ],
+    [ "RETRO_SIMD_SSSE3", "group__RETRO__SIMD.html#ga158d9c6f985fad179a582661ba31ff42", null ],
+    [ "RETRO_SIMD_VFPU", "group__RETRO__SIMD.html#ga4b7096c1b3c86a2eea6c42804392625a", null ],
+    [ "RETRO_SIMD_VFPV3", "group__RETRO__SIMD.html#ga3349d8d77b0114b64508ea33c6698ca1", null ],
+    [ "RETRO_SIMD_VFPV4", "group__RETRO__SIMD.html#gab505e298176e24b3c117b631ea59ba68", null ],
+    [ "RETRO_SIMD_VMX", "group__RETRO__SIMD.html#ga947d5a5086758ca0bab7fd37991a01bc", null ],
+    [ "RETRO_SIMD_VMX128", "group__RETRO__SIMD.html#ga20d325159166e12a05e69a2b197f8866", null ]
+];

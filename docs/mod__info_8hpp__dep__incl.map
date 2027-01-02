@@ -1,23 +1,25 @@
 <map id="libmugen/game/include/mugen/game/mod_info.hpp" name="libmugen/game/include/mugen/game/mod_info.hpp">
-<area shape="rect" id="Node000001" title=" " alt="" coords="404,5,609,50"/>
-<area shape="rect" id="Node000002" href="$mod__info_8cpp.html" title=" " alt="" coords="326,98,506,143"/>
-<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="476,59,439,100,436,96,472,63"/>
-<area shape="rect" id="Node000003" href="$game_8hpp.html" title=" " alt="" coords="530,106,667,134"/>
-<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="540,58,588,106,583,106,538,63"/>
+<area shape="rect" id="Node000001" title=" " alt="" coords="486,5,690,50"/>
+<area shape="rect" id="Node000002" href="$mod__info_8cpp.html" title=" " alt="" coords="408,98,587,143"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="558,59,520,100,517,96,554,63"/>
+<area shape="rect" id="Node000003" href="$game_8hpp.html" title=" " alt="" coords="611,106,749,134"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="621,58,669,106,664,106,620,63"/>
 <area shape="rect" id="Node000004" href="$editor__menu_8cpp.html" title=" " alt="" coords="5,191,187,218"/>
-<area shape="poly" id="edge3_Node000003_Node000004" title=" " alt="" coords="535,139,518,145,369,169,188,194,187,189,368,164,517,140,540,137"/>
+<area shape="poly" id="edge3_Node000003_Node000004" title=" " alt="" coords="616,139,599,145,487,164,400,174,199,193,188,194,186,190,198,188,399,168,487,158,598,140,622,138"/>
 <area shape="rect" id="Node000005" href="$game_8cpp.html" title=" " alt="" coords="210,191,347,218"/>
-<area shape="poly" id="edge4_Node000003_Node000005" title=" " alt="" coords="531,139,518,145,332,193,330,187,517,140,536,138"/>
+<area shape="poly" id="edge4_Node000003_Node000005" title=" " alt="" coords="615,139,599,145,348,194,346,189,598,140,620,138"/>
 <area shape="rect" id="Node000006" href="$menu_8cpp.html" title=" " alt="" coords="370,191,507,218"/>
-<area shape="poly" id="edge5_Node000003_Node000006" title=" " alt="" coords="562,141,465,193,463,188,557,143"/>
+<area shape="poly" id="edge5_Node000003_Node000006" title=" " alt="" coords="625,140,478,193,476,188,630,139"/>
 <area shape="rect" id="Node000007" href="$roster_8cpp.html" title=" " alt="" coords="530,191,667,218"/>
-<area shape="poly" id="edge6_Node000003_Node000007" title=" " alt="" coords="600,148,601,192,596,189,597,152"/>
+<area shape="poly" id="edge6_Node000003_Node000007" title=" " alt="" coords="658,144,613,193,610,188,654,147"/>
 <area shape="rect" id="Node000008" href="$scripts_8cpp.html" title=" " alt="" coords="692,191,834,218"/>
-<area shape="poly" id="edge7_Node000003_Node000008" title=" " alt="" coords="639,139,739,190,734,190,638,144"/>
+<area shape="poly" id="edge7_Node000003_Node000008" title=" " alt="" coords="705,143,752,191,747,190,703,148"/>
 <area shape="rect" id="Node000009" href="$test__player_8hpp.html" title=" " alt="" coords="858,191,1030,218"/>
-<area shape="poly" id="edge8_Node000003_Node000009" title=" " alt="" coords="669,136,891,190,886,191,669,141"/>
+<area shape="poly" id="edge8_Node000003_Node000009" title=" " alt="" coords="737,137,904,190,899,190,737,142"/>
 <area shape="rect" id="Node000011" href="$app_8hpp.html" title=" " alt="" coords="990,266,1146,294"/>
-<area shape="poly" id="edge14_Node000003_Node000011" title=" " alt="" coords="683,122,780,128,886,140,981,159,1018,172,1044,189,1058,206,1066,227,1070,267,1066,264,1061,229,1053,209,1041,193,1016,177,980,164,886,145,780,133,683,127"/>
+<area shape="poly" id="edge15_Node000003_Node000011" title=" " alt="" coords="764,125,842,133,924,146,996,164,1024,175,1044,189,1058,207,1066,228,1070,267,1066,264,1061,229,1053,209,1041,193,1022,180,995,169,923,151,842,138,765,130"/>
+<area shape="rect" id="Node000015" href="$core_8cpp.html" title=" " alt="" coords="1105,191,1255,218"/>
+<area shape="poly" id="edge14_Node000003_Node000015" title=" " alt="" coords="764,133,1107,190,1102,191,764,138"/>
 <area shape="rect" id="Node000010" href="$test__player_8cpp.html" title=" " alt="" coords="794,266,966,294"/>
 <area shape="poly" id="edge9_Node000009_Node000010" title=" " alt="" coords="925,229,893,268,890,264,920,232"/>
 <area shape="poly" id="edge10_Node000009_Node000011" title=" " alt="" coords="980,224,1049,266,1043,265,979,229"/>

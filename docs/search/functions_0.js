@@ -43,5 +43,5 @@ var searchData=
   ['asktosave_40',['askToSave',['../namespaceom_1_1editor.html#ad466da1f2ca4f6a81db0f54ba5274537',1,'om::editor::askToSave(QWidget *parent, const QString &amp;question, std::function&lt; void(bool)&gt; then)'],['../namespaceom_1_1editor.html#a9a2549daddbb4cb057a7d267b8d4134f',1,'om::editor::askToSave(QWidget *parent, const QString &amp;question, std::function&lt; void(bool save)&gt; then)']]],
   ['attribute_41',['attribute',['../namespaceom_1_1anonymous__namespace_02model_8cpp_03.html#a2a2412ef4c42bfbb22a17a5017ffbd04',1,'om::anonymous_namespace{model.cpp}']]],
   ['attrmatches_42',['attrMatches',['../namespaceom.html#ad53428d71cecc258e11f66717e96c2a8',1,'om']]],
-  ['audio_43',['Audio',['../classom_1_1Audio.html#ae5ee2b23780704ac2dcc7c3bc8b05362',1,'om::Audio::Audio()'],['../classom_1_1Audio.html#a5484ac7d66662ce30e63e52840a90550',1,'om::Audio::Audio(const Audio &amp;)=delete']]]
+  ['audio_43',['Audio',['../classom_1_1Audio.html#a89c6211514438650ae970946229f394f',1,'om::Audio::Audio(bool openDevice=true)'],['../classom_1_1Audio.html#a5484ac7d66662ce30e63e52840a90550',1,'om::Audio::Audio(const Audio &amp;)=delete']]]
 ];

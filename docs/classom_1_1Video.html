@@ -27,7 +27,7 @@
  <tr id="projectrow">
   <td id="projectlogo"><img alt="Logo" src="logo.png"/></td>
   <td id="projectalign">
-   <div id="projectname">OpenMugen<span id="projectnumber">&#160;dev</span>
+   <div id="projectname">OpenMugen<span id="projectnumber">&#160;v1.0.6</span>
    </div>
    <div id="projectbrief">A free 2D fighting game engine inspired by M.U.G.E.N</div>
   </td>
@@ -104,6 +104,10 @@ Collaboration diagram for om::Video:</div>
 <tr class="heading"><td colspan="2"><h2 id="header-pub-methods" class="groupheader"><a id="pub-methods" name="pub-methods"></a>
 Public Member Functions</h2></td></tr>
 <tr class="memitem:aba495adea60b0a581984827996147d7b" id="r_aba495adea60b0a581984827996147d7b"><td class="memItemLeft" align="right" valign="top">&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#aba495adea60b0a581984827996147d7b">Video</a> (bool headless, bool fullscreen)</td></tr>
+<tr class="memitem:a927cf50db0bc7d0ea8967e195451b3c5" id="r_a927cf50db0bc7d0ea8967e195451b3c5"><td class="memItemLeft" align="right" valign="top">&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a927cf50db0bc7d0ea8967e195451b3c5">Video</a> ()</td></tr>
+<tr class="memitem:a047b14798f8a1390d1ee61c26f7d1d6d" id="r_a047b14798f8a1390d1ee61c26f7d1d6d"><td class="memItemLeft" align="right" valign="top">const uint32_t *&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a047b14798f8a1390d1ee61c26f7d1d6d">pixels</a> () const</td></tr>
+<tr class="memitem:a45da67cce86426b009ff67e23acd2842" id="r_a45da67cce86426b009ff67e23acd2842"><td class="memItemLeft" align="right" valign="top">int&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a45da67cce86426b009ff67e23acd2842">pixelWidth</a> () const</td></tr>
+<tr class="memitem:a81e3998b7dbce2258c3666eb1242a490" id="r_a81e3998b7dbce2258c3666eb1242a490"><td class="memItemLeft" align="right" valign="top">int&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a81e3998b7dbce2258c3666eb1242a490">pixelHeight</a> () const</td></tr>
 <tr class="memitem:a293f070279f155111ea5363865dbf062" id="r_a293f070279f155111ea5363865dbf062"><td class="memItemLeft" align="right" valign="top">&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a293f070279f155111ea5363865dbf062">~Video</a> ()</td></tr>
 <tr class="memitem:a77bdbea73e6c85fc7a5477739b36b022" id="r_a77bdbea73e6c85fc7a5477739b36b022"><td class="memItemLeft" align="right" valign="top">&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a77bdbea73e6c85fc7a5477739b36b022">Video</a> (const Video &amp;)=delete</td></tr>
 <tr class="memitem:afe384bbd1579bd0c596d412ff2f4482e" id="r_afe384bbd1579bd0c596d412ff2f4482e"><td class="memItemLeft" align="right" valign="top"><a class="el" href="#aba495adea60b0a581984827996147d7b">Video</a> &amp;&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#afe384bbd1579bd0c596d412ff2f4482e">operator=</a> (const <a class="el" href="#aba495adea60b0a581984827996147d7b">Video</a> &amp;)=delete</td></tr>
@@ -160,7 +164,7 @@ Private Attributes</h2></td></tr>
 <p class="definition">Definition at line <a class="el" href="video_8hpp_source.html#l00052">52</a> of file <a class="el" href="video_8hpp_source.html">video.hpp</a>.</p>
 </div><a name="doc-constructors" id="doc-constructors"></a><h2 id="header-doc-constructors" class="groupheader">Constructor &amp; Destructor Documentation</h2>
 <a id="aba495adea60b0a581984827996147d7b" name="aba495adea60b0a581984827996147d7b"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#aba495adea60b0a581984827996147d7b">&#9670;&#160;</a></span>Video() <span class="overload">[1/2]</span></h2>
+<h2 class="memtitle"><span class="permalink"><a href="#aba495adea60b0a581984827996147d7b">&#9670;&#160;</a></span>Video() <span class="overload">[1/3]</span></h2>
 
 <div class="memitem">
 <div class="memproto">
@@ -178,11 +182,32 @@ Private Attributes</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="video_8cpp_source.html#l00035">35</a> of file <a class="el" href="video_8cpp_source.html">video.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="video_8cpp_source.html#l00037">37</a> of file <a class="el" href="video_8cpp_source.html">video.cpp</a>.</p>
 
-<p class="reference">References <a class="el" href="video_8hpp_source.html#l00055">height</a>, <a class="el" href="video_8hpp_source.html#l00109">renderer_</a>, <a class="el" href="video_8cpp_source.html#l00057">resize()</a>, <a class="el" href="video_8hpp_source.html#l00054">width</a>, and <a class="el" href="video_8hpp_source.html#l00108">window_</a>.</p>
+<p class="reference">References <a class="el" href="video_8hpp_source.html#l00055">height</a>, <a class="el" href="video_8hpp_source.html#l00113">renderer_</a>, <a class="el" href="video_8cpp_source.html#l00059">resize()</a>, <a class="el" href="video_8hpp_source.html#l00054">width</a>, and <a class="el" href="video_8hpp_source.html#l00112">window_</a>.</p>
 
 <p class="reference">Referenced by <a class="el" href="#afe384bbd1579bd0c596d412ff2f4482e">operator=()</a>, and <a class="el" href="#a77bdbea73e6c85fc7a5477739b36b022">Video()</a>.</p>
+
+</div>
+</div>
+<a id="a927cf50db0bc7d0ea8967e195451b3c5" name="a927cf50db0bc7d0ea8967e195451b3c5"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a927cf50db0bc7d0ea8967e195451b3c5">&#9670;&#160;</a></span>Video() <span class="overload">[2/3]</span></h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">om::Video::Video </td>
+          <td>(</td>
+          <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="video_8cpp_source.html#l00035">35</a> of file <a class="el" href="video_8cpp_source.html">video.cpp</a>.</p>
+
+<p class="reference">References <a class="el" href="video_8hpp_source.html#l00055">height</a>, <a class="el" href="video_8cpp_source.html#l00059">resize()</a>, and <a class="el" href="video_8hpp_source.html#l00054">width</a>.</p>
 
 </div>
 </div>
@@ -201,14 +226,14 @@ Private Attributes</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="video_8cpp_source.html#l00048">48</a> of file <a class="el" href="video_8cpp_source.html">video.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="video_8cpp_source.html#l00050">50</a> of file <a class="el" href="video_8cpp_source.html">video.cpp</a>.</p>
 
-<p class="reference">References <a class="el" href="video_8hpp_source.html#l00109">renderer_</a>, <a class="el" href="video_8hpp_source.html#l00110">screen_</a>, and <a class="el" href="video_8hpp_source.html#l00108">window_</a>.</p>
+<p class="reference">References <a class="el" href="video_8hpp_source.html#l00113">renderer_</a>, <a class="el" href="video_8hpp_source.html#l00114">screen_</a>, and <a class="el" href="video_8hpp_source.html#l00112">window_</a>.</p>
 
 </div>
 </div>
 <a id="a77bdbea73e6c85fc7a5477739b36b022" name="a77bdbea73e6c85fc7a5477739b36b022"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#a77bdbea73e6c85fc7a5477739b36b022">&#9670;&#160;</a></span>Video() <span class="overload">[2/2]</span></h2>
+<h2 class="memtitle"><span class="permalink"><a href="#a77bdbea73e6c85fc7a5477739b36b022">&#9670;&#160;</a></span>Video() <span class="overload">[3/3]</span></h2>
 
 <div class="memitem">
 <div class="memproto">
@@ -230,7 +255,7 @@ Private Attributes</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="reference">References <a class="el" href="video_8cpp_source.html#l00035">Video()</a>.</p>
+<p class="reference">References <a class="el" href="video_8cpp_source.html#l00037">Video()</a>.</p>
 
 </div>
 </div>
@@ -250,9 +275,11 @@ Private Attributes</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="video_8cpp_source.html#l00475">475</a> of file <a class="el" href="video_8cpp_source.html">video.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="video_8cpp_source.html#l00478">478</a> of file <a class="el" href="video_8cpp_source.html">video.cpp</a>.</p>
 
-<p class="reference">References <a class="el" href="video_8cpp_source.html#l00083">clip()</a>, and <a class="el" href="video_8hpp_source.html#l00111">pixels_</a>.</p>
+<p class="reference">References <a class="el" href="video_8cpp_source.html#l00086">clip()</a>, and <a class="el" href="video_8hpp_source.html#l00115">pixels_</a>.</p>
+
+<p class="reference">Referenced by <a class="el" href="core_8cpp_source.html#l00053">anonymous_namespace{core.cpp}::frame()</a>.</p>
 
 </div>
 </div>
@@ -275,9 +302,9 @@ Private Attributes</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="video_8cpp_source.html#l00480">480</a> of file <a class="el" href="video_8cpp_source.html">video.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="video_8cpp_source.html#l00483">483</a> of file <a class="el" href="video_8cpp_source.html">video.cpp</a>.</p>
 
-<p class="reference">References <a class="el" href="video_8cpp_source.html#l00083">clip()</a>, <a class="el" href="video_8hpp_source.html#l00117">detail_</a>, <a class="el" href="video_8hpp_source.html#l00055">height</a>, <a class="el" href="video_8hpp_source.html#l00111">pixels_</a>, <a class="el" href="video_8hpp_source.html#l00112">saved_</a>, <a class="el" href="video_8hpp_source.html#l00114">savedHeight_</a>, <a class="el" href="video_8hpp_source.html#l00113">savedWidth_</a>, <a class="el" href="video_8hpp_source.html#l00116">sceneScreen_</a>, <a class="el" href="video_8hpp_source.html#l00115">sceneZoom_</a>, and <a class="el" href="video_8hpp_source.html#l00054">width</a>.</p>
+<p class="reference">References <a class="el" href="video_8cpp_source.html#l00086">clip()</a>, <a class="el" href="video_8hpp_source.html#l00121">detail_</a>, <a class="el" href="video_8hpp_source.html#l00055">height</a>, <a class="el" href="video_8hpp_source.html#l00115">pixels_</a>, <a class="el" href="video_8hpp_source.html#l00116">saved_</a>, <a class="el" href="video_8hpp_source.html#l00118">savedHeight_</a>, <a class="el" href="video_8hpp_source.html#l00117">savedWidth_</a>, <a class="el" href="video_8hpp_source.html#l00120">sceneScreen_</a>, <a class="el" href="video_8hpp_source.html#l00119">sceneZoom_</a>, and <a class="el" href="video_8hpp_source.html#l00054">width</a>.</p>
 
 <p class="reference">Referenced by <a class="el" href="game_8cpp_source.html#l00532">om::Game::draw()</a>, and <a class="el" href="game_8cpp_source.html#l00262">om::Game::drawMatch()</a>.</p>
 
@@ -298,11 +325,11 @@ Private Attributes</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="video_8cpp_source.html#l00083">83</a> of file <a class="el" href="video_8cpp_source.html">video.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="video_8cpp_source.html#l00086">86</a> of file <a class="el" href="video_8cpp_source.html">video.cpp</a>.</p>
 
-<p class="reference">References <a class="el" href="video_8hpp_source.html#l00119">clip_</a>, <a class="el" href="video_8hpp_source.html#l00117">detail_</a>, <a class="el" href="video_8hpp_source.html#l00055">height</a>, <a class="el" href="video_8hpp_source.html#l00118">shift_</a>, and <a class="el" href="video_8hpp_source.html#l00054">width</a>.</p>
+<p class="reference">References <a class="el" href="video_8hpp_source.html#l00123">clip_</a>, <a class="el" href="video_8hpp_source.html#l00121">detail_</a>, <a class="el" href="video_8hpp_source.html#l00055">height</a>, <a class="el" href="video_8hpp_source.html#l00060">pixels()</a>, <a class="el" href="video_8hpp_source.html#l00122">shift_</a>, and <a class="el" href="video_8hpp_source.html#l00054">width</a>.</p>
 
-<p class="reference">Referenced by <a class="el" href="video_8cpp_source.html#l00475">begin()</a>, <a class="el" href="video_8cpp_source.html#l00480">beginScene()</a>, <a class="el" href="round_8cpp_source.html#l00215">om::Rounds::draw()</a>, <a class="el" href="menu_8cpp_source.html#l00445">om::Game::drawTitle()</a>, <a class="el" href="video_8cpp_source.html#l00492">endScene()</a>, <a class="el" href="video_8cpp_source.html#l00416">fade()</a>, <a class="el" href="video_8cpp_source.html#l00239">layers()</a>, <a class="el" href="round_8cpp_source.html#l00197">om::Rounds::lifebar()</a>, <a class="el" href="video_8cpp_source.html#l00057">resize()</a>, <a class="el" href="video_8cpp_source.html#l00077">shift()</a>, and <a class="el" href="video_8cpp_source.html#l00422">text()</a>.</p>
+<p class="reference">Referenced by <a class="el" href="video_8cpp_source.html#l00478">begin()</a>, <a class="el" href="video_8cpp_source.html#l00483">beginScene()</a>, <a class="el" href="round_8cpp_source.html#l00215">om::Rounds::draw()</a>, <a class="el" href="menu_8cpp_source.html#l00445">om::Game::drawTitle()</a>, <a class="el" href="video_8cpp_source.html#l00495">endScene()</a>, <a class="el" href="video_8cpp_source.html#l00419">fade()</a>, <a class="el" href="video_8cpp_source.html#l00242">layers()</a>, <a class="el" href="round_8cpp_source.html#l00197">om::Rounds::lifebar()</a>, <a class="el" href="video_8cpp_source.html#l00059">resize()</a>, <a class="el" href="video_8cpp_source.html#l00080">shift()</a>, and <a class="el" href="video_8cpp_source.html#l00425">text()</a>.</p>
 
 </div>
 </div>
@@ -321,11 +348,11 @@ Private Attributes</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="video_8cpp_source.html#l00373">373</a> of file <a class="el" href="video_8cpp_source.html">video.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="video_8cpp_source.html#l00376">376</a> of file <a class="el" href="video_8cpp_source.html">video.cpp</a>.</p>
 
-<p class="reference">References <a class="el" href="video_8hpp_source.html#l00019">om::Add</a>, <a class="el" href="video_8cpp_source.html#l00373">dots()</a>, and <a class="el" href="video_8cpp_source.html#l00387">fill()</a>.</p>
+<p class="reference">References <a class="el" href="video_8hpp_source.html#l00019">om::Add</a>, <a class="el" href="video_8cpp_source.html#l00376">dots()</a>, and <a class="el" href="video_8cpp_source.html#l00390">fill()</a>.</p>
 
-<p class="reference">Referenced by <a class="el" href="video_8cpp_source.html#l00373">dots()</a>, and <a class="el" href="render_8cpp_source.html#l00158">om::drawScene()</a>.</p>
+<p class="reference">Referenced by <a class="el" href="video_8cpp_source.html#l00376">dots()</a>, and <a class="el" href="render_8cpp_source.html#l00158">om::drawScene()</a>.</p>
 
 </div>
 </div>
@@ -358,11 +385,11 @@ Private Attributes</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="video_8cpp_source.html#l00110">110</a> of file <a class="el" href="video_8cpp_source.html">video.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="video_8cpp_source.html#l00113">113</a> of file <a class="el" href="video_8cpp_source.html">video.cpp</a>.</p>
 
-<p class="reference">References <a class="el" href="video_8hpp_source.html#l00031">om::Look::alpha</a>, <a class="el" href="video_8hpp_source.html#l00030">om::Look::angle</a>, <a class="el" href="formats_8hpp_source.html#l00022">om::Sprite::axisX</a>, <a class="el" href="formats_8hpp_source.html#l00023">om::Sprite::axisY</a>, <a class="el" href="video_8hpp_source.html#l00026">om::Look::bank</a>, <a class="el" href="video_8hpp_source.html#l00024">om::Look::blend</a>, <a class="el" href="video_8hpp_source.html#l00119">clip_</a>, <a class="el" href="video_8hpp_source.html#l00027">om::Look::colors</a>, <a class="el" href="video_8hpp_source.html#l00117">detail_</a>, <a class="el" href="video_8hpp_source.html#l00056">effects</a>, <a class="el" href="video_8hpp_source.html#l00022">om::Look::flipH</a>, <a class="el" href="video_8hpp_source.html#l00023">om::Look::flipV</a>, <a class="el" href="formats_8hpp_source.html#l00025">om::Sprite::height</a>, <a class="el" href="video_8hpp_source.html#l00025">om::Look::opaque</a>, <a class="el" href="video_8hpp_source.html#l00033">om::Look::palette</a>, <a class="el" href="formats_8hpp_source.html#l00028">om::Sprite::palette</a>, <a class="el" href="formats_8hpp_source.html#l00027">om::Sprite::pixels</a>, <a class="el" href="video_8cpp_source.html#l00091">plot()</a>, <a class="el" href="video_8hpp_source.html#l00035">om::Look::recolor</a>, <a class="el" href="formats_8hpp_source.html#l00029">om::Sprite::rgba</a>, <a class="el" href="video_8hpp_source.html#l00028">om::Look::scaleX</a>, <a class="el" href="video_8hpp_source.html#l00029">om::Look::scaleY</a>, <a class="el" href="video_8hpp_source.html#l00118">shift_</a>, <a class="el" href="video_8hpp_source.html#l00032">om::Look::tint</a>, <a class="el" href="formats_8hpp_source.html#l00030">om::Sprite::truecolor()</a>, and <a class="el" href="formats_8hpp_source.html#l00024">om::Sprite::width</a>.</p>
+<p class="reference">References <a class="el" href="video_8hpp_source.html#l00031">om::Look::alpha</a>, <a class="el" href="video_8hpp_source.html#l00030">om::Look::angle</a>, <a class="el" href="formats_8hpp_source.html#l00022">om::Sprite::axisX</a>, <a class="el" href="formats_8hpp_source.html#l00023">om::Sprite::axisY</a>, <a class="el" href="video_8hpp_source.html#l00026">om::Look::bank</a>, <a class="el" href="video_8hpp_source.html#l00024">om::Look::blend</a>, <a class="el" href="video_8hpp_source.html#l00123">clip_</a>, <a class="el" href="video_8hpp_source.html#l00027">om::Look::colors</a>, <a class="el" href="video_8hpp_source.html#l00121">detail_</a>, <a class="el" href="video_8hpp_source.html#l00056">effects</a>, <a class="el" href="video_8hpp_source.html#l00022">om::Look::flipH</a>, <a class="el" href="video_8hpp_source.html#l00023">om::Look::flipV</a>, <a class="el" href="formats_8hpp_source.html#l00025">om::Sprite::height</a>, <a class="el" href="video_8hpp_source.html#l00025">om::Look::opaque</a>, <a class="el" href="video_8hpp_source.html#l00033">om::Look::palette</a>, <a class="el" href="formats_8hpp_source.html#l00028">om::Sprite::palette</a>, <a class="el" href="formats_8hpp_source.html#l00027">om::Sprite::pixels</a>, <a class="el" href="video_8cpp_source.html#l00094">plot()</a>, <a class="el" href="video_8hpp_source.html#l00035">om::Look::recolor</a>, <a class="el" href="formats_8hpp_source.html#l00029">om::Sprite::rgba</a>, <a class="el" href="video_8hpp_source.html#l00028">om::Look::scaleX</a>, <a class="el" href="video_8hpp_source.html#l00029">om::Look::scaleY</a>, <a class="el" href="video_8hpp_source.html#l00122">shift_</a>, <a class="el" href="video_8hpp_source.html#l00032">om::Look::tint</a>, <a class="el" href="formats_8hpp_source.html#l00030">om::Sprite::truecolor()</a>, and <a class="el" href="formats_8hpp_source.html#l00024">om::Sprite::width</a>.</p>
 
-<p class="reference">Referenced by <a class="el" href="round_8cpp_source.html#l00139">om::Rounds::animation()</a>, <a class="el" href="round_8cpp_source.html#l00215">om::Rounds::draw()</a>, <a class="el" href="render_8cpp_source.html#l00101">om::anonymous_namespace{render.cpp}::drawAfterImage()</a>, <a class="el" href="render_8cpp_source.html#l00126">om::anonymous_namespace{render.cpp}::drawCast()</a>, <a class="el" href="render_8cpp_source.html#l00049">om::anonymous_namespace{render.cpp}::drawExplod()</a>, <a class="el" href="render_8cpp_source.html#l00025">om::anonymous_namespace{render.cpp}::drawFighter()</a>, <a class="el" href="render_8cpp_source.html#l00076">om::anonymous_namespace{render.cpp}::drawProjectile()</a>, <a class="el" href="render_8cpp_source.html#l00158">om::drawScene()</a>, <a class="el" href="menu_8cpp_source.html#l00548">om::Game::drawSelect()</a>, <a class="el" href="game_8cpp_source.html#l00352">om::Game::drawStory()</a>, <a class="el" href="round_8cpp_source.html#l00160">om::Rounds::element()</a>, <a class="el" href="video_8cpp_source.html#l00239">layers()</a>, <a class="el" href="menu_8cpp_source.html#l00436">om::Game::portrait()</a>, <a class="el" href="video_8cpp_source.html#l00176">sprite()</a>, and <a class="el" href="video_8cpp_source.html#l00422">text()</a>.</p>
+<p class="reference">Referenced by <a class="el" href="round_8cpp_source.html#l00139">om::Rounds::animation()</a>, <a class="el" href="round_8cpp_source.html#l00215">om::Rounds::draw()</a>, <a class="el" href="render_8cpp_source.html#l00101">om::anonymous_namespace{render.cpp}::drawAfterImage()</a>, <a class="el" href="render_8cpp_source.html#l00126">om::anonymous_namespace{render.cpp}::drawCast()</a>, <a class="el" href="render_8cpp_source.html#l00049">om::anonymous_namespace{render.cpp}::drawExplod()</a>, <a class="el" href="render_8cpp_source.html#l00025">om::anonymous_namespace{render.cpp}::drawFighter()</a>, <a class="el" href="render_8cpp_source.html#l00076">om::anonymous_namespace{render.cpp}::drawProjectile()</a>, <a class="el" href="render_8cpp_source.html#l00158">om::drawScene()</a>, <a class="el" href="menu_8cpp_source.html#l00548">om::Game::drawSelect()</a>, <a class="el" href="game_8cpp_source.html#l00352">om::Game::drawStory()</a>, <a class="el" href="round_8cpp_source.html#l00160">om::Rounds::element()</a>, <a class="el" href="video_8cpp_source.html#l00242">layers()</a>, <a class="el" href="menu_8cpp_source.html#l00436">om::Game::portrait()</a>, <a class="el" href="video_8cpp_source.html#l00179">sprite()</a>, and <a class="el" href="video_8cpp_source.html#l00425">text()</a>.</p>
 
 </div>
 </div>
@@ -381,9 +408,9 @@ Private Attributes</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="video_8cpp_source.html#l00492">492</a> of file <a class="el" href="video_8cpp_source.html">video.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="video_8cpp_source.html#l00495">495</a> of file <a class="el" href="video_8cpp_source.html">video.cpp</a>.</p>
 
-<p class="reference">References <a class="el" href="video_8cpp_source.html#l00083">clip()</a>, <a class="el" href="video_8hpp_source.html#l00117">detail_</a>, <a class="el" href="video_8hpp_source.html#l00055">height</a>, <a class="el" href="video_8hpp_source.html#l00111">pixels_</a>, <a class="el" href="video_8hpp_source.html#l00112">saved_</a>, <a class="el" href="video_8hpp_source.html#l00114">savedHeight_</a>, <a class="el" href="video_8hpp_source.html#l00113">savedWidth_</a>, <a class="el" href="video_8hpp_source.html#l00116">sceneScreen_</a>, <a class="el" href="video_8hpp_source.html#l00115">sceneZoom_</a>, and <a class="el" href="video_8hpp_source.html#l00054">width</a>.</p>
+<p class="reference">References <a class="el" href="video_8cpp_source.html#l00086">clip()</a>, <a class="el" href="video_8hpp_source.html#l00121">detail_</a>, <a class="el" href="video_8hpp_source.html#l00055">height</a>, <a class="el" href="video_8hpp_source.html#l00115">pixels_</a>, <a class="el" href="video_8hpp_source.html#l00116">saved_</a>, <a class="el" href="video_8hpp_source.html#l00118">savedHeight_</a>, <a class="el" href="video_8hpp_source.html#l00117">savedWidth_</a>, <a class="el" href="video_8hpp_source.html#l00120">sceneScreen_</a>, <a class="el" href="video_8hpp_source.html#l00119">sceneZoom_</a>, and <a class="el" href="video_8hpp_source.html#l00054">width</a>.</p>
 
 <p class="reference">Referenced by <a class="el" href="game_8cpp_source.html#l00532">om::Game::draw()</a>, and <a class="el" href="game_8cpp_source.html#l00262">om::Game::drawMatch()</a>.</p>
 
@@ -404,9 +431,9 @@ Private Attributes</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="video_8cpp_source.html#l00416">416</a> of file <a class="el" href="video_8cpp_source.html">video.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="video_8cpp_source.html#l00419">419</a> of file <a class="el" href="video_8cpp_source.html">video.cpp</a>.</p>
 
-<p class="reference">References <a class="el" href="video_8cpp_source.html#l00083">clip()</a>, <a class="el" href="video_8cpp_source.html#l00387">fill()</a>, <a class="el" href="video_8hpp_source.html#l00055">height</a>, <a class="el" href="video_8hpp_source.html#l00118">shift_</a>, and <a class="el" href="video_8hpp_source.html#l00054">width</a>.</p>
+<p class="reference">References <a class="el" href="video_8cpp_source.html#l00086">clip()</a>, <a class="el" href="video_8cpp_source.html#l00390">fill()</a>, <a class="el" href="video_8hpp_source.html#l00055">height</a>, <a class="el" href="video_8hpp_source.html#l00122">shift_</a>, and <a class="el" href="video_8hpp_source.html#l00054">width</a>.</p>
 
 <p class="reference">Referenced by <a class="el" href="game_8cpp_source.html#l00532">om::Game::draw()</a>.</p>
 
@@ -451,11 +478,11 @@ Private Attributes</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="video_8cpp_source.html#l00387">387</a> of file <a class="el" href="video_8cpp_source.html">video.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="video_8cpp_source.html#l00390">390</a> of file <a class="el" href="video_8cpp_source.html">video.cpp</a>.</p>
 
-<p class="reference">References <a class="el" href="video_8hpp_source.html#l00119">clip_</a>, <a class="el" href="video_8hpp_source.html#l00117">detail_</a>, <a class="el" href="video_8cpp_source.html#l00091">plot()</a>, and <a class="el" href="video_8hpp_source.html#l00118">shift_</a>.</p>
+<p class="reference">References <a class="el" href="video_8hpp_source.html#l00123">clip_</a>, <a class="el" href="video_8hpp_source.html#l00121">detail_</a>, <a class="el" href="video_8cpp_source.html#l00094">plot()</a>, and <a class="el" href="video_8hpp_source.html#l00122">shift_</a>.</p>
 
-<p class="reference">Referenced by <a class="el" href="render_8cpp_source.html#l00013">om::anonymous_namespace{render.cpp}::backdrop()</a>, <a class="el" href="debug_8cpp_source.html#l00065">om::anonymous_namespace{debug.cpp}::block()</a>, <a class="el" href="video_8cpp_source.html#l00373">dots()</a>, <a class="el" href="round_8cpp_source.html#l00215">om::Rounds::draw()</a>, <a class="el" href="editor__menu_8cpp_source.html#l00164">om::Game::drawEditor()</a>, <a class="el" href="render_8cpp_source.html#l00093">om::anonymous_namespace{render.cpp}::drawEnvColor()</a>, <a class="el" href="menu_8cpp_source.html#l00524">om::Game::drawMenuBox()</a>, <a class="el" href="menu_8cpp_source.html#l00226">om::Game::drawModsPage()</a>, <a class="el" href="render_8cpp_source.html#l00158">om::drawScene()</a>, <a class="el" href="game_8cpp_source.html#l00352">om::Game::drawStory()</a>, <a class="el" href="menu_8cpp_source.html#l00639">om::Game::drawTeam()</a>, <a class="el" href="menu_8cpp_source.html#l00445">om::Game::drawTitle()</a>, <a class="el" href="video_8cpp_source.html#l00416">fade()</a>, <a class="el" href="video_8cpp_source.html#l00397">outline()</a>, <a class="el" href="scripts_8cpp_source.html#l00072">om::Game::overlay()</a>, and <a class="el" href="video_8cpp_source.html#l00422">text()</a>.</p>
+<p class="reference">Referenced by <a class="el" href="render_8cpp_source.html#l00013">om::anonymous_namespace{render.cpp}::backdrop()</a>, <a class="el" href="debug_8cpp_source.html#l00065">om::anonymous_namespace{debug.cpp}::block()</a>, <a class="el" href="video_8cpp_source.html#l00376">dots()</a>, <a class="el" href="round_8cpp_source.html#l00215">om::Rounds::draw()</a>, <a class="el" href="editor__menu_8cpp_source.html#l00164">om::Game::drawEditor()</a>, <a class="el" href="render_8cpp_source.html#l00093">om::anonymous_namespace{render.cpp}::drawEnvColor()</a>, <a class="el" href="menu_8cpp_source.html#l00524">om::Game::drawMenuBox()</a>, <a class="el" href="menu_8cpp_source.html#l00226">om::Game::drawModsPage()</a>, <a class="el" href="render_8cpp_source.html#l00158">om::drawScene()</a>, <a class="el" href="game_8cpp_source.html#l00352">om::Game::drawStory()</a>, <a class="el" href="menu_8cpp_source.html#l00639">om::Game::drawTeam()</a>, <a class="el" href="menu_8cpp_source.html#l00445">om::Game::drawTitle()</a>, <a class="el" href="video_8cpp_source.html#l00419">fade()</a>, <a class="el" href="video_8cpp_source.html#l00400">outline()</a>, <a class="el" href="scripts_8cpp_source.html#l00072">om::Game::overlay()</a>, and <a class="el" href="video_8cpp_source.html#l00425">text()</a>.</p>
 
 </div>
 </div>
@@ -513,9 +540,9 @@ Private Attributes</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="video_8cpp_source.html#l00239">239</a> of file <a class="el" href="video_8cpp_source.html">video.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="video_8cpp_source.html#l00242">242</a> of file <a class="el" href="video_8cpp_source.html">video.cpp</a>.</p>
 
-<p class="reference">References <a class="el" href="video_8hpp_source.html#l00019">om::Add</a>, <a class="el" href="video_8hpp_source.html#l00031">om::Look::alpha</a>, <a class="el" href="formats_8hpp_source.html#l00022">om::Sprite::axisX</a>, <a class="el" href="formats_8hpp_source.html#l00023">om::Sprite::axisY</a>, <a class="el" href="video_8hpp_source.html#l00024">om::Look::blend</a>, <a class="el" href="video_8cpp_source.html#l00083">clip()</a>, <a class="el" href="video_8cpp_source.html#l00110">draw()</a>, <a class="el" href="formats_8hpp_source.html#l00031">om::Sprite::drawable()</a>, <a class="el" href="formats_8cpp_source.html#l00719">om::SpriteFile::find()</a>, <a class="el" href="formats_8hpp_source.html#l00025">om::Sprite::height</a>, <a class="el" href="video_8hpp_source.html#l00055">height</a>, <a class="el" href="video_8hpp_source.html#l00019">om::Normal</a>, <a class="el" href="video_8hpp_source.html#l00025">om::Look::opaque</a>, <a class="el" href="video_8cpp_source.html#l00188">parallax()</a>, <a class="el" href="video_8hpp_source.html#l00028">om::Look::scaleX</a>, <a class="el" href="video_8hpp_source.html#l00029">om::Look::scaleY</a>, <a class="el" href="video_8hpp_source.html#l00019">om::Subtract</a>, <a class="el" href="formats_8hpp_source.html#l00024">om::Sprite::width</a>, and <a class="el" href="video_8hpp_source.html#l00054">width</a>.</p>
+<p class="reference">References <a class="el" href="video_8hpp_source.html#l00019">om::Add</a>, <a class="el" href="video_8hpp_source.html#l00031">om::Look::alpha</a>, <a class="el" href="formats_8hpp_source.html#l00022">om::Sprite::axisX</a>, <a class="el" href="formats_8hpp_source.html#l00023">om::Sprite::axisY</a>, <a class="el" href="video_8hpp_source.html#l00024">om::Look::blend</a>, <a class="el" href="video_8cpp_source.html#l00086">clip()</a>, <a class="el" href="video_8cpp_source.html#l00113">draw()</a>, <a class="el" href="formats_8hpp_source.html#l00031">om::Sprite::drawable()</a>, <a class="el" href="formats_8cpp_source.html#l00719">om::SpriteFile::find()</a>, <a class="el" href="formats_8hpp_source.html#l00025">om::Sprite::height</a>, <a class="el" href="video_8hpp_source.html#l00055">height</a>, <a class="el" href="video_8hpp_source.html#l00019">om::Normal</a>, <a class="el" href="video_8hpp_source.html#l00025">om::Look::opaque</a>, <a class="el" href="video_8cpp_source.html#l00191">parallax()</a>, <a class="el" href="video_8hpp_source.html#l00028">om::Look::scaleX</a>, <a class="el" href="video_8hpp_source.html#l00029">om::Look::scaleY</a>, <a class="el" href="video_8hpp_source.html#l00019">om::Subtract</a>, <a class="el" href="formats_8hpp_source.html#l00024">om::Sprite::width</a>, and <a class="el" href="video_8hpp_source.html#l00054">width</a>.</p>
 
 <p class="reference">Referenced by <a class="el" href="editor__menu_8cpp_source.html#l00164">om::Game::drawEditor()</a>, <a class="el" href="menu_8cpp_source.html#l00477">om::Game::drawOptions()</a>, <a class="el" href="render_8cpp_source.html#l00158">om::drawScene()</a>, <a class="el" href="menu_8cpp_source.html#l00548">om::Game::drawSelect()</a>, <a class="el" href="menu_8cpp_source.html#l00445">om::Game::drawTitle()</a>, <a class="el" href="menu_8cpp_source.html#l00672">om::Game::drawVersus()</a>, and <a class="el" href="#afe384bbd1579bd0c596d412ff2f4482e">operator=()</a>.</p>
 
@@ -560,9 +587,9 @@ Private Attributes</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="video_8cpp_source.html#l00404">404</a> of file <a class="el" href="video_8cpp_source.html">video.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="video_8cpp_source.html#l00407">407</a> of file <a class="el" href="video_8cpp_source.html">video.cpp</a>.</p>
 
-<p class="reference">References <a class="el" href="video_8hpp_source.html#l00019">om::Add</a>, <a class="el" href="video_8hpp_source.html#l00117">detail_</a>, <a class="el" href="video_8hpp_source.html#l00019">om::Normal</a>, <a class="el" href="video_8cpp_source.html#l00091">plot()</a>, and <a class="el" href="video_8hpp_source.html#l00118">shift_</a>.</p>
+<p class="reference">References <a class="el" href="video_8hpp_source.html#l00019">om::Add</a>, <a class="el" href="video_8hpp_source.html#l00121">detail_</a>, <a class="el" href="video_8hpp_source.html#l00019">om::Normal</a>, <a class="el" href="video_8cpp_source.html#l00094">plot()</a>, and <a class="el" href="video_8hpp_source.html#l00122">shift_</a>.</p>
 
 <p class="reference">Referenced by <a class="el" href="render_8cpp_source.html#l00013">om::anonymous_namespace{render.cpp}::backdrop()</a>, and <a class="el" href="render_8cpp_source.html#l00158">om::drawScene()</a>.</p>
 
@@ -583,11 +610,11 @@ Private Attributes</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="video_8cpp_source.html#l00364">364</a> of file <a class="el" href="video_8cpp_source.html">video.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="video_8cpp_source.html#l00367">367</a> of file <a class="el" href="video_8cpp_source.html">video.cpp</a>.</p>
 
-<p class="reference">References <a class="el" href="video_8cpp_source.html#l00364">models()</a>, and <a class="el" href="video_8hpp_source.html#l00107">modelsSaid_</a>.</p>
+<p class="reference">References <a class="el" href="video_8cpp_source.html#l00367">models()</a>, and <a class="el" href="video_8hpp_source.html#l00111">modelsSaid_</a>.</p>
 
-<p class="reference">Referenced by <a class="el" href="video_8cpp_source.html#l00364">models()</a>, and <a class="el" href="scripts_8cpp_source.html#l00072">om::Game::overlay()</a>.</p>
+<p class="reference">Referenced by <a class="el" href="video_8cpp_source.html#l00367">models()</a>, and <a class="el" href="scripts_8cpp_source.html#l00072">om::Game::overlay()</a>.</p>
 
 </div>
 </div>
@@ -614,7 +641,7 @@ Private Attributes</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="reference">References <a class="el" href="video_8cpp_source.html#l00239">layers()</a>, <a class="el" href="video_8hpp_source.html#l00019">om::Normal</a>, <a class="el" href="video_8cpp_source.html#l00176">sprite()</a>, <a class="el" href="video_8cpp_source.html#l00422">text()</a>, and <a class="el" href="video_8cpp_source.html#l00035">Video()</a>.</p>
+<p class="reference">References <a class="el" href="video_8cpp_source.html#l00242">layers()</a>, <a class="el" href="video_8hpp_source.html#l00019">om::Normal</a>, <a class="el" href="video_8cpp_source.html#l00179">sprite()</a>, <a class="el" href="video_8cpp_source.html#l00425">text()</a>, and <a class="el" href="video_8cpp_source.html#l00037">Video()</a>.</p>
 
 </div>
 </div>
@@ -652,9 +679,9 @@ Private Attributes</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="video_8cpp_source.html#l00397">397</a> of file <a class="el" href="video_8cpp_source.html">video.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="video_8cpp_source.html#l00400">400</a> of file <a class="el" href="video_8cpp_source.html">video.cpp</a>.</p>
 
-<p class="reference">References <a class="el" href="video_8cpp_source.html#l00387">fill()</a>.</p>
+<p class="reference">References <a class="el" href="video_8cpp_source.html#l00390">fill()</a>.</p>
 
 <p class="reference">Referenced by <a class="el" href="render_8cpp_source.html#l00142">om::anonymous_namespace{render.cpp}::drawBoxes()</a>.</p>
 
@@ -712,11 +739,104 @@ Private Attributes</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="video_8cpp_source.html#l00188">188</a> of file <a class="el" href="video_8cpp_source.html">video.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="video_8cpp_source.html#l00191">191</a> of file <a class="el" href="video_8cpp_source.html">video.cpp</a>.</p>
 
-<p class="reference">References <a class="el" href="video_8hpp_source.html#l00019">om::Add</a>, <a class="el" href="formats_8hpp_source.html#l00022">om::Sprite::axisX</a>, <a class="el" href="formats_8hpp_source.html#l00023">om::Sprite::axisY</a>, <a class="el" href="video_8hpp_source.html#l00119">clip_</a>, <a class="el" href="video_8hpp_source.html#l00117">detail_</a>, <a class="el" href="formats_8hpp_source.html#l00031">om::Sprite::drawable()</a>, <a class="el" href="video_8hpp_source.html#l00056">effects</a>, <a class="el" href="formats_8hpp_source.html#l00025">om::Sprite::height</a>, <a class="el" href="video_8hpp_source.html#l00019">om::Normal</a>, <a class="el" href="formats_8hpp_source.html#l00028">om::Sprite::palette</a>, <a class="el" href="formats_8hpp_source.html#l00027">om::Sprite::pixels</a>, <a class="el" href="video_8cpp_source.html#l00091">plot()</a>, <a class="el" href="formats_8hpp_source.html#l00029">om::Sprite::rgba</a>, <a class="el" href="video_8hpp_source.html#l00118">shift_</a>, <a class="el" href="video_8hpp_source.html#l00019">om::Subtract</a>, <a class="el" href="formats_8hpp_source.html#l00030">om::Sprite::truecolor()</a>, and <a class="el" href="formats_8hpp_source.html#l00024">om::Sprite::width</a>.</p>
+<p class="reference">References <a class="el" href="video_8hpp_source.html#l00019">om::Add</a>, <a class="el" href="formats_8hpp_source.html#l00022">om::Sprite::axisX</a>, <a class="el" href="formats_8hpp_source.html#l00023">om::Sprite::axisY</a>, <a class="el" href="video_8hpp_source.html#l00123">clip_</a>, <a class="el" href="video_8hpp_source.html#l00121">detail_</a>, <a class="el" href="formats_8hpp_source.html#l00031">om::Sprite::drawable()</a>, <a class="el" href="video_8hpp_source.html#l00056">effects</a>, <a class="el" href="formats_8hpp_source.html#l00025">om::Sprite::height</a>, <a class="el" href="video_8hpp_source.html#l00019">om::Normal</a>, <a class="el" href="formats_8hpp_source.html#l00028">om::Sprite::palette</a>, <a class="el" href="formats_8hpp_source.html#l00027">om::Sprite::pixels</a>, <a class="el" href="video_8cpp_source.html#l00094">plot()</a>, <a class="el" href="formats_8hpp_source.html#l00029">om::Sprite::rgba</a>, <a class="el" href="video_8hpp_source.html#l00122">shift_</a>, <a class="el" href="video_8hpp_source.html#l00019">om::Subtract</a>, <a class="el" href="formats_8hpp_source.html#l00030">om::Sprite::truecolor()</a>, and <a class="el" href="formats_8hpp_source.html#l00024">om::Sprite::width</a>.</p>
 
-<p class="reference">Referenced by <a class="el" href="video_8cpp_source.html#l00239">layers()</a>.</p>
+<p class="reference">Referenced by <a class="el" href="video_8cpp_source.html#l00242">layers()</a>.</p>
+
+</div>
+</div>
+<a id="a81e3998b7dbce2258c3666eb1242a490" name="a81e3998b7dbce2258c3666eb1242a490"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a81e3998b7dbce2258c3666eb1242a490">&#9670;&#160;</a></span>pixelHeight()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">int om::Video::pixelHeight </td>
+          <td>(</td>
+          <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
+          <td> const</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="video_8hpp_source.html#l00062">62</a> of file <a class="el" href="video_8hpp_source.html">video.hpp</a>.</p>
+
+<p class="reference">References <a class="el" href="video_8hpp_source.html#l00121">detail_</a>, and <a class="el" href="video_8hpp_source.html#l00055">height</a>.</p>
+
+<p class="reference">Referenced by <a class="el" href="core_8cpp_source.html#l00053">anonymous_namespace{core.cpp}::frame()</a>.</p>
+
+</div>
+</div>
+<a id="a047b14798f8a1390d1ee61c26f7d1d6d" name="a047b14798f8a1390d1ee61c26f7d1d6d"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a047b14798f8a1390d1ee61c26f7d1d6d">&#9670;&#160;</a></span>pixels()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">const uint32_t * om::Video::pixels </td>
+          <td>(</td>
+          <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
+          <td> const</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="video_8hpp_source.html#l00060">60</a> of file <a class="el" href="video_8hpp_source.html">video.hpp</a>.</p>
+
+<p class="reference">References <a class="el" href="video_8hpp_source.html#l00115">pixels_</a>.</p>
+
+<p class="reference">Referenced by <a class="el" href="video_8cpp_source.html#l00086">clip()</a>, and <a class="el" href="core_8cpp_source.html#l00053">anonymous_namespace{core.cpp}::frame()</a>.</p>
+
+</div>
+</div>
+<a id="a45da67cce86426b009ff67e23acd2842" name="a45da67cce86426b009ff67e23acd2842"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a45da67cce86426b009ff67e23acd2842">&#9670;&#160;</a></span>pixelWidth()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">int om::Video::pixelWidth </td>
+          <td>(</td>
+          <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
+          <td> const</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="video_8hpp_source.html#l00061">61</a> of file <a class="el" href="video_8hpp_source.html">video.hpp</a>.</p>
+
+<p class="reference">References <a class="el" href="video_8hpp_source.html#l00121">detail_</a>, and <a class="el" href="video_8hpp_source.html#l00054">width</a>.</p>
+
+<p class="reference">Referenced by <a class="el" href="core_8cpp_source.html#l00053">anonymous_namespace{core.cpp}::frame()</a>.</p>
 
 </div>
 </div>
@@ -762,11 +882,11 @@ Private Attributes</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="video_8cpp_source.html#l00091">91</a> of file <a class="el" href="video_8cpp_source.html">video.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="video_8cpp_source.html#l00094">94</a> of file <a class="el" href="video_8cpp_source.html">video.cpp</a>.</p>
 
-<p class="reference">References <a class="el" href="video_8hpp_source.html#l00019">om::Add</a>, <a class="el" href="video_8hpp_source.html#l00119">clip_</a>, <a class="el" href="video_8hpp_source.html#l00117">detail_</a>, <a class="el" href="video_8hpp_source.html#l00019">om::Normal</a>, <a class="el" href="video_8hpp_source.html#l00111">pixels_</a>, <a class="el" href="video_8cpp_source.html#l00077">shift()</a>, <a class="el" href="video_8hpp_source.html#l00019">om::Subtract</a>, and <a class="el" href="video_8hpp_source.html#l00054">width</a>.</p>
+<p class="reference">References <a class="el" href="video_8hpp_source.html#l00019">om::Add</a>, <a class="el" href="video_8hpp_source.html#l00123">clip_</a>, <a class="el" href="video_8hpp_source.html#l00121">detail_</a>, <a class="el" href="video_8hpp_source.html#l00019">om::Normal</a>, <a class="el" href="video_8hpp_source.html#l00115">pixels_</a>, <a class="el" href="video_8cpp_source.html#l00080">shift()</a>, <a class="el" href="video_8hpp_source.html#l00019">om::Subtract</a>, and <a class="el" href="video_8hpp_source.html#l00054">width</a>.</p>
 
-<p class="reference">Referenced by <a class="el" href="video_8cpp_source.html#l00110">draw()</a>, <a class="el" href="video_8cpp_source.html#l00387">fill()</a>, <a class="el" href="video_8cpp_source.html#l00404">line()</a>, and <a class="el" href="video_8cpp_source.html#l00188">parallax()</a>.</p>
+<p class="reference">Referenced by <a class="el" href="video_8cpp_source.html#l00113">draw()</a>, <a class="el" href="video_8cpp_source.html#l00390">fill()</a>, <a class="el" href="video_8cpp_source.html#l00407">line()</a>, and <a class="el" href="video_8cpp_source.html#l00191">parallax()</a>.</p>
 
 </div>
 </div>
@@ -785,9 +905,9 @@ Private Attributes</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="video_8cpp_source.html#l00519">519</a> of file <a class="el" href="video_8cpp_source.html">video.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="video_8cpp_source.html#l00522">522</a> of file <a class="el" href="video_8cpp_source.html">video.cpp</a>.</p>
 
-<p class="reference">References <a class="el" href="video_8hpp_source.html#l00117">detail_</a>, <a class="el" href="video_8hpp_source.html#l00055">height</a>, <a class="el" href="video_8hpp_source.html#l00111">pixels_</a>, <a class="el" href="video_8hpp_source.html#l00109">renderer_</a>, <a class="el" href="video_8hpp_source.html#l00110">screen_</a>, and <a class="el" href="video_8hpp_source.html#l00054">width</a>.</p>
+<p class="reference">References <a class="el" href="video_8hpp_source.html#l00121">detail_</a>, <a class="el" href="video_8hpp_source.html#l00055">height</a>, <a class="el" href="video_8hpp_source.html#l00115">pixels_</a>, <a class="el" href="video_8hpp_source.html#l00113">renderer_</a>, <a class="el" href="video_8hpp_source.html#l00114">screen_</a>, and <a class="el" href="video_8hpp_source.html#l00054">width</a>.</p>
 
 </div>
 </div>
@@ -815,11 +935,11 @@ Private Attributes</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="video_8cpp_source.html#l00057">57</a> of file <a class="el" href="video_8cpp_source.html">video.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="video_8cpp_source.html#l00059">59</a> of file <a class="el" href="video_8cpp_source.html">video.cpp</a>.</p>
 
-<p class="reference">References <a class="el" href="video_8cpp_source.html#l00083">clip()</a>, <a class="el" href="video_8hpp_source.html#l00117">detail_</a>, <a class="el" href="video_8hpp_source.html#l00055">height</a>, <a class="el" href="video_8hpp_source.html#l00111">pixels_</a>, <a class="el" href="video_8hpp_source.html#l00109">renderer_</a>, <a class="el" href="video_8hpp_source.html#l00110">screen_</a>, <a class="el" href="video_8hpp_source.html#l00054">width</a>, and <a class="el" href="video_8hpp_source.html#l00108">window_</a>.</p>
+<p class="reference">References <a class="el" href="video_8cpp_source.html#l00086">clip()</a>, <a class="el" href="video_8hpp_source.html#l00121">detail_</a>, <a class="el" href="video_8hpp_source.html#l00055">height</a>, <a class="el" href="video_8hpp_source.html#l00115">pixels_</a>, <a class="el" href="video_8hpp_source.html#l00113">renderer_</a>, <a class="el" href="video_8hpp_source.html#l00114">screen_</a>, <a class="el" href="video_8hpp_source.html#l00054">width</a>, and <a class="el" href="video_8hpp_source.html#l00112">window_</a>.</p>
 
-<p class="reference">Referenced by <a class="el" href="game_8cpp_source.html#l00532">om::Game::draw()</a>, <a class="el" href="game_8cpp_source.html#l00262">om::Game::drawMatch()</a>, and <a class="el" href="video_8cpp_source.html#l00035">Video()</a>.</p>
+<p class="reference">Referenced by <a class="el" href="game_8cpp_source.html#l00532">om::Game::draw()</a>, <a class="el" href="game_8cpp_source.html#l00262">om::Game::drawMatch()</a>, <a class="el" href="video_8cpp_source.html#l00035">Video()</a>, and <a class="el" href="video_8cpp_source.html#l00037">Video()</a>.</p>
 
 </div>
 </div>
@@ -838,9 +958,9 @@ Private Attributes</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="video_8cpp_source.html#l00535">535</a> of file <a class="el" href="video_8cpp_source.html">video.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="video_8cpp_source.html#l00538">538</a> of file <a class="el" href="video_8cpp_source.html">video.cpp</a>.</p>
 
-<p class="reference">References <a class="el" href="video_8hpp_source.html#l00117">detail_</a>, <a class="el" href="video_8hpp_source.html#l00055">height</a>, <a class="el" href="video_8hpp_source.html#l00111">pixels_</a>, and <a class="el" href="video_8hpp_source.html#l00054">width</a>.</p>
+<p class="reference">References <a class="el" href="video_8hpp_source.html#l00121">detail_</a>, <a class="el" href="video_8hpp_source.html#l00055">height</a>, <a class="el" href="video_8hpp_source.html#l00115">pixels_</a>, and <a class="el" href="video_8hpp_source.html#l00054">width</a>.</p>
 
 </div>
 </div>
@@ -859,11 +979,11 @@ Private Attributes</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="video_8cpp_source.html#l00077">77</a> of file <a class="el" href="video_8cpp_source.html">video.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="video_8cpp_source.html#l00080">80</a> of file <a class="el" href="video_8cpp_source.html">video.cpp</a>.</p>
 
-<p class="reference">References <a class="el" href="video_8cpp_source.html#l00083">clip()</a>, and <a class="el" href="video_8hpp_source.html#l00118">shift_</a>.</p>
+<p class="reference">References <a class="el" href="video_8cpp_source.html#l00086">clip()</a>, and <a class="el" href="video_8hpp_source.html#l00122">shift_</a>.</p>
 
-<p class="reference">Referenced by <a class="el" href="game_8cpp_source.html#l00532">om::Game::draw()</a>, and <a class="el" href="video_8cpp_source.html#l00091">plot()</a>.</p>
+<p class="reference">Referenced by <a class="el" href="game_8cpp_source.html#l00532">om::Game::draw()</a>, and <a class="el" href="video_8cpp_source.html#l00094">plot()</a>.</p>
 
 </div>
 </div>
@@ -921,11 +1041,11 @@ Private Attributes</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="video_8cpp_source.html#l00176">176</a> of file <a class="el" href="video_8cpp_source.html">video.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="video_8cpp_source.html#l00179">179</a> of file <a class="el" href="video_8cpp_source.html">video.cpp</a>.</p>
 
-<p class="reference">References <a class="el" href="video_8hpp_source.html#l00026">om::Look::bank</a>, <a class="el" href="video_8hpp_source.html#l00024">om::Look::blend</a>, <a class="el" href="video_8hpp_source.html#l00027">om::Look::colors</a>, <a class="el" href="video_8cpp_source.html#l00110">draw()</a>, <a class="el" href="video_8hpp_source.html#l00022">om::Look::flipH</a>, <a class="el" href="video_8hpp_source.html#l00023">om::Look::flipV</a>, and <a class="el" href="video_8hpp_source.html#l00025">om::Look::opaque</a>.</p>
+<p class="reference">References <a class="el" href="video_8hpp_source.html#l00026">om::Look::bank</a>, <a class="el" href="video_8hpp_source.html#l00024">om::Look::blend</a>, <a class="el" href="video_8hpp_source.html#l00027">om::Look::colors</a>, <a class="el" href="video_8cpp_source.html#l00113">draw()</a>, <a class="el" href="video_8hpp_source.html#l00022">om::Look::flipH</a>, <a class="el" href="video_8hpp_source.html#l00023">om::Look::flipV</a>, and <a class="el" href="video_8hpp_source.html#l00025">om::Look::opaque</a>.</p>
 
-<p class="reference">Referenced by <a class="el" href="#afe384bbd1579bd0c596d412ff2f4482e">operator=()</a>, <a class="el" href="scripts_8cpp_source.html#l00072">om::Game::overlay()</a>, and <a class="el" href="video_8cpp_source.html#l00422">text()</a>.</p>
+<p class="reference">Referenced by <a class="el" href="#afe384bbd1579bd0c596d412ff2f4482e">operator=()</a>, <a class="el" href="scripts_8cpp_source.html#l00072">om::Game::overlay()</a>, and <a class="el" href="video_8cpp_source.html#l00425">text()</a>.</p>
 
 </div>
 </div>
@@ -983,9 +1103,9 @@ Private Attributes</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="video_8cpp_source.html#l00422">422</a> of file <a class="el" href="video_8cpp_source.html">video.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="video_8cpp_source.html#l00425">425</a> of file <a class="el" href="video_8cpp_source.html">video.cpp</a>.</p>
 
-<p class="reference">References <a class="el" href="video_8cpp_source.html#l00083">clip()</a>, <a class="el" href="font_8hpp_source.html#l00047">om::Font::colors</a>, <a class="el" href="video_8cpp_source.html#l00110">draw()</a>, <a class="el" href="video_8cpp_source.html#l00387">fill()</a>, <a class="el" href="font_8hpp_source.html#l00020">om::fontBytes()</a>, <a class="el" href="font_8cpp_source.html#l00095">om::Font::glyph()</a>, <a class="el" href="font_8hpp_source.html#l00043">om::Font::height</a>, <a class="el" href="font_8hpp_source.html#l00051">om::Font::loaded()</a>, <a class="el" href="font_8cpp_source.html#l00102">om::Font::measure()</a>, <a class="el" href="video_8hpp_source.html#l00019">om::Normal</a>, <a class="el" href="font_8hpp_source.html#l00045">om::Font::offsetX</a>, <a class="el" href="font_8hpp_source.html#l00046">om::Font::offsetY</a>, <a class="el" href="font_8cpp_source.html#l00010">om::Font::page()</a>, <a class="el" href="font_8hpp_source.html#l00049">om::Font::pages</a>, <a class="el" href="video_8hpp_source.html#l00033">om::Look::palette</a>, <a class="el" href="font_8hpp_source.html#l00041">om::Font::sheet</a>, <a class="el" href="font_8hpp_source.html#l00044">om::Font::spacing</a>, <a class="el" href="video_8cpp_source.html#l00176">sprite()</a>, <a class="el" href="video_8hpp_source.html#l00032">om::Look::tint</a>, <a class="el" href="font_8hpp_source.html#l00042">om::Font::width</a>, <a class="el" href="font_8hpp_source.html#l00017">om::Glyph::width</a>, <a class="el" href="formats_8hpp_source.html#l00024">om::Sprite::width</a>, and <a class="el" href="font_8hpp_source.html#l00016">om::Glyph::x</a>.</p>
+<p class="reference">References <a class="el" href="video_8cpp_source.html#l00086">clip()</a>, <a class="el" href="font_8hpp_source.html#l00047">om::Font::colors</a>, <a class="el" href="video_8cpp_source.html#l00113">draw()</a>, <a class="el" href="video_8cpp_source.html#l00390">fill()</a>, <a class="el" href="font_8hpp_source.html#l00020">om::fontBytes()</a>, <a class="el" href="font_8cpp_source.html#l00095">om::Font::glyph()</a>, <a class="el" href="font_8hpp_source.html#l00043">om::Font::height</a>, <a class="el" href="font_8hpp_source.html#l00051">om::Font::loaded()</a>, <a class="el" href="font_8cpp_source.html#l00102">om::Font::measure()</a>, <a class="el" href="video_8hpp_source.html#l00019">om::Normal</a>, <a class="el" href="font_8hpp_source.html#l00045">om::Font::offsetX</a>, <a class="el" href="font_8hpp_source.html#l00046">om::Font::offsetY</a>, <a class="el" href="font_8cpp_source.html#l00010">om::Font::page()</a>, <a class="el" href="font_8hpp_source.html#l00049">om::Font::pages</a>, <a class="el" href="video_8hpp_source.html#l00033">om::Look::palette</a>, <a class="el" href="font_8hpp_source.html#l00041">om::Font::sheet</a>, <a class="el" href="font_8hpp_source.html#l00044">om::Font::spacing</a>, <a class="el" href="video_8cpp_source.html#l00179">sprite()</a>, <a class="el" href="video_8hpp_source.html#l00032">om::Look::tint</a>, <a class="el" href="font_8hpp_source.html#l00042">om::Font::width</a>, <a class="el" href="font_8hpp_source.html#l00017">om::Glyph::width</a>, <a class="el" href="formats_8hpp_source.html#l00024">om::Sprite::width</a>, and <a class="el" href="font_8hpp_source.html#l00016">om::Glyph::x</a>.</p>
 
 <p class="reference">Referenced by <a class="el" href="debug_8cpp_source.html#l00065">om::anonymous_namespace{debug.cpp}::block()</a>, <a class="el" href="round_8cpp_source.html#l00109">om::Rounds::combo()</a>, <a class="el" href="round_8cpp_source.html#l00215">om::Rounds::draw()</a>, <a class="el" href="test__player_8cpp_source.html#l00077">om::TestPlayer::draw()</a>, <a class="el" href="editor__menu_8cpp_source.html#l00164">om::Game::drawEditor()</a>, <a class="el" href="menu_8cpp_source.html#l00524">om::Game::drawMenuBox()</a>, <a class="el" href="menu_8cpp_source.html#l00226">om::Game::drawModsPage()</a>, <a class="el" href="render_8cpp_source.html#l00158">om::drawScene()</a>, <a class="el" href="menu_8cpp_source.html#l00548">om::Game::drawSelect()</a>, <a class="el" href="menu_8cpp_source.html#l00639">om::Game::drawTeam()</a>, <a class="el" href="menu_8cpp_source.html#l00445">om::Game::drawTitle()</a>, <a class="el" href="menu_8cpp_source.html#l00430">om::Game::label()</a>, <a class="el" href="round_8cpp_source.html#l00178">om::Rounds::message()</a>, <a class="el" href="#afe384bbd1579bd0c596d412ff2f4482e">operator=()</a>, and <a class="el" href="scripts_8cpp_source.html#l00072">om::Game::overlay()</a>.</p>
 
@@ -1006,9 +1126,9 @@ Private Attributes</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="video_8cpp_source.html#l00073">73</a> of file <a class="el" href="video_8cpp_source.html">video.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="video_8cpp_source.html#l00076">76</a> of file <a class="el" href="video_8cpp_source.html">video.cpp</a>.</p>
 
-<p class="reference">References <a class="el" href="video_8hpp_source.html#l00108">window_</a>.</p>
+<p class="reference">References <a class="el" href="video_8hpp_source.html#l00112">window_</a>.</p>
 
 </div>
 </div>
@@ -1027,7 +1147,7 @@ Private Attributes</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="video_8cpp_source.html#l00311">311</a> of file <a class="el" href="video_8cpp_source.html">video.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="video_8cpp_source.html#l00314">314</a> of file <a class="el" href="video_8cpp_source.html">video.cpp</a>.</p>
 
 <p class="reference">Referenced by <a class="el" href="game_8cpp_source.html#l00532">om::Game::draw()</a>.</p>
 
@@ -1054,9 +1174,9 @@ Private Attributes</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="video_8hpp_source.html#l00119">119</a> of file <a class="el" href="video_8hpp_source.html">video.hpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="video_8hpp_source.html#l00123">123</a> of file <a class="el" href="video_8hpp_source.html">video.hpp</a>.</p>
 
-<p class="reference">Referenced by <a class="el" href="video_8cpp_source.html#l00083">clip()</a>, <a class="el" href="video_8cpp_source.html#l00110">draw()</a>, <a class="el" href="video_8cpp_source.html#l00387">fill()</a>, <a class="el" href="video_8cpp_source.html#l00188">parallax()</a>, and <a class="el" href="video_8cpp_source.html#l00091">plot()</a>.</p>
+<p class="reference">Referenced by <a class="el" href="video_8cpp_source.html#l00086">clip()</a>, <a class="el" href="video_8cpp_source.html#l00113">draw()</a>, <a class="el" href="video_8cpp_source.html#l00390">fill()</a>, <a class="el" href="video_8cpp_source.html#l00191">parallax()</a>, and <a class="el" href="video_8cpp_source.html#l00094">plot()</a>.</p>
 
 </div>
 </div>
@@ -1080,9 +1200,9 @@ Private Attributes</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="video_8hpp_source.html#l00117">117</a> of file <a class="el" href="video_8hpp_source.html">video.hpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="video_8hpp_source.html#l00121">121</a> of file <a class="el" href="video_8hpp_source.html">video.hpp</a>.</p>
 
-<p class="reference">Referenced by <a class="el" href="video_8cpp_source.html#l00480">beginScene()</a>, <a class="el" href="video_8cpp_source.html#l00083">clip()</a>, <a class="el" href="video_8cpp_source.html#l00110">draw()</a>, <a class="el" href="video_8cpp_source.html#l00492">endScene()</a>, <a class="el" href="video_8cpp_source.html#l00387">fill()</a>, <a class="el" href="video_8cpp_source.html#l00404">line()</a>, <a class="el" href="video_8cpp_source.html#l00188">parallax()</a>, <a class="el" href="video_8cpp_source.html#l00091">plot()</a>, <a class="el" href="video_8cpp_source.html#l00519">present()</a>, <a class="el" href="video_8cpp_source.html#l00057">resize()</a>, and <a class="el" href="video_8cpp_source.html#l00535">screenshot()</a>.</p>
+<p class="reference">Referenced by <a class="el" href="video_8cpp_source.html#l00483">beginScene()</a>, <a class="el" href="video_8cpp_source.html#l00086">clip()</a>, <a class="el" href="video_8cpp_source.html#l00113">draw()</a>, <a class="el" href="video_8cpp_source.html#l00495">endScene()</a>, <a class="el" href="video_8cpp_source.html#l00390">fill()</a>, <a class="el" href="video_8cpp_source.html#l00407">line()</a>, <a class="el" href="video_8cpp_source.html#l00191">parallax()</a>, <a class="el" href="video_8hpp_source.html#l00062">pixelHeight()</a>, <a class="el" href="video_8hpp_source.html#l00061">pixelWidth()</a>, <a class="el" href="video_8cpp_source.html#l00094">plot()</a>, <a class="el" href="video_8cpp_source.html#l00522">present()</a>, <a class="el" href="video_8cpp_source.html#l00059">resize()</a>, and <a class="el" href="video_8cpp_source.html#l00538">screenshot()</a>.</p>
 
 </div>
 </div>
@@ -1100,7 +1220,7 @@ Private Attributes</h2></td></tr>
 
 <p class="definition">Definition at line <a class="el" href="video_8hpp_source.html#l00056">56</a> of file <a class="el" href="video_8hpp_source.html">video.hpp</a>.</p>
 
-<p class="reference">Referenced by <a class="el" href="video_8cpp_source.html#l00110">draw()</a>, <a class="el" href="render_8cpp_source.html#l00158">om::drawScene()</a>, and <a class="el" href="video_8cpp_source.html#l00188">parallax()</a>.</p>
+<p class="reference">Referenced by <a class="el" href="video_8cpp_source.html#l00113">draw()</a>, <a class="el" href="render_8cpp_source.html#l00158">om::drawScene()</a>, and <a class="el" href="video_8cpp_source.html#l00191">parallax()</a>.</p>
 
 </div>
 </div>
@@ -1118,7 +1238,7 @@ Private Attributes</h2></td></tr>
 
 <p class="definition">Definition at line <a class="el" href="video_8hpp_source.html#l00055">55</a> of file <a class="el" href="video_8hpp_source.html">video.hpp</a>.</p>
 
-<p class="reference">Referenced by <a class="el" href="render_8cpp_source.html#l00013">om::anonymous_namespace{render.cpp}::backdrop()</a>, <a class="el" href="video_8cpp_source.html#l00480">beginScene()</a>, <a class="el" href="debug_8cpp_source.html#l00065">om::anonymous_namespace{debug.cpp}::block()</a>, <a class="el" href="video_8cpp_source.html#l00083">clip()</a>, <a class="el" href="round_8cpp_source.html#l00215">om::Rounds::draw()</a>, <a class="el" href="test__player_8cpp_source.html#l00077">om::TestPlayer::draw()</a>, <a class="el" href="debug_8cpp_source.html#l00076">om::drawDebug()</a>, <a class="el" href="editor__menu_8cpp_source.html#l00164">om::Game::drawEditor()</a>, <a class="el" href="render_8cpp_source.html#l00093">om::anonymous_namespace{render.cpp}::drawEnvColor()</a>, <a class="el" href="menu_8cpp_source.html#l00524">om::Game::drawMenuBox()</a>, <a class="el" href="menu_8cpp_source.html#l00226">om::Game::drawModsPage()</a>, <a class="el" href="menu_8cpp_source.html#l00548">om::Game::drawSelect()</a>, <a class="el" href="game_8cpp_source.html#l00352">om::Game::drawStory()</a>, <a class="el" href="menu_8cpp_source.html#l00445">om::Game::drawTitle()</a>, <a class="el" href="menu_8cpp_source.html#l00672">om::Game::drawVersus()</a>, <a class="el" href="video_8cpp_source.html#l00492">endScene()</a>, <a class="el" href="video_8cpp_source.html#l00416">fade()</a>, <a class="el" href="video_8cpp_source.html#l00239">layers()</a>, <a class="el" href="round_8cpp_source.html#l00197">om::Rounds::lifebar()</a>, <a class="el" href="video_8cpp_source.html#l00519">present()</a>, <a class="el" href="video_8cpp_source.html#l00057">resize()</a>, <a class="el" href="video_8cpp_source.html#l00535">screenshot()</a>, and <a class="el" href="video_8cpp_source.html#l00035">Video()</a>.</p>
+<p class="reference">Referenced by <a class="el" href="render_8cpp_source.html#l00013">om::anonymous_namespace{render.cpp}::backdrop()</a>, <a class="el" href="video_8cpp_source.html#l00483">beginScene()</a>, <a class="el" href="debug_8cpp_source.html#l00065">om::anonymous_namespace{debug.cpp}::block()</a>, <a class="el" href="video_8cpp_source.html#l00086">clip()</a>, <a class="el" href="round_8cpp_source.html#l00215">om::Rounds::draw()</a>, <a class="el" href="test__player_8cpp_source.html#l00077">om::TestPlayer::draw()</a>, <a class="el" href="debug_8cpp_source.html#l00076">om::drawDebug()</a>, <a class="el" href="editor__menu_8cpp_source.html#l00164">om::Game::drawEditor()</a>, <a class="el" href="render_8cpp_source.html#l00093">om::anonymous_namespace{render.cpp}::drawEnvColor()</a>, <a class="el" href="menu_8cpp_source.html#l00524">om::Game::drawMenuBox()</a>, <a class="el" href="menu_8cpp_source.html#l00226">om::Game::drawModsPage()</a>, <a class="el" href="menu_8cpp_source.html#l00548">om::Game::drawSelect()</a>, <a class="el" href="game_8cpp_source.html#l00352">om::Game::drawStory()</a>, <a class="el" href="menu_8cpp_source.html#l00445">om::Game::drawTitle()</a>, <a class="el" href="menu_8cpp_source.html#l00672">om::Game::drawVersus()</a>, <a class="el" href="video_8cpp_source.html#l00495">endScene()</a>, <a class="el" href="video_8cpp_source.html#l00419">fade()</a>, <a class="el" href="video_8cpp_source.html#l00242">layers()</a>, <a class="el" href="round_8cpp_source.html#l00197">om::Rounds::lifebar()</a>, <a class="el" href="video_8hpp_source.html#l00062">pixelHeight()</a>, <a class="el" href="video_8cpp_source.html#l00522">present()</a>, <a class="el" href="video_8cpp_source.html#l00059">resize()</a>, <a class="el" href="video_8cpp_source.html#l00538">screenshot()</a>, <a class="el" href="video_8cpp_source.html#l00035">Video()</a>, and <a class="el" href="video_8cpp_source.html#l00037">Video()</a>.</p>
 
 </div>
 </div>
@@ -1142,9 +1262,9 @@ Private Attributes</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="video_8hpp_source.html#l00107">107</a> of file <a class="el" href="video_8hpp_source.html">video.hpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="video_8hpp_source.html#l00111">111</a> of file <a class="el" href="video_8hpp_source.html">video.hpp</a>.</p>
 
-<p class="reference">Referenced by <a class="el" href="video_8cpp_source.html#l00364">models()</a>.</p>
+<p class="reference">Referenced by <a class="el" href="video_8cpp_source.html#l00367">models()</a>.</p>
 
 </div>
 </div>
@@ -1168,9 +1288,9 @@ Private Attributes</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="video_8hpp_source.html#l00111">111</a> of file <a class="el" href="video_8hpp_source.html">video.hpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="video_8hpp_source.html#l00115">115</a> of file <a class="el" href="video_8hpp_source.html">video.hpp</a>.</p>
 
-<p class="reference">Referenced by <a class="el" href="video_8cpp_source.html#l00475">begin()</a>, <a class="el" href="video_8cpp_source.html#l00480">beginScene()</a>, <a class="el" href="video_8cpp_source.html#l00492">endScene()</a>, <a class="el" href="video_8cpp_source.html#l00091">plot()</a>, <a class="el" href="video_8cpp_source.html#l00519">present()</a>, <a class="el" href="video_8cpp_source.html#l00057">resize()</a>, and <a class="el" href="video_8cpp_source.html#l00535">screenshot()</a>.</p>
+<p class="reference">Referenced by <a class="el" href="video_8cpp_source.html#l00478">begin()</a>, <a class="el" href="video_8cpp_source.html#l00483">beginScene()</a>, <a class="el" href="video_8cpp_source.html#l00495">endScene()</a>, <a class="el" href="video_8hpp_source.html#l00060">pixels()</a>, <a class="el" href="video_8cpp_source.html#l00094">plot()</a>, <a class="el" href="video_8cpp_source.html#l00522">present()</a>, <a class="el" href="video_8cpp_source.html#l00059">resize()</a>, and <a class="el" href="video_8cpp_source.html#l00538">screenshot()</a>.</p>
 
 </div>
 </div>
@@ -1194,9 +1314,9 @@ Private Attributes</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="video_8hpp_source.html#l00109">109</a> of file <a class="el" href="video_8hpp_source.html">video.hpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="video_8hpp_source.html#l00113">113</a> of file <a class="el" href="video_8hpp_source.html">video.hpp</a>.</p>
 
-<p class="reference">Referenced by <a class="el" href="video_8cpp_source.html#l00519">present()</a>, <a class="el" href="video_8cpp_source.html#l00057">resize()</a>, <a class="el" href="video_8cpp_source.html#l00035">Video()</a>, and <a class="el" href="video_8cpp_source.html#l00048">~Video()</a>.</p>
+<p class="reference">Referenced by <a class="el" href="video_8cpp_source.html#l00522">present()</a>, <a class="el" href="video_8cpp_source.html#l00059">resize()</a>, <a class="el" href="video_8cpp_source.html#l00037">Video()</a>, and <a class="el" href="video_8cpp_source.html#l00050">~Video()</a>.</p>
 
 </div>
 </div>
@@ -1220,9 +1340,9 @@ Private Attributes</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="video_8hpp_source.html#l00112">112</a> of file <a class="el" href="video_8hpp_source.html">video.hpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="video_8hpp_source.html#l00116">116</a> of file <a class="el" href="video_8hpp_source.html">video.hpp</a>.</p>
 
-<p class="reference">Referenced by <a class="el" href="video_8cpp_source.html#l00480">beginScene()</a>, and <a class="el" href="video_8cpp_source.html#l00492">endScene()</a>.</p>
+<p class="reference">Referenced by <a class="el" href="video_8cpp_source.html#l00483">beginScene()</a>, and <a class="el" href="video_8cpp_source.html#l00495">endScene()</a>.</p>
 
 </div>
 </div>
@@ -1246,9 +1366,9 @@ Private Attributes</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="video_8hpp_source.html#l00114">114</a> of file <a class="el" href="video_8hpp_source.html">video.hpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="video_8hpp_source.html#l00118">118</a> of file <a class="el" href="video_8hpp_source.html">video.hpp</a>.</p>
 
-<p class="reference">Referenced by <a class="el" href="video_8cpp_source.html#l00480">beginScene()</a>, and <a class="el" href="video_8cpp_source.html#l00492">endScene()</a>.</p>
+<p class="reference">Referenced by <a class="el" href="video_8cpp_source.html#l00483">beginScene()</a>, and <a class="el" href="video_8cpp_source.html#l00495">endScene()</a>.</p>
 
 </div>
 </div>
@@ -1272,9 +1392,9 @@ Private Attributes</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="video_8hpp_source.html#l00113">113</a> of file <a class="el" href="video_8hpp_source.html">video.hpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="video_8hpp_source.html#l00117">117</a> of file <a class="el" href="video_8hpp_source.html">video.hpp</a>.</p>
 
-<p class="reference">Referenced by <a class="el" href="video_8cpp_source.html#l00480">beginScene()</a>, and <a class="el" href="video_8cpp_source.html#l00492">endScene()</a>.</p>
+<p class="reference">Referenced by <a class="el" href="video_8cpp_source.html#l00483">beginScene()</a>, and <a class="el" href="video_8cpp_source.html#l00495">endScene()</a>.</p>
 
 </div>
 </div>
@@ -1298,9 +1418,9 @@ Private Attributes</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="video_8hpp_source.html#l00116">116</a> of file <a class="el" href="video_8hpp_source.html">video.hpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="video_8hpp_source.html#l00120">120</a> of file <a class="el" href="video_8hpp_source.html">video.hpp</a>.</p>
 
-<p class="reference">Referenced by <a class="el" href="video_8cpp_source.html#l00480">beginScene()</a>, and <a class="el" href="video_8cpp_source.html#l00492">endScene()</a>.</p>
+<p class="reference">Referenced by <a class="el" href="video_8cpp_source.html#l00483">beginScene()</a>, and <a class="el" href="video_8cpp_source.html#l00495">endScene()</a>.</p>
 
 </div>
 </div>
@@ -1324,9 +1444,9 @@ Private Attributes</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="video_8hpp_source.html#l00115">115</a> of file <a class="el" href="video_8hpp_source.html">video.hpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="video_8hpp_source.html#l00119">119</a> of file <a class="el" href="video_8hpp_source.html">video.hpp</a>.</p>
 
-<p class="reference">Referenced by <a class="el" href="video_8cpp_source.html#l00480">beginScene()</a>, and <a class="el" href="video_8cpp_source.html#l00492">endScene()</a>.</p>
+<p class="reference">Referenced by <a class="el" href="video_8cpp_source.html#l00483">beginScene()</a>, and <a class="el" href="video_8cpp_source.html#l00495">endScene()</a>.</p>
 
 </div>
 </div>
@@ -1350,9 +1470,9 @@ Private Attributes</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="video_8hpp_source.html#l00110">110</a> of file <a class="el" href="video_8hpp_source.html">video.hpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="video_8hpp_source.html#l00114">114</a> of file <a class="el" href="video_8hpp_source.html">video.hpp</a>.</p>
 
-<p class="reference">Referenced by <a class="el" href="video_8cpp_source.html#l00519">present()</a>, <a class="el" href="video_8cpp_source.html#l00057">resize()</a>, and <a class="el" href="video_8cpp_source.html#l00048">~Video()</a>.</p>
+<p class="reference">Referenced by <a class="el" href="video_8cpp_source.html#l00522">present()</a>, <a class="el" href="video_8cpp_source.html#l00059">resize()</a>, and <a class="el" href="video_8cpp_source.html#l00050">~Video()</a>.</p>
 
 </div>
 </div>
@@ -1376,9 +1496,9 @@ Private Attributes</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="video_8hpp_source.html#l00118">118</a> of file <a class="el" href="video_8hpp_source.html">video.hpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="video_8hpp_source.html#l00122">122</a> of file <a class="el" href="video_8hpp_source.html">video.hpp</a>.</p>
 
-<p class="reference">Referenced by <a class="el" href="video_8cpp_source.html#l00083">clip()</a>, <a class="el" href="video_8cpp_source.html#l00110">draw()</a>, <a class="el" href="video_8cpp_source.html#l00416">fade()</a>, <a class="el" href="video_8cpp_source.html#l00387">fill()</a>, <a class="el" href="video_8cpp_source.html#l00404">line()</a>, <a class="el" href="video_8cpp_source.html#l00188">parallax()</a>, and <a class="el" href="video_8cpp_source.html#l00077">shift()</a>.</p>
+<p class="reference">Referenced by <a class="el" href="video_8cpp_source.html#l00086">clip()</a>, <a class="el" href="video_8cpp_source.html#l00113">draw()</a>, <a class="el" href="video_8cpp_source.html#l00419">fade()</a>, <a class="el" href="video_8cpp_source.html#l00390">fill()</a>, <a class="el" href="video_8cpp_source.html#l00407">line()</a>, <a class="el" href="video_8cpp_source.html#l00191">parallax()</a>, and <a class="el" href="video_8cpp_source.html#l00080">shift()</a>.</p>
 
 </div>
 </div>
@@ -1396,7 +1516,7 @@ Private Attributes</h2></td></tr>
 
 <p class="definition">Definition at line <a class="el" href="video_8hpp_source.html#l00054">54</a> of file <a class="el" href="video_8hpp_source.html">video.hpp</a>.</p>
 
-<p class="reference">Referenced by <a class="el" href="render_8cpp_source.html#l00013">om::anonymous_namespace{render.cpp}::backdrop()</a>, <a class="el" href="video_8cpp_source.html#l00480">beginScene()</a>, <a class="el" href="video_8cpp_source.html#l00083">clip()</a>, <a class="el" href="game_8cpp_source.html#l00532">om::Game::draw()</a>, <a class="el" href="debug_8cpp_source.html#l00076">om::drawDebug()</a>, <a class="el" href="editor__menu_8cpp_source.html#l00164">om::Game::drawEditor()</a>, <a class="el" href="render_8cpp_source.html#l00093">om::anonymous_namespace{render.cpp}::drawEnvColor()</a>, <a class="el" href="render_8cpp_source.html#l00049">om::anonymous_namespace{render.cpp}::drawExplod()</a>, <a class="el" href="menu_8cpp_source.html#l00524">om::Game::drawMenuBox()</a>, <a class="el" href="menu_8cpp_source.html#l00226">om::Game::drawModsPage()</a>, <a class="el" href="render_8cpp_source.html#l00158">om::drawScene()</a>, <a class="el" href="menu_8cpp_source.html#l00548">om::Game::drawSelect()</a>, <a class="el" href="game_8cpp_source.html#l00352">om::Game::drawStory()</a>, <a class="el" href="menu_8cpp_source.html#l00445">om::Game::drawTitle()</a>, <a class="el" href="video_8cpp_source.html#l00492">endScene()</a>, <a class="el" href="video_8cpp_source.html#l00416">fade()</a>, <a class="el" href="video_8cpp_source.html#l00239">layers()</a>, <a class="el" href="video_8cpp_source.html#l00091">plot()</a>, <a class="el" href="menu_8cpp_source.html#l00436">om::Game::portrait()</a>, <a class="el" href="video_8cpp_source.html#l00519">present()</a>, <a class="el" href="video_8cpp_source.html#l00057">resize()</a>, <a class="el" href="video_8cpp_source.html#l00535">screenshot()</a>, and <a class="el" href="video_8cpp_source.html#l00035">Video()</a>.</p>
+<p class="reference">Referenced by <a class="el" href="render_8cpp_source.html#l00013">om::anonymous_namespace{render.cpp}::backdrop()</a>, <a class="el" href="video_8cpp_source.html#l00483">beginScene()</a>, <a class="el" href="video_8cpp_source.html#l00086">clip()</a>, <a class="el" href="game_8cpp_source.html#l00532">om::Game::draw()</a>, <a class="el" href="debug_8cpp_source.html#l00076">om::drawDebug()</a>, <a class="el" href="editor__menu_8cpp_source.html#l00164">om::Game::drawEditor()</a>, <a class="el" href="render_8cpp_source.html#l00093">om::anonymous_namespace{render.cpp}::drawEnvColor()</a>, <a class="el" href="render_8cpp_source.html#l00049">om::anonymous_namespace{render.cpp}::drawExplod()</a>, <a class="el" href="menu_8cpp_source.html#l00524">om::Game::drawMenuBox()</a>, <a class="el" href="menu_8cpp_source.html#l00226">om::Game::drawModsPage()</a>, <a class="el" href="render_8cpp_source.html#l00158">om::drawScene()</a>, <a class="el" href="menu_8cpp_source.html#l00548">om::Game::drawSelect()</a>, <a class="el" href="game_8cpp_source.html#l00352">om::Game::drawStory()</a>, <a class="el" href="menu_8cpp_source.html#l00445">om::Game::drawTitle()</a>, <a class="el" href="video_8cpp_source.html#l00495">endScene()</a>, <a class="el" href="video_8cpp_source.html#l00419">fade()</a>, <a class="el" href="video_8cpp_source.html#l00242">layers()</a>, <a class="el" href="video_8hpp_source.html#l00061">pixelWidth()</a>, <a class="el" href="video_8cpp_source.html#l00094">plot()</a>, <a class="el" href="menu_8cpp_source.html#l00436">om::Game::portrait()</a>, <a class="el" href="video_8cpp_source.html#l00522">present()</a>, <a class="el" href="video_8cpp_source.html#l00059">resize()</a>, <a class="el" href="video_8cpp_source.html#l00538">screenshot()</a>, <a class="el" href="video_8cpp_source.html#l00035">Video()</a>, and <a class="el" href="video_8cpp_source.html#l00037">Video()</a>.</p>
 
 </div>
 </div>
@@ -1420,9 +1540,9 @@ Private Attributes</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="video_8hpp_source.html#l00108">108</a> of file <a class="el" href="video_8hpp_source.html">video.hpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="video_8hpp_source.html#l00112">112</a> of file <a class="el" href="video_8hpp_source.html">video.hpp</a>.</p>
 
-<p class="reference">Referenced by <a class="el" href="video_8cpp_source.html#l00057">resize()</a>, <a class="el" href="video_8cpp_source.html#l00073">toggleFullscreen()</a>, <a class="el" href="video_8cpp_source.html#l00035">Video()</a>, and <a class="el" href="video_8cpp_source.html#l00048">~Video()</a>.</p>
+<p class="reference">Referenced by <a class="el" href="video_8cpp_source.html#l00059">resize()</a>, <a class="el" href="video_8cpp_source.html#l00076">toggleFullscreen()</a>, <a class="el" href="video_8cpp_source.html#l00037">Video()</a>, and <a class="el" href="video_8cpp_source.html#l00050">~Video()</a>.</p>
 
 </div>
 </div>

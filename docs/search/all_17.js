@@ -23,7 +23,7 @@ var searchData=
   ['whole_20',['whole',['../namespaceom_1_1anonymous__namespace_02scene__script_8cpp_03.html#a396d57b878c4cf6fa2258a08b700ac27',1,'om::anonymous_namespace{scene_script.cpp}']]],
   ['wide_21',['wide',['../structom_1_1Stage.html#aa180441fee50f4d19d9a49abd5487eff',1,'om::Stage']]],
   ['width_22',['Width',['../classom_1_1editor_1_1SpritesPage.html#a35f81a6a10b07751ecde9e9ed1789b8fa59b0b21c3fdff86534020f7d8d6c7bed',1,'om::editor::SpritesPage::Width'],['../namespaceom.html#a0464af6c54526c3c5a6222579c14b6e3a32954654ac8fe66a1d09be19001de2d4',1,'om::Width']]],
-  ['width_23',['width',['../structom_1_1Glyph.html#a803ecee1dc61b9ed1e3900757351f9ff',1,'om::Glyph::width'],['../structom_1_1Font.html#aef67524eace7027729f351440c835668',1,'om::Font::width'],['../structom_1_1Sprite.html#a4d9631d0f120f718aacdffe1169b0ae3',1,'om::Sprite::width'],['../structom_1_1PngImage.html#aa9acf3bcfca47aad8b248b24f44754a9',1,'om::PngImage::width'],['../structom_1_1SceneView.html#a96a79de3e18b46fae09ec51749cb1b17',1,'om::SceneView::width'],['../structom_1_1anonymous__namespace_02gpu_8cpp_03_1_1Upload_1_1Item.html#abdb09feffc9a3b33007395596936dfd1',1,'om::anonymous_namespace{gpu.cpp}::Upload::Item::width'],['../structom_1_1Model_1_1Image.html#ad15b09124fc2b399aa187fe5e5bc07ec',1,'om::Model::Image::width'],['../classom_1_1Video.html#a00a7d2eff01869cf732904c21e4a1751',1,'om::Video::width'],['../structom_1_1Screenpack.html#a3f9ea4e3f004ca9da0342b77bd9363e2',1,'om::Screenpack::width()']]],
+  ['width_23',['width',['../structom_1_1Glyph.html#a803ecee1dc61b9ed1e3900757351f9ff',1,'om::Glyph::width'],['../structom_1_1Font.html#aef67524eace7027729f351440c835668',1,'om::Font::width'],['../structom_1_1Sprite.html#a4d9631d0f120f718aacdffe1169b0ae3',1,'om::Sprite::width'],['../structom_1_1PngImage.html#aa9acf3bcfca47aad8b248b24f44754a9',1,'om::PngImage::width'],['../structom_1_1SceneView.html#a96a79de3e18b46fae09ec51749cb1b17',1,'om::SceneView::width'],['../structretro__camera__callback.html#a913e563c953c9867024f1763ca16861c',1,'retro_camera_callback::width'],['../structretro__framebuffer.html#a36b142218b90abb638e6ebb7d0b7afe1',1,'retro_framebuffer::width'],['../structom_1_1anonymous__namespace_02gpu_8cpp_03_1_1Upload_1_1Item.html#abdb09feffc9a3b33007395596936dfd1',1,'om::anonymous_namespace{gpu.cpp}::Upload::Item::width'],['../structom_1_1Model_1_1Image.html#ad15b09124fc2b399aa187fe5e5bc07ec',1,'om::Model::Image::width'],['../classom_1_1Video.html#a00a7d2eff01869cf732904c21e4a1751',1,'om::Video::width'],['../structom_1_1Screenpack.html#a3f9ea4e3f004ca9da0342b77bd9363e2',1,'om::Screenpack::width()']]],
   ['width_5f_24',['width_',['../classom_1_1Gpu.html#a08f6db1f7ff6e5547370f85d82b98839',1,'om::Gpu']]],
   ['widthback_25',['widthBack',['../classom_1_1Fighter.html#abbab1db0816a9c8e492382b14a7de55b',1,'om::Fighter']]],
   ['widthbottom_26',['widthBottom',['../structom_1_1Layer.html#a3e9d387605230c776f1f99809560ab0f',1,'om::Layer']]],
@@ -42,9 +42,10 @@ var searchData=
   ['worktime_39',['workTime',['../structom_1_1DebugInfo.html#a586bff9771c263490208b6d88c40924c',1,'om::DebugInfo']]],
   ['worktime_5f_40',['workTime_',['../classom_1_1App.html#a616eb02fc4cbebfb33a6fa10f14f15e0',1,'om::App']]],
   ['wrap_41',['wrap',['../structom_1_1Animation.html#a02934eaf46fdb368c9367b4146afa100',1,'om::Animation']]],
-  ['writefile_42',['writeFile',['../namespaceom_1_1anonymous__namespace_02formats_8cpp_03.html#a31fa2969c7237be7c230498162acb5ca',1,'om::anonymous_namespace{formats.cpp}']]],
-  ['writer_43',['Writer',['../structom_1_1anonymous__namespace_02formats_8cpp_03_1_1Writer.html',1,'om::anonymous_namespace{formats.cpp}']]],
-  ['writerecording_44',['writeRecording',['../namespaceom.html#a8707e11be16af4d70481a90ad88577e6',1,'om']]],
-  ['writing_20a_20state_45',['Writing a state',['../md_docs_2lua.html#writing-a-state',1,'']]],
-  ['written_46',['written',['../structom_1_1editor_1_1MissingFile.html#afd1c0f65d05c1131961b17561effbe00',1,'om::editor::MissingFile']]]
+  ['write_42',['write',['../structretro__vfs__interface.html#abfe8677a569af25c6ae62f3aa4b48b39',1,'retro_vfs_interface::write'],['../structretro__midi__interface.html#ad4cb5e72d77f04f704b73e9ce3e2ad19',1,'retro_midi_interface::write']]],
+  ['writefile_43',['writeFile',['../namespaceom_1_1anonymous__namespace_02formats_8cpp_03.html#a31fa2969c7237be7c230498162acb5ca',1,'om::anonymous_namespace{formats.cpp}']]],
+  ['writer_44',['Writer',['../structom_1_1anonymous__namespace_02formats_8cpp_03_1_1Writer.html',1,'om::anonymous_namespace{formats.cpp}']]],
+  ['writerecording_45',['writeRecording',['../namespaceom.html#a8707e11be16af4d70481a90ad88577e6',1,'om']]],
+  ['writing_20a_20state_46',['Writing a state',['../md_docs_2lua.html#writing-a-state',1,'']]],
+  ['written_47',['written',['../structom_1_1editor_1_1MissingFile.html#afd1c0f65d05c1131961b17561effbe00',1,'om::editor::MissingFile']]]
 ];

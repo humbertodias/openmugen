@@ -1,0 +1,6 @@
+var group__RETRO__VFS__SEEK__POSITION =
+[
+    [ "RETRO_VFS_SEEK_POSITION_CURRENT", "group__RETRO__VFS__SEEK__POSITION.html#ga0aa60736b9e67b71e87a7742d6821a30", null ],
+    [ "RETRO_VFS_SEEK_POSITION_END", "group__RETRO__VFS__SEEK__POSITION.html#ga5ca0b5c03feb4247a5a39a8cf5278603", null ],
+    [ "RETRO_VFS_SEEK_POSITION_START", "group__RETRO__VFS__SEEK__POSITION.html#ga456ce58dd0ebfdabd0fa9a9ba0d799b7", null ]
+];

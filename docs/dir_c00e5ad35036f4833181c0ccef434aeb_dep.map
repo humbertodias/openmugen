@@ -1,0 +1,13 @@
+<map id="src/libretro" name="src/libretro">
+<area shape="rect" id="node1" href="dir_4b68c2fef3e151b6b93d5e93b14f1857.html" title="platform" alt="" coords="27,130,104,158"/>
+<area shape="rect" id="node2" href="dir_5194e5fea318fda12687127c23f8aba1.html" title="app" alt="" coords="128,130,173,158"/>
+<area shape="rect" id="node3" href="dir_c00e5ad35036f4833181c0ccef434aeb.html" title="libretro" alt="" coords="104,54,173,82"/>
+<area shape="poly" id="edge1" href="dir_000019_000029.html" alt="" coords="128,81,91,121,87,117,123,84"/>
+<area shape="rect" id="edge1-headlabel" href="dir_000019_000029.html" title="3" alt="" coords="93,114,101,131"/>
+<area shape="poly" id="edge2" href="dir_000019_000000.html" alt="" coords="142,80,149,116,144,114,139,85"/>
+<area shape="rect" id="edge2-headlabel" href="dir_000019_000000.html" title="1" alt="" coords="150,102,158,119"/>
+<area shape="rect" id="node4" href="dir_5840e1c5a84ee7aa105eccf4546ddd7d.html" title="libmugen" alt="" coords="198,130,280,158"/>
+<area shape="poly" id="edge3" href="dir_000019_000018.html" alt="" coords="157,80,211,120,206,121,156,85"/>
+<area shape="rect" id="edge3-headlabel" href="dir_000019_000018.html" title="1" alt="" coords="207,104,215,121"/>
+<area shape="rect" id="clust1" href="dir_68267d1309a1af8e8297ef4c3efbcdba.html" title="src" alt="" coords="16,16,184,168"/>
+</map>

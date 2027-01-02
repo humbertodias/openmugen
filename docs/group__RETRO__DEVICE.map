@@ -1,0 +1,5 @@
+<map id="Input Devices" name="Input Devices">
+<area shape="rect" id="Node000001" title="Libretro&#39;s fundamental device abstractions." alt="" coords="5,32,116,60"/>
+<area shape="rect" id="Node000003" href="$group__RETRO__DEVICE__ID__ANALOG.html" title=" " alt="" coords="164,5,329,33"/>
+<area shape="rect" id="Node000002" href="$group__RETRO__DEVICE__ID__JOYPAD.html" title="Digital buttons for the RetroPad." alt="" coords="188,57,304,85"/>
+</map>

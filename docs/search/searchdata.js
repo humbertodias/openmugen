@@ -6,12 +6,13 @@ var indexSectionsWithContent =
   3: "abcdefgilmprstvw",
   4: "abcdefghiklmnopqrstuvwz~",
   5: "abcdefghijklmnopqrstuvwxyz",
-  6: "ekmpw",
-  7: "abcdfkmst",
+  6: "ekmprw",
+  7: "abcdfkmrst",
   8: "abcdefghklmnoprstuvwxy",
   9: "st",
-  10: "dos",
-  11: "2abcdefghilmnoprstuvwy🎮💬📄📚🥋🧩"
+  10: "dors",
+  11: "abcdefhilmnopqrstuv",
+  12: "2abcdefghilmnoprstuvwy🎮💬📄📚🥋🧩"
 };
 
 var indexSectionNames =
@@ -27,7 +28,8 @@ var indexSectionNames =
   8: "enumvalues",
   9: "related",
   10: "defines",
-  11: "pages"
+  11: "groups",
+  12: "pages"
 };
 
 var indexSectionLabels =
@@ -43,6 +45,7 @@ var indexSectionLabels =
   8: "Enumerator",
   9: "Friends",
   10: "Macros",
-  11: "Pages"
+  11: "Modules",
+  12: "Pages"
 };
 

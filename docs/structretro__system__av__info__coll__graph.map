@@ -1,0 +1,7 @@
+<map id="retro_system_av_info" name="retro_system_av_info">
+<area shape="rect" id="Node000001" title=" " alt="" coords="99,106,262,134"/>
+<area shape="rect" id="Node000002" href="$structretro__game__geometry.html" title=" " alt="" coords="5,5,172,33"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="112,42,171,105,166,106,109,47"/>
+<area shape="rect" id="Node000003" href="$structretro__system__timing.html" title=" " alt="" coords="196,5,352,33"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="257,44,224,84,198,108,195,103,220,80,252,46"/>
+</map>

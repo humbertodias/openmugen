@@ -47,6 +47,7 @@ var NAVTREE =
         [ "libmugen as a CMake package", "md_docs_2building.html#libmugen-as-a-cmake-package", null ],
         [ "Version", "md_docs_2building.html#version", null ]
       ] ],
+      [ "Libretro", "md_docs_2building.html#libretro", null ],
       [ "Web", "md_docs_2building.html#web", null ],
       [ "Code documentation", "md_docs_2building.html#code-documentation", null ]
     ] ],
@@ -120,6 +121,8 @@ var NAVTREE =
     [ "Audio credits", "md_audio_2CREDITS.html", null ],
     [ "Font credits", "md_fonts_2CREDITS.html", null ],
     [ "Music credits", "md_data_2sound_2CREDITS.html", null ],
+    [ "Deprecated List", "deprecated.html", null ],
+    [ "Topics", "topics.html", "topics" ],
     [ "Namespaces", "namespaces.html", [
       [ "Namespace List", "namespaces.html", "namespaces_dup" ],
       [ "Namespace Members", "namespacemembers.html", [
@@ -148,9 +151,12 @@ var NAVTREE =
     [ "Files", "files.html", [
       [ "File List", "files.html", "files_dup" ],
       [ "File Members", "globals.html", [
-        [ "All", "globals.html", null ],
+        [ "All", "globals.html", "globals_dup" ],
         [ "Functions", "globals_func.html", null ],
-        [ "Macros", "globals_defs.html", null ]
+        [ "Typedefs", "globals_type.html", null ],
+        [ "Enumerations", "globals_enum.html", null ],
+        [ "Enumerator", "globals_eval.html", "globals_eval" ],
+        [ "Macros", "globals_defs.html", "globals_defs" ]
       ] ]
     ] ]
   ] ]
@@ -165,22 +171,26 @@ var NAVTREEINDEX =
 "classom_1_1LuaScript.html",
 "classom_1_1Rounds.html#a13e9e7226bdaff4af7b077543818aa04",
 "classom_1_1TestPlayer.html#a45389be6a7408f158d7b91e2b3098677",
-"classom_1_1editor_1_1ConstantsPage.html#ad4b1e400894b63301a4a49a3691a1e36a4a9885d69b1673b81d4e916cb53b79a2",
-"classom_1_1editor_1_1Preview.html#a7e8feafffb83914694bb8f66e687819b",
-"classom_1_1editor_1_1StageAnimations.html#a7895c854db4604bf8f0ac72fa1749db3",
-"classom_1_1editor_1_1StatesPage.html#a5de51b23d7a9c632a309823cbb5e0086",
-"functions_rela.html",
-"namespaceom.html",
-"namespaceom_1_1anonymous__namespace_02constants_8cpp_03.html#ab17a5a69f2b95d2a19558a735d70d77a",
-"round_8hpp_source.html",
-"structom_1_1Character.html#a2c982b7480476e3acf5d8e60007c3f92",
-"structom_1_1Explod.html#aa3e514c9d8c44c4de5e989e5095b9d8c",
-"structom_1_1HitDef.html#a3019619741a1fcc977a93ef1239106ed",
-"structom_1_1ModInfo.html",
-"structom_1_1Projectile.html#a9104dd398918c5fb261af3e3d5dae115",
-"structom_1_1Settings.html#a4316cc6a7e2e576c913a7f2287c2ac2c",
-"structom_1_1Storyboard_1_1Scene.html",
-"structom_1_1anonymous__namespace_02png_8cpp_03_1_1Bits.html#aee1faef1853d631c5ec48b17c3a1fdf4"
+"classom_1_1editor_1_1ConstantsPage.html#ac9cc887b6e62e056cfa3e656d248241f",
+"classom_1_1editor_1_1Preview.html#a46813932a3d6a10ffcd4f62a49f0f979",
+"classom_1_1editor_1_1StageAnimations.html#a5bc85200a95afecbc76e25f17cc50c3bac6bd38f6c91eb562857c82f73c259da8",
+"classom_1_1editor_1_1StatesPage.html#a33bdd0f128bd4970f07536afd82fcc0e",
+"functions_func_f.html",
+"group__RETRO__DEVICE.html#ga8b68dad02fc4f97f5e92cfc076d10358",
+"hierarchy.html",
+"libretro_8h.html#acf2e754d7383b5b353976a9358dc331aaa4724999adbb1bd539e7ec89bfd383cf",
+"namespaceom.html#a035b06332df2b2ea6ff2731c0667ca43",
+"namespaceom_1_1anonymous__namespace_02editor__menu_8cpp_03.html#a2144f085494f550aeb3a69a31dde6ee5",
+"screenpack_8cpp_source.html",
+"structom_1_1Character.html#a1f0d6c17ddfde0657d11f4f7e81b5c1f",
+"structom_1_1Explod.html#a93f28a5e2fd857714692fe367656b2d1",
+"structom_1_1HitDef.html#a28d58132497209b149520a584da8df8c",
+"structom_1_1Measured.html#ae736772ede9f4cb5fe4320d68a641d1e",
+"structom_1_1Projectile.html#a83b41456f4732a0ff6b9b7c1fd088dcb",
+"structom_1_1Settings.html#a1f7cc8c30c333dddf579c43edbbf3b32",
+"structom_1_1Storyboard_1_1Layer.html#ab6b7089346c7ad519f1d6f78e396807b",
+"structom_1_1anonymous__namespace_02png_8cpp_03_1_1Bits.html#ad48782bd3e9cf72d38c3aa9926f86d36",
+"structretro__memory__descriptor.html#a585e19d91e23ee2600efc97d67054fec"
 ];
 
 var SYNCONMSG = 'click to disable panel synchronization';

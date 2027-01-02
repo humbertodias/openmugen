@@ -1,0 +1,11 @@
+<map id="retro_core_options_v2_intl" name="retro_core_options_v2_intl">
+<area shape="rect" id="Node000001" title=" " alt="" coords="67,347,209,391"/>
+<area shape="rect" id="Node000002" href="$structretro__core__options__v2.html" title=" " alt="" coords="55,224,220,251"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="140,265,140,347,135,346,136,269"/>
+<area shape="rect" id="Node000003" href="$structretro__core__option__v2__category.html" title=" " alt="" coords="5,106,164,151"/>
+<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="103,162,134,223,129,224,101,167"/>
+<area shape="rect" id="Node000004" href="$structretro__core__option__v2__definition.html" title=" " alt="" coords="188,106,346,151"/>
+<area shape="poly" id="edge3_Node000002_Node000004" title=" " alt="" coords="237,164,201,202,165,225,162,221,198,198,241,160"/>
+<area shape="rect" id="Node000005" href="$structretro__core__option__value.html" title=" " alt="" coords="178,5,356,33"/>
+<area shape="poly" id="edge4_Node000004_Node000005" title=" " alt="" coords="268,46,270,106,265,105,266,51"/>
+</map>

@@ -11,10 +11,10 @@
 <!-- Node0 -->
 <g id="Node000000" class="node">
 <title>Node0</title>
-<g id="a_Node000000"><a xlink:href="structom_1_1anonymous__namespace_02gpu_8cpp_03_1_1Upload_1_1Item.html" target="_top" xlink:title=" ">
+<g id="a_Node000000"><a xlink:href="classom_1_1anonymous__namespace_02gpu_8cpp_03_1_1Upload.html" target="_top" xlink:title=" ">
 <polygon fill="white" stroke="#666666" points="156.25,-33.5 0,-33.5 0,0 156.25,0 156.25,-33.5"/>
 <text xml:space="preserve" text-anchor="start" x="8" y="-20" font-family="Helvetica,sans-Serif" font-size="10.00">om::anonymous_namespace</text>
-<text xml:space="preserve" text-anchor="middle" x="78.12" y="-7.25" font-family="Helvetica,sans-Serif" font-size="10.00">{gpu.cpp}::Upload::Item</text>
+<text xml:space="preserve" text-anchor="middle" x="78.12" y="-7.25" font-family="Helvetica,sans-Serif" font-size="10.00">{gpu.cpp}::Upload</text>
 </a>
 </g>
 </g>

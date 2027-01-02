@@ -21,5 +21,6 @@ var searchData=
   ['contributing_2emd_18',['CONTRIBUTING.md',['../CONTRIBUTING_8md.html',1,'']]],
   ['controllers_2ecpp_19',['controllers.cpp',['../controllers_8cpp.html',1,'']]],
   ['controllers_2ehpp_20',['controllers.hpp',['../controllers_8hpp.html',1,'']]],
-  ['credits_2emd_21',['CREDITS.md',['../audio_2CREDITS_8md.html',1,'(Global Namespace)'],['../CREDITS_8md.html',1,'(Global Namespace)'],['../data_2sound_2CREDITS_8md.html',1,'(Global Namespace)'],['../fonts_2CREDITS_8md.html',1,'(Global Namespace)']]]
+  ['core_2ecpp_21',['core.cpp',['../core_8cpp.html',1,'']]],
+  ['credits_2emd_22',['CREDITS.md',['../audio_2CREDITS_8md.html',1,'(Global Namespace)'],['../CREDITS_8md.html',1,'(Global Namespace)'],['../data_2sound_2CREDITS_8md.html',1,'(Global Namespace)'],['../fonts_2CREDITS_8md.html',1,'(Global Namespace)']]]
 ];
